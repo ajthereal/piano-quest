@@ -445,5 +445,68 @@ def map_frost():
     return m.image(P)
 
 
-MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon, 'map_coast': map_coast, 'map_volcano': map_volcano, 'map_frost': map_frost}
+def block_tree(c, x, y, r):
+    c.rect(x, y - 3, x, y, 'Q'); c.rect(x - 3, y - 8, x + 3, y - 4, 'E'); c.rect(x - 3, y - 8, x - 1, y - 7, 'F')
+
+
+def chip(c, x, y, r):
+    c.rect(x - 3, y - 4, x + 3, y, 'G'); c.rect(x - 3, y - 4, x + 3, y - 4, 'H')
+    for k in range(-2, 3, 2):
+        c.set(x + k, y - 5, 'K'); c.set(x + k, y + 1, 'K')
+    c.set(x - 2, y - 2, r.choice('TP'))
+
+
+def tower(c, x, y, r):
+    h = r.randrange(7, 13)
+    c.rect(x - 2, y - h, x + 2, y, 'G'); c.rect(x + 1, y - h, x + 2, y, 'Q')
+    for yy in range(y - h + 2, y - 1, 2):
+        c.set(x - 1, yy, r.choice('TPK'))
+
+
+def star_pad(c, x, y, r):
+    c.set(x, y - 2, 'T'); c.set(x - 1, y - 2, 'U'); c.set(x + 1, y - 2, 'U'); c.set(x, y - 3, 'U'); c.set(x, y - 1, 'U')
+
+
+def mecha_tower(c, x, y):
+    c.rect(x - 8, y - 22, x + 8, y, 'G'); c.rect(x + 5, y - 22, x + 8, y, 'Q')
+    c.rect(x - 6, y - 18, x + 6, y - 12, 'Q'); c.rect(x - 5, y - 16, x + 5, y - 15, 'K')
+    c.rect(x - 4, y - 28, x + 4, y - 22, 'H'); c.line(x, y - 28, x, y - 34, 'K'); c.set(x, y - 35, 'P')
+    for k in range(-6, 7, 4):
+        c.rect(x + k, y - 9, x + k + 1, y - 4, 'T')
+
+
+def map_arcade():
+    P = mkpal('map_arcade', {
+        'abcd': '#5ac46a',      # pixel plains
+        'efgh': '#1a3a4a',      # circuit board
+        'ijkl': '#3a3a6a',      # starship deck
+        'opqr': ['#140e3a', '#241a5a', '#7a8aff', '#3a3a6a'],   # space void
+        'EF': ['#2f8a4a', '#7aff8a'], 'GH': ['#3a4a6a', '#5a6a8a'],
+        'K': ['#2ee6a6'], 'T': ['#ffe14d'], 'U': ['#fff6c8'], 'P': ['#ff5ec4'],
+    })
+    m = Map(0, 77)
+    m.fill([('a', 'b', 'c', .1, 'd'), ('e', 'f', 'g', .08, 'h'), ('i', 'j', 'k', .08, 'l'), ('i', 'j', 'k', .08, 'l')])
+    # plains get a tile grid, the board gets traces
+    for y in range(MH):
+        for x in range(MW):
+            a = m.area[y][x]
+            if a == 0 and (x % 8 == 0 or y % 8 == 0):
+                m.c.set(x, y, 'c')
+            if a == 1 and ((y % 10 == 0 and (x // 7) % 3) or (x % 14 == 0 and (y // 5) % 2)):
+                m.c.set(x, y, 'K')
+    m.water([(150, 155), (170, 128), (210, 120), (255, 130), (255, 155)], 'o', 'p', 'q', 'r')
+    m.water([(-5, -5), (60, -5), (40, 18), (-5, 24)], 'o', 'p', 'q', 'r')
+    m.draw_road()
+    m.keep_clear(m.nodes[9][0] + 19, m.nodes[9][1] + 2, 12)
+    m.scatter(0, 34, block_tree, rr=4)
+    m.scatter(1, 26, chip, rr=5)
+    m.scatter(1, 10, tower, rr=4)
+    m.scatter(2, 20, tower, rr=4)
+    m.scatter(2, 24, star_pad, rr=3)
+    bx, by = m.nodes[9]
+    mecha_tower(m.c, int(bx) + 19, int(by) + 10)
+    return m.image(P)
+
+
+MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon, 'map_coast': map_coast, 'map_volcano': map_volcano, 'map_frost': map_frost, 'map_arcade': map_arcade}
 IMAGES = {k: (f, f'map/{k}.png') for k, f in MAPS.items()}

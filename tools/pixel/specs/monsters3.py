@@ -1019,6 +1019,199 @@ def pal_organist():
                     {'R': ['#e8f8ff'], 'T': ['#7ff0ff'], 'S': ['#c8a24a']})
 
 
+# ======================================================================
+# Starlight Arcade
+def glitch_blocks(c, t, n, cols, area=(0, 0, 64, 64), seed=0):
+    import random as _r
+    r = _r.Random(seed * 7 + t)
+    for _ in range(n):
+        x, y = r.randrange(area[0], area[2] - 4), r.randrange(area[1], area[3] - 2)
+        c.rect(x, y, x + r.randrange(2, 6), y + r.randrange(0, 2), r.choice(cols))
+
+
+def glitch(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 1, 0)[t % 4]
+    # legs
+    for i, x0 in enumerate((20, 29, 39, 48)):
+        d = -1 if i < 2 else 1
+        thick_line(c, x0, 44, x0 + d * 4, 52, 'C', 2); c.line(x0 + d * 4, 53, x0 + d * 3, 58, 'D'); c.line(x0 + d * 4 + 1, 53, x0 + d * 3 + 1, 58, 'D')
+    # shell
+    part(c, [(14, 46), (18, 30 + b), (34, 24 + b), (50, 30 + b), (54, 46)], 'ABCD')
+    c.line(34, 25 + b, 34, 46, 'D')
+    # pixel squares on the shell
+    for x, y in ((24, 32), (40, 30), (28, 40), (44, 38)):
+        c.rect(x, y + b, x + 2, y + 2 + b, 'K')
+    # head
+    disc(c, 14, 40 + b, 7, 6, 'ABCD')
+    for k in (0, 1):
+        c.line(12 + k * 4, 34 + b, 8 + k * 6, 26 + b, 'D'); c.rect(7 + k * 6, 25 + b, 8 + k * 6, 26 + b, 'K')
+    eye(c, 12, 40 + b, face, r=2, white='K')
+    if face == 'attack':
+        c.rect(6, 44 + b, 12, 46 + b, 'Q')
+    # the glitch: corrupted slices shifted sideways
+    if face != 'hurt':
+        y0 = (t * 9) % 30 + 22
+        for x in range(10, 54):
+            px = c.get(x, y0)
+            if px:
+                c.set(x + 3, y0, px)
+    glitch_blocks(c, t, 5 if face != 'attack' else 12, 'KPR', (2, 16, 62, 52), seed=1)
+    return c
+
+
+def pal_glitch():
+    return make_pal('glitch', {'ABCDE': '#2ee6a6', 'K': '#fff27a'}, {'P': ['#ff5ec4'], 'R': ['#5ef0ff']})
+
+
+def bitbat(face, t=0):
+    c = Canvas(64, 64)
+    flap = t % 2
+    # deliberately chunky: 2x2 "big pixels"
+    g = ['.........X......X.........',
+         '........XX......XX........',
+         '........XXXXXXXXXX........',
+         'XX.....XXXXXXXXXXXX.....XX',
+         'XXXX..XXXEEXXXXEEXXX..XXXX',
+         'XXXXXXXXXEEXXXXEEXXXXXXXXX',
+         '.XXXXXXXXXXXXXXXXXXXXXXXX.',
+         '..XXXXXXXXXFXXFXXXXXXXXX..',
+         '...XXX.XXXXXXXXXXXX.XXX...',
+         '....X...XXXXXXXXXX...X....',
+         '..........XXXXXX..........',
+         '...........X..X...........']
+    if flap:
+        g = ['.........X......X.........',
+             '........XX......XX........',
+             '........XXXXXXXXXX........',
+             '.......XXXXXXXXXXXX.......',
+             '......XXXEEXXXXEEXXX......',
+             '...XXXXXXEEXXXXEEXXXXXX...',
+             '.XXXXXXXXXXXXXXXXXXXXXXXX.',
+             'XXXXXXXXXXXFXXFXXXXXXXXXXX',
+             'XXXX.XXXXXXXXXXXXXXXX.XXXX',
+             'XX.X....XXXXXXXXXX....X.XX',
+             'X.........XXXXXX.........X',
+             '...........X..X...........']
+    ox, oy = 6, 12
+    for y, row in enumerate(g):
+        for x, ch in enumerate(row):
+            if ch == '.':
+                continue
+            col = {'X': 'B' if y < 6 else 'C', 'E': 'K', 'F': 'W'}[ch]
+            if ch == 'X' and (x + y) % 7 == 0:
+                col = 'A'
+            if face == 'hurt' and ch == 'E':
+                col = 'Q'
+            c.rect(ox + x * 2, oy + y * 3, ox + x * 2 + 1, oy + y * 3 + 2, col)
+    if face == 'attack':
+        for k in range(4):
+            c.rect(2, 20 + k * 6, 5, 21 + k * 6, 'K')
+            c.rect(0, 23 + k * 6, 2, 24 + k * 6, 'P')
+    glitch_blocks(c, t, 3, 'KP', (4, 10, 60, 50), seed=2)
+    return c
+
+
+def pal_bitbat():
+    return make_pal('bitbat', {'ABCDE': '#a6ff4d', 'K': '#ff5ec4'}, {'P': ['#5ef0ff']})
+
+
+def robo(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 0, 1)[t % 4]
+    # treads
+    c.rect(14, 54, 50, 60, 'Q'); c.rect(16, 55, 48, 59, 'K')
+    for x in range(16 + (t % 2) * 2, 48, 4):
+        c.rect(x, 56, x + 1, 58, 'Q')
+    # rook body: tower with battlements
+    part(c, [(18, 54), (20, 26 + b), (44, 26 + b), (46, 54)], 'ABCD', sm=0)
+    for x in (18, 26, 34, 42):
+        part(c, [(x, 26 + b), (x, 16 + b), (x + 5, 16 + b), (x + 5, 26 + b)], 'ABCD', sm=0)
+    c.rect(18, 26 + b, 46, 27 + b, 'D')
+    # visor screen face
+    c.rect(22, 30 + b, 42, 42 + b, 'Q')
+    if face == 'hurt':
+        c.line(25, 34 + b, 29, 38 + b, 'P'); c.line(29, 34 + b, 25, 38 + b, 'P')
+        c.line(35, 34 + b, 39, 38 + b, 'P'); c.line(39, 34 + b, 35, 38 + b, 'P')
+    else:
+        c.rect(25, 33 + b, 28, 36 + b, 'R'); c.rect(35, 33 + b, 38, 36 + b, 'R')
+        if face == 'attack':
+            c.line(24, 31 + b, 29, 33 + b, 'R'); c.line(34, 33 + b, 39, 31 + b, 'R')
+            c.rect(27, 39 + b, 36, 40 + b, 'R')
+        else:
+            c.rect(29, 39 + b, 34, 39 + b, 'R')
+    # bolts + panel lines
+    for x, y in ((21, 46), (42, 46), (21, 50), (42, 50)):
+        c.set(x, y, 'A')
+    c.line(22, 44, 42, 44, 'C')
+    # arms: a speaker cannon
+    thick_line(c, 18, 36, 8, 42 - (6 if face == 'attack' else 0), 'B', 3)
+    disc(c, 6, 42 - (6 if face == 'attack' else 0), 5, 5, 'KLM'); c.ellipse(6, 42 - (6 if face == 'attack' else 0), 2, 2, 'Q', under=False)
+    if face == 'attack':
+        for k in (1, 2, 3):
+            for a in range(140, 221, 5):
+                r = math.radians(a)
+                px, py = int(6 + (5 + k * 4) * math.cos(r)), int(36 + (5 + k * 4) * math.sin(r))
+                c.set(px, py, 'R')
+    thick_line(c, 46, 36, 54, 44, 'B', 3); disc(c, 55, 46, 3, 3, 'KLM')
+    # antenna
+    c.line(32, 16 + b, 32, 8 + b, 'K'); c.rect(31, 6 + b, 33, 8 + b, 'P' if t % 2 else 'R')
+    return c
+
+
+def pal_robo():
+    return make_pal('robo', {'ABCDE': '#9fb4c7', 'KLM': '#5a6a7a'}, {'P': ['#ff5ec4'], 'R': ['#5ef0ff']})
+
+
+def mecha(face, t=0):
+    S = 96
+    c = Canvas(S, S)
+    b = (0, 1, 2, 1)[t % 4]
+    # legs
+    for x in (32, 54):
+        c.rect(x, 70, x + 8, 88, 'K'); c.rect(x + 6, 70, x + 8, 88, 'L'); c.rect(x - 2, 88, x + 10, 93, 'B')
+        c.rect(x + 1, 76, x + 7, 78, 'C')
+    # torso
+    part(c, [(24, 72), (20, 44 + b), (30, 34 + b), (66, 34 + b), (76, 44 + b), (72, 72)], 'ABCD', sm=1)
+    c.rect(36, 46 + b, 60, 64 + b, 'Q')                     # chest screen: an EQ
+    for i, x in enumerate(range(38, 59, 4)):
+        h = 4 + int(6 * abs(math.sin(i + t * .9)))
+        c.rect(x, 62 + b - h, x + 2, 62 + b, 'RP'[i % 2] if face != 'hurt' else 'K')
+    # shoulder pads
+    disc(c, 22, 44 + b, 7, 6, 'TUV'); disc(c, 74, 44 + b, 7, 6, 'TUV')
+    # head
+    part(c, [(36, 34 + b), (34, 16 + b), (40, 10 + b), (56, 10 + b), (62, 16 + b), (60, 34 + b)], 'ABCD', sm=0)
+    c.rect(38, 18 + b, 58, 26 + b, 'Q')
+    if face == 'hurt':
+        c.line(40, 20 + b, 46, 24 + b, 'P'); c.line(50, 24 + b, 56, 20 + b, 'P')
+    else:
+        c.rect(40, 20 + b, 56, 22 + b, 'R')
+        c.rect(40 + (t * 4) % 14, 20 + b, 42 + (t * 4) % 14, 22 + b, 'W')      # scanning visor
+    for x in (38, 58):
+        c.line(x, 10 + b, x - 4 if x < 48 else x + 4, 2 + b, 'U'); c.rect(x - 5 if x < 48 else x + 3, 0 + b, x - 3 if x < 48 else x + 5, 2 + b, 'T')
+    # arms holding a keytar
+    if face == 'attack':
+        thick_line(c, 22, 50, 10, 30, 'K', 5); thick_line(c, 74, 50, 86, 30, 'K', 5)
+        part(c, [(2, 24), (40, 14), (44, 22), (6, 32)], 'TUV', sm=0)
+        for x in range(8, 40, 3):
+            c.line(x, 27 - (x - 8) // 4, x + 1, 25 - (x - 8) // 4, 'W')
+        notes_fx(c, [(58, 6), (70, 14), (84, 6)], 'R')
+        for k in range(5):
+            c.rect(0, 40 + k * 7, 6, 41 + k * 7, 'RP'[k % 2])
+    else:
+        thick_line(c, 22, 50, 18, 66, 'K', 5); thick_line(c, 74, 50, 60, 68, 'K', 5)
+        part(c, [(4, 70), (66, 62), (68, 70), (6, 78)], 'TUV', sm=0)
+        for x in range(10, 60, 3):
+            c.line(x, 72 - (x - 10) // 8, x + 1, 70 - (x - 10) // 8, 'W')
+        c.rect(2, 66, 10, 74, 'U')
+    return c
+
+
+def pal_mecha():
+    return make_pal('mecha', {'ABCDE': '#5fd3ff', 'KL': '#3a4a6a', 'TUV': '#ffe14d'},
+                    {'P': ['#ff5ec4'], 'R': ['#7fff9a']})
+
+
 DRAWS = {
     'conductor': (conductor, pal_conductor, 96),
     'kappa': (kappa, pal_kappa, 64),
@@ -1041,5 +1234,9 @@ DRAWS = {
     'frostowl': (frostowl, pal_frostowl, 64),
     'gargoyle': (gargoyle, pal_gargoyle, 64),
     'organist': (organist, pal_organist, 96),
+    'glitch': (glitch, pal_glitch, 64),
+    'bitbat': (bitbat, pal_bitbat, 64),
+    'robo': (robo, pal_robo, 64),
+    'mecha': (mecha, pal_mecha, 96),
 }
-FLYERS = {'dragonfly', 'pigeon', 'parrot', 'jelly', 'icicle', 'frostowl'}
+FLYERS = {'dragonfly', 'pigeon', 'parrot', 'jelly', 'icicle', 'frostowl', 'bitbat'}

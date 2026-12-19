@@ -827,5 +827,141 @@ def frost3():
     return c, P
 
 
-BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3, 'coast1': coast1, 'coast2': coast2, 'coast3': coast3, 'volcano1': volcano1, 'volcano2': volcano2, 'volcano3': volcano3, 'frost1': frost1, 'frost2': frost2, 'frost3': frost3}
+# ======================================================================
+# Starlight Arcade
+def chunky(c, x0, y0, x1, y1, ch, step=4):
+    for y in range(y0, y1 + 1, step):
+        for x in range(x0, x1 + 1, step):
+            c.rect(x, y, x + step - 1, y + step - 1, ch)
+
+
+def arcade1():
+    P = mkpal('bg_arcade1', {
+        'ABCD': '#6a8aff',      # dusk sky
+        'EFG': '#ff8ad8',       # horizon glow
+        'cd': ['#ffffff', '#c8d8ff'],
+        'ghij': '#3fae6a',      # far blocky hills
+        'klmn': '#7aff8a',      # near hills
+        'opqr': '#3a2a7a',      # grid plane
+        'stu': '#ff5ec4',
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['C', 'B', 'B', 'A', 'E', 'E'])
+    r = random.Random(43)
+    for _ in range(40):
+        x, y = r.randrange(0, BW, 2), r.randrange(0, 50, 2)
+        c.rect(x, y, x + 1, y + 1, 'c' if r.random() < .5 else 'd')
+    for x, y in ((40, 20), (150, 14), (220, 28)):  # blocky clouds
+        for dx, dy, w in ((0, 4, 24), (4, 0, 16)):
+            chunky(c, x + dx, y + dy, x + dx + w, y + dy + 3, 'c', 4)
+    # stepped hills
+    for x, w, h, ch, sh in ((10, 60, 36, 'h', 'i'), (90, 50, 26, 'h', 'i'), (170, 70, 40, 'h', 'i')):
+        for k in range(0, h, 4):
+            ww = w - k
+            c.rect(x - ww // 2, 100 - k - 4, x + ww // 2, 100 - k - 1, ch if k % 8 == 0 else sh)
+    for x, w, h in ((50, 40, 18), (130, 36, 14), (220, 44, 20)):
+        for k in range(0, h, 4):
+            ww = w - k
+            c.rect(x - ww // 2, 100 - k - 4, x + ww // 2, 100 - k - 1, 'k' if k % 8 == 0 else 'l')
+    # square trees
+    for x in (30, 104, 196, 240):
+        c.rect(x, 80, x + 1, 100, 'n'); chunky(c, x - 6, 68, x + 6, 79, 'l', 4); c.rect(x - 6, 68, x - 3, 71, 'k')
+    # ground: a glowing grid plane running to the horizon
+    for y in range(100, BH):
+        for x in range(BW):
+            c.set(x, y, 'p')
+    k = 0
+    while 100 + int(k * k * 0.9) < BH:
+        c.rect(0, 100 + int(k * k * 0.9), BW - 1, 100 + int(k * k * 0.9), 's')
+        k += 1
+    for i in range(-11, 12):
+        x0 = 128 + i * 12
+        c.line(x0, 100, int(x0 + (x0 - 128) * (BH - 100) / 16), BH - 1, 's')
+    c.rect(0, 100, BW - 1, 101, 'l')
+    for x in range(8, BW, 40):                       # floating sparkle stars
+        y = 50 + (x * 7) % 30
+        c.rect(x, y, x + 1, y + 1, 's'); c.set(x - 1, y, 't'); c.set(x + 2, y + 1, 't')
+    return c, P
+
+
+def arcade2():
+    P = mkpal('bg_arcade2', {
+        'ABCD': '#1a2a4a',      # dark sky
+        'EFGH': '#2a3a5a',      # chip towers
+        'IJ': ['#2ee6a6', '#1a8a6a'],   # traces
+        'KL': ['#ffe14d', '#ff5ec4'],
+        'opqr': '#1a2236',      # board floor
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['D', 'C', 'C', 'B'])
+    r = random.Random(47)
+    # chip skyscrapers with pins and glowing windows
+    for x, w, h in ((6, 30, 70), (44, 22, 52), (74, 36, 80), (120, 26, 60), (156, 40, 76), (204, 24, 56), (232, 26, 70)):
+        top = 100 - h
+        c.rect(x, top, x + w - 1, 100, 'F'); c.rect(x + w - 3, top, x + w - 1, 100, 'G'); c.rect(x, top, x + w - 1, top, 'E')
+        for y in range(top + 4, 98, 5):
+            c.set(x - 1, y, 'H'); c.set(x + w, y, 'H')
+            for xx in range(x + 3, x + w - 4, 4):
+                if r.random() < .3:
+                    c.rect(xx, y, xx + 1, y + 1, r.choice('IKL'))
+        c.ellipse(x + 4, top + 3, 1, 1, 'I', under=False)
+    # glowing traces running across the board floor
+    for y in range(100, BH):
+        for x in range(BW):
+            c.set(x, y, 'p' if (x // 10 + (y - 100) // 6) % 2 else 'o')
+    c.rect(0, 100, BW - 1, 100, 'I')
+    for k in range(9):
+        x, y = r.randrange(BW), r.randrange(104, BH)
+        L = r.randrange(20, 60)
+        c.line(x, y, x + L, y, 'J'); c.line(x + L, y, x + L + 6, y - 6 if y > 110 else y + 6, 'J')
+        c.ellipse(x, y, 1, 1, 'I', under=False)
+    # data streams falling in the sky
+    for x in range(4, BW, 12):
+        y0 = r.randrange(0, 40)
+        for y in range(y0, y0 + r.randrange(10, 30), 3):
+            c.set(x, y, 'J')
+        c.set(x, y0 + 30, 'I')
+    return c, P
+
+
+def arcade3():
+    P = mkpal('bg_arcade3', {
+        'ABCD': '#0e1030',      # space
+        'cd': ['#ffffff', '#9ad8ff'],
+        'EFG': '#ff8a5a',       # planet
+        'HIJK': '#5a6a8a',      # hull
+        'LM': ['#5ef0ff', '#ffe14d'],
+        'opqr': '#3a4258',      # deck floor
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['D', 'C', 'B'])
+    r = random.Random(53)
+    stars(c, r, 120, 90, ['c', 'd'])
+    blob(c, 190, 44, 26, 26, 'EFG')                 # ringed planet
+    c.line(150, 52, 232, 38, 'L'); c.line(150, 53, 232, 39, 'c')
+    # window frame: thick hull ribs
+    c.rect(0, 0, BW - 1, 10, 'I'); c.rect(0, 9, BW - 1, 10, 'J')
+    for x in (0, 84, 170, 246):
+        c.rect(x, 0, x + 10, 100, 'I'); c.rect(x + 8, 0, x + 10, 100, 'J'); c.rect(x, 0, x + 1, 100, 'H')
+    c.rect(0, 84, BW - 1, 100, 'I'); c.rect(0, 84, BW - 1, 85, 'H')
+    # consoles with blinking lights
+    for x in (20, 110, 196):
+        c.rect(x, 74, x + 40, 92, 'J'); c.poly([(x, 74), (x + 40, 74), (x + 36, 68), (x + 4, 68)], 'H')
+        for k in range(6):
+            c.rect(x + 4 + k * 6, 78, x + 6 + k * 6, 79, 'LM'[(k + x) % 2])
+        c.rect(x + 6, 82, x + 34, 88, 'A'); c.line(x + 8, 86, x + 32, 84, 'L')
+    # deck plates
+    for y in range(100, BH):
+        for x in range(BW):
+            k = y - 100
+            c.set(x, y, 'p' if ((x // (16 + k // 4)) + k // 10) % 2 else 'o')
+            if k % 10 == 0:
+                c.set(x, y, 'q')
+    c.rect(0, 100, BW - 1, 101, 'L')
+    for x in range(10, BW, 30):
+        c.rect(x, 101, x + 3, 101, 'M')
+    return c, P
+
+
+BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3, 'coast1': coast1, 'coast2': coast2, 'coast3': coast3, 'volcano1': volcano1, 'volcano2': volcano2, 'volcano3': volcano3, 'frost1': frost1, 'frost2': frost2, 'frost3': frost3, 'arcade1': arcade1, 'arcade2': arcade2, 'arcade3': arcade3}
 IMAGES = {f'bg_{k}': ((lambda f=f: render(f)), f'backgrounds/bg_{k}.png') for k, f in BGS.items()}

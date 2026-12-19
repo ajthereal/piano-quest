@@ -2226,6 +2226,234 @@
     }
    },
    "source": "monsters3"
+  },
+  "glitch": {
+   "file": "sprites/enemies/glitch_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "glitch",
+   "name": "glitch",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      230,
+      230,
+      230,
+      230
+     ],
+     "fps": 4.35
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "bitbat": {
+   "file": "sprites/enemies/bitbat_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "bitbat",
+   "name": "bitbat",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      150,
+      150,
+      150,
+      150
+     ],
+     "fps": 6.67
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "robo": {
+   "file": "sprites/enemies/robo_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "robo",
+   "name": "robo",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      230,
+      230,
+      230,
+      230
+     ],
+     "fps": 4.35
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "mecha": {
+   "file": "sprites/enemies/mecha_sheet.png",
+   "frame_w": 96,
+   "frame_h": 96,
+   "game_id": "mecha",
+   "name": "mecha",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      240,
+      240,
+      240,
+      240
+     ],
+     "fps": 4.17
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
   }
  },
  "images": {
@@ -2264,7 +2492,11 @@
   "bg_frost1": "backgrounds/bg_frost1.png",
   "bg_frost2": "backgrounds/bg_frost2.png",
   "bg_frost3": "backgrounds/bg_frost3.png",
-  "map_frost": "map/map_frost.png"
+  "map_frost": "map/map_frost.png",
+  "bg_arcade1": "backgrounds/bg_arcade1.png",
+  "bg_arcade2": "backgrounds/bg_arcade2.png",
+  "bg_arcade3": "backgrounds/bg_arcade3.png",
+  "map_arcade": "map/map_arcade.png"
  },
  "areas": {
   "Whispering Meadow": "bg_meadow",
