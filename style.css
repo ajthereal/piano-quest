@@ -278,3 +278,18 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 .staff .mark { font-size: 16px; }
 
 .bolt.pxbolt { width: 56px; height: 56px; }
+
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 600px) {
+  .battle .staff { max-height: 24vh; }
+  .battle .keys { height: 76px; }
+}
+
+.enemy-side .px { justify-content: flex-end; }
+.hero-side .px { justify-content: flex-start; }
+
+/* nameplates float over the backdrop so the fighters can use the whole arena height */
+.battle .fighter { position: relative; height: 100%; justify-content: flex-end; }
+.battle .nameplate { position: absolute; top: 6px; left: 0; z-index: 3; width: 100%; max-width: 240px; }
+.battle .enemy-side .nameplate { left: auto; right: 0; }
+.battle .spr { height: 100%; max-height: none; }
+.battle.boss-fight .enemy-side .spr { max-height: none; }

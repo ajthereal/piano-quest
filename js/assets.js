@@ -81,7 +81,7 @@ class Sprite {
   fit() {
     const box = this.el.getBoundingClientRect(), sp = this.sp;
     if (!box.width || !box.height) return;
-    let s = Math.max(1, Math.min(this.maxScale, Math.floor(Math.min(box.width / sp.frame_w, box.height / sp.frame_h))));
+    let s = Math.max(1, Math.min(this.maxScale, Math.floor(Math.min(box.width * 1.35 / sp.frame_w, box.height / sp.frame_h))));   // may spill a little sideways
     if (this.want) s = Math.max(1, Math.min(s, this.want()));
     if (s === this.scale) return;
     this.scale = s;

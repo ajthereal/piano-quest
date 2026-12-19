@@ -384,7 +384,7 @@ const Battle = {
     $('#bRun').onclick = () => { if (confirm('Run away from this battle?')) Battle.leave(); };
     this.heroS = $('#heroSpr')._spr; this.monS = $('#monSpr')._spr;
     if (n.boss) $('.battle').classList.add('boss-fight');
-    this.sizePx(); window.onresize = () => { if (UI.screen === 'battle') this.sizePx(); };
+    this.sizePx(); requestAnimationFrame(() => this.sizePx()); setTimeout(() => this.sizePx(), 300); window.onresize = () => { if (UI.screen === 'battle') this.sizePx(); };
     const bg = Assets.img('bg_' + AREAS[n.area].bg);
     if (bg) { const sc = $('.battle'); sc.classList.add('has-bg'); sc.style.setProperty('--bg', `url("${bg}")`); }
     this.keysVisible();
@@ -402,6 +402,9 @@ const Battle = {
     const a = $('.arena'); if (!a) return;
     const r = a.getBoundingClientRect();
     this.pxScale = Math.max(1, Math.round(Math.max(r.width / 256, r.height / 144)));
+    // one pixel size for both fighters, small enough that the taller one (the Noise King is 128 px) still fits
+    const box = $('#monSpr') && $('#monSpr').getBoundingClientRect(), tall = Math.max(...[this.heroS, this.monS].filter(Boolean).map(x => x.sp.frame_h), 0);
+    if (box && box.height && tall) this.pxScale = Math.max(1, Math.min(this.pxScale, Math.floor(Math.min(box.height, box.width * 1.35) / tall)));
     Sprite.live.forEach(sp => { sp.scale = 0; });
   },
   makeSpell() {
