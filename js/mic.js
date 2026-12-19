@@ -1,0 +1,102 @@
+/* ==== MICROPHONE: Cat-Piano's listener (Det.Listener) fed from Web Audio ==== */
+'use strict';
+function sensFactor(v) { v = v || Store.d.sens || 3; return 1.8 * Math.pow(1.25, v - 1); }
+function sensLoud(v) { v = v || Store.d.sens || 3; return (v - 1) / 9; }
+
+const Mic = {
+  state: 'off', msg: '', stream: null, an: null, buf: null, L: null, timer: null, ear: [],
+  level: 0, live: null, expected: null, onNote: null, cal: null, heard: { loud: 0, pitched: 0 },
+  setState(st, msg) { this.state = st; this.msg = msg || ''; if (window.UI) UI.micChanged(); },
+  label() {
+    return { off: 'Mic is off. Tap to turn on', ask: 'Tap Allow when Safari asks', on: 'Listening to your piano', err: this.msg }[this.state];
+  },
+  fail(m) { this.stop(true); this.setState('err', m); },
+  start() {
+    if (this.state === 'on' || this.state === 'ask') return;
+    let c;
+    try { c = Snd.ensure(); } catch (e) { return this.fail('Sound is not available in this browser, so the mic cannot listen. Use the on-screen keys instead.'); }
+    if (!window.isSecureContext && location.protocol !== 'file:') return this.fail('The microphone needs a secure page (https). Use the on-screen keys instead.');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return this.fail('This browser cannot use the microphone. Use the on-screen keys instead.');
+    this.setState('ask');
+    let p;
+    try { p = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch (e) { return this.fail('The microphone could not start. Use the on-screen keys instead.'); }
+    p.then(stream => {
+      try {
+        this.stream = stream;
+        const src = c.createMediaStreamSource(stream);
+        this.an = c.createAnalyser(); this.an.fftSize = 8192; this.an.smoothingTimeConstant = 0;
+        // mic chain (same as Cat-Piano): low-cut -> gain x4 (soft notes) -> limiter (loud notes) -> analyser
+        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70; hp.Q.value = 0.707;
+        const gn = c.createGain(); gn.gain.value = 4;
+        const lim = c.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12;
+        src.connect(hp); hp.connect(gn); gn.connect(lim); lim.connect(this.an);
+        this.nodes = [src, hp, gn, lim];
+        this.buf = new Float32Array(this.an.fftSize);
+        this.L = new Det.Listener(c.sampleRate, { adaptive: true, factor: sensFactor(), loud: sensLoud(), gateCal: Store.d.gateCal, log: this.ear });
+        this.L.setExpected(this.expected);
+        stream.getTracks().forEach(t => { t.onended = () => this.fail('The microphone stopped. Tap the mic button to turn it on again.'); });
+        try { c.resume(); } catch (e) {}
+        clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 25);
+        this.setState('on');
+      } catch (e) { this.fail('The microphone could not start (' + (e && e.name || 'error') + '). Use the on-screen keys instead.'); }
+    }, err => {
+      const n = err && err.name;
+      let inFrame = false; try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+      if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError')
+        this.fail(inFrame ? 'The microphone is blocked on this page. Open Piano Quest in Safari directly.' : 'Microphone permission was denied. In Safari tap aA, then Website Settings, and allow the Microphone.');
+      else if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError') this.fail('No microphone found. Use the on-screen keys instead.');
+      else if (n === 'NotReadableError' || n === 'AbortError') this.fail('The microphone is busy. Close other apps that use it, then tap the mic button again.');
+      else this.fail('Microphone problem' + (n ? ' (' + n + ')' : '') + '. Use the on-screen keys instead.');
+    });
+  },
+  stop(keepErr) {
+    clearInterval(this.timer); this.timer = null;
+    try { if (this.stream) this.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); } catch (e) {}
+    this.stream = null; this.an = null; this.L = null; this.cal = null;
+    if (!keepErr) this.setState('off');
+  },
+  setExpected(midi) {
+    this.expected = midi === null || midi === undefined ? null : [midi];
+    if (this.L && !this.cal) this.L.setExpected(this.expected);
+  },
+  applySens() { if (this.L) { this.L.setSens(sensFactor(), sensLoud()); this.L.setCal(Store.d.gateCal); } },
+  resetEar() { if (this.L) this.L.reset(); this.heard = { loud: 0, pitched: 0 }; },
+  /* "Softest note check" (from Cat-Piano): hear 5 soft notes, set the gate just below the quietest one */
+  calStart(cb) {
+    if (this.state !== 'on' || !this.L) { cb('The mic is off. Turn it on first, then try again.', 'err'); return; }
+    this.cal = { cb, peaks: [], cur: null, until: performance.now() + 45000 };
+    this.L.setCalMode(true); this.L.setExpected(null); cb('Play your softest note 5 times. Heard 0 of 5', '');
+  },
+  calEnd() { if (this.L) { this.L.setCalMode(false); this.L.setExpected(this.expected); } this.cal = null; },
+  calTick(out, now) {
+    const c = this.cal; if (!c) return;
+    if (c.cur) { if (out.rms > c.cur.max) c.cur.max = out.rms; if (now - c.cur.t > 260) { c.peaks.push(c.cur.max); c.cur = null; c.cb('Play your softest note 5 times. Heard ' + c.peaks.length + ' of 5', ''); } }
+    for (const ev of out.events) if (ev.type === 'attack' && !c.cur && c.peaks.length < 5) c.cur = { t: now, max: out.rms };
+    if (c.peaks.length >= 5) {
+      const floor = this.L.floor, mn = Math.min.apply(null, c.peaks), g = Math.max(mn * 0.75, floor * 1.5), cb = c.cb;
+      this.calEnd(); Store.d.gateCal = g; Store.save(); this.L.setCal(g);
+      if (mn < floor * 1.6) cb('Saved, but those notes were close to the room noise. Play a little closer to the iPad, or turn off fans and TV.', 'warn');
+      else cb('Done. Soft notes like these will be heard now.', 'ok');
+    } else if (now > c.until) { const cb2 = c.cb; this.calEnd(); cb2('I did not hear 5 notes. Check the mic is on, play closer to the iPad, and try again.', 'err'); }
+  },
+  tick() {
+    if (!this.an) return;
+    const now = performance.now();
+    try { this.an.getFloatTimeDomainData(this.buf); } catch (e) { return; }
+    if (Snd.ctx && Snd.ctx.state !== 'running') { this.setState('err', 'Sound was paused by the iPad. Tap the mic button to wake it up.'); try { Snd.ctx.resume(); } catch (e) {} return; }
+    // our own melody/bass is playing out of the speaker: do not listen to it
+    if (now < Snd.pitchedUntil + 250) { this.L.reset(); this.level = 0; this.live = null; return; }
+    // tell the listener about the latest drum click that has reached the mic (it ignores click-like onsets)
+    let ck = -1; for (const t of Snd.clicks) if (t <= now + 10 && t > ck) ck = t;
+    if (ck > 0) this.L.noteTick(ck);
+    const out = this.L.analyze(this.buf, now);
+    this.level = out.rms; this.live = out.live;
+    if (out.rms > (out.gate || 0.01) * 1.5) this.heard.loud++;
+    if (out.live) this.heard.pitched++;
+    if (this.cal) { this.calTick(out, now); return; }
+    for (const ev of out.events) {
+      if (ev.type === 'note' && this.onNote) this.onNote(ev.midi, ev.t0 - (Store.d.lat || 0), 'mic');
+    }
+  }
+};
