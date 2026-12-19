@@ -1,0 +1,29 @@
+{
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "theme_color": "#2d1450",
+  "background_color": "#1a0f2e",
+  "html_head": [
+    "<link rel=\"icon\" href=\"assets/icons/favicon.ico\" sizes=\"any\">",
+    "<link rel=\"icon\" type=\"image/png\" sizes=\"32x32\" href=\"assets/icons/favicon-32.png\">",
+    "<link rel=\"apple-touch-icon\" href=\"assets/icons/apple-touch-icon.png\">",
+    "<meta name=\"theme-color\" content=\"#2d1450\">",
+    "<meta name=\"apple-mobile-web-app-title\" content=\"Piano Quest\">"
+  ]
+}
