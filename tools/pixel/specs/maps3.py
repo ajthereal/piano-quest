@@ -270,5 +270,66 @@ def map_neon():
     return m.image(P)
 
 
-MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon}
+def palm_tree(c, x, y, r):
+    c.line(x, y, x + 1, y - 6, 'K'); c.set(x, y - 3, 'L')
+    for dx, dy in ((-3, 1), (-2, -1), (0, -2), (2, -1), (3, 1)):
+        c.line(x + 1, y - 7, x + 1 + dx, y - 7 + dy, 'E')
+    c.set(x + 1, y - 7, 'F')
+
+
+def stall(c, x, y, r):
+    a, b = r.choice((('T', 'U'), ('V', 'U'), ('T', 'V')))
+    for k in range(-4, 5):
+        c.line(x + k, y - 6, x + k, y - 5, a if (k + 4) // 2 % 2 == 0 else b)
+    c.rect(x - 4, y - 4, x + 4, y, 'K'); c.rect(x - 3, y - 4, x + 3, y - 4, 'L')
+    c.set(x - 2, y - 5, 'W')
+
+
+def house(c, x, y, r):
+    ramp = r.choice(('EFG', 'TUV'))
+    col = r.choice('gTV')
+    c.rect(x - 3, y - 5, x + 3, y, col); c.rect(x + 2, y - 5, x + 3, y, 'Q')
+    c.poly([(x - 4, y - 5), (x + 4, y - 5), (x, y - 9)], 'U'); c.set(x, y - 2, 'Q'); c.set(x, y - 1, 'Q')
+
+
+def reef_coral(c, x, y, r):
+    col = r.choice('pqT')
+    c.line(x, y, x, y - 4, col); c.line(x, y - 2, x - 2, y - 4, col); c.line(x, y - 3, x + 2, y - 6, col)
+    c.set(x - 2, y - 5, 'W')
+
+
+def coral_isle(c, x, y):
+    c.ellipse(x, y, 14, 6, 'a', under=False); c.ellipse(x, y - 1, 12, 4, 'b', under=False)
+    for k, (dx, h) in enumerate(((-7, 10), (-2, 16), (4, 12), (8, 8))):
+        col = 'pq'[k % 2]
+        c.rect(x + dx, y - h, x + dx + 1, y - 1, col)
+        c.line(x + dx, y - h // 2, x + dx - 3, y - h // 2 - 4, col); c.line(x + dx + 1, y - h + 3, x + dx + 4, y - h - 1, col)
+
+
+def map_coast():
+    P = mkpal('map_coast', {
+        'abcd': '#f7d98a',      # sand
+        'efgh': '#d8946a',      # plaza tiles
+        'ij': ['#5ad0c8', '#3fb8b8'],    # shallows / reef
+        'klmn': ['#2f6fb8', '#3d88cc', '#8fe0ff', '#fff0c8'],   # sea
+        'EF': ['#2f9a5a', '#5ac46a'], 'KL': ['#8a5a3a', '#b07a4a'],
+        'TUV': ['#ff4d6d', '#ffffff', '#3a7fe0'], 'g': ['#ffcf6a'],
+        'pq': ['#ff7aa8', '#ffb04a'],
+    })
+    m = Map(0, 44)
+    m.fill([('a', 'b', 'c', .12, 'd'), ('e', 'f', 'g', .1, 'h'), ('i', 'j', 'm', .1, 'j'), ('i', 'j', 'm', .1, 'j')])
+    m.water([(140, 155), (150, 136), (200, 128), (255, 120), (255, 155)])
+    m.water([(-5, -5), (90, -5), (76, 14), (40, 24), (-5, 20)])
+    m.draw_road()
+    m.keep_clear(m.nodes[9][0], m.nodes[9][1] - 16, 12)
+    m.scatter(0, 22, palm_tree, rr=4)
+    m.scatter(1, 14, stall, rr=5)
+    m.scatter(1, 14, house, rr=5)
+    m.scatter(2, 50, reef_coral, rr=3)
+    bx, by = m.nodes[9]
+    coral_isle(m.c, int(bx), int(by) - 8)
+    return m.image(P)
+
+
+MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon, 'map_coast': map_coast}
 IMAGES = {k: (f, f'map/{k}.png') for k, f in MAPS.items()}

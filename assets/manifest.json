@@ -1542,6 +1542,234 @@
     }
    },
    "source": "monsters3"
+  },
+  "parrot": {
+   "file": "sprites/enemies/parrot_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "parrot",
+   "name": "parrot",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      150,
+      150,
+      150,
+      150
+     ],
+     "fps": 6.67
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "jelly": {
+   "file": "sprites/enemies/jelly_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "jelly",
+   "name": "jelly",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      150,
+      150,
+      150,
+      150
+     ],
+     "fps": 6.67
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "maracacrab": {
+   "file": "sprites/enemies/maracacrab_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "maracacrab",
+   "name": "maracacrab",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      230,
+      230,
+      230,
+      230
+     ],
+     "fps": 4.35
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "coraldragon": {
+   "file": "sprites/enemies/coraldragon_sheet.png",
+   "frame_w": 96,
+   "frame_h": 96,
+   "game_id": "coraldragon",
+   "name": "coraldragon",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      240,
+      240,
+      240,
+      240
+     ],
+     "fps": 4.17
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
   }
  },
  "images": {
@@ -1568,7 +1796,11 @@
   "bg_neon1": "backgrounds/bg_neon1.png",
   "bg_neon2": "backgrounds/bg_neon2.png",
   "bg_neon3": "backgrounds/bg_neon3.png",
-  "map_neon": "map/map_neon.png"
+  "map_neon": "map/map_neon.png",
+  "bg_coast1": "backgrounds/bg_coast1.png",
+  "bg_coast2": "backgrounds/bg_coast2.png",
+  "bg_coast3": "backgrounds/bg_coast3.png",
+  "map_coast": "map/map_coast.png"
  },
  "areas": {
   "Whispering Meadow": "bg_meadow",

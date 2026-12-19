@@ -390,5 +390,171 @@ def neon3():
     return c, P
 
 
-BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3}
+# ======================================================================
+# Carnival Coast
+def palm(c, x, y, h, trunk='yz', leaf='wxv', lean=1):
+    pts = [(x + int(lean * 6 * (k / h) ** 2), y - k) for k in range(h)]
+    for i, (px, py) in enumerate(pts):
+        c.rect(px - 1, py, px + 1, py, trunk[0] if (i // 3) % 2 else trunk[1])
+    tx, ty = pts[-1]
+    for ang in (-160, -130, -95, -60, -25, 10):
+        a = math.radians(ang)
+        for k in range(24):
+            sag = int((k / 24) ** 2 * 10)
+            px, py = int(tx + k * math.cos(a)), int(ty + k * math.sin(a) * .6 + sag)
+            wdt = 2 if 3 < k < 18 else 1
+            c.rect(px, py - wdt + 1, px, py + wdt, leaf[1] if k < 12 else leaf[0])
+            if k % 3 == 0 and k > 2:
+                c.line(px, py + wdt, px - 1, py + wdt + 2, leaf[2])
+    blob(c, tx, ty + 1, 2, 2, trunk + trunk[1])
+
+
+def coast1():
+    P = mkpal('bg_coast1', {
+        'ABCD': '#ff9a5a',      # sunset
+        'EFG': '#c85a9a',       # high sky
+        'cdef': '#ffe0c8',      # clouds
+        'klmn': '#2f7fb8',      # sea
+        'opqr': '#f7d98a',      # sand
+        'stu': '#fff0a0',       # sun
+        'wxv': ['#2f9a5a', '#5ac46a', '#1f6a3a'],
+        'yz': ['#a0703a', '#7a5028'],
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 72, ['F', 'E', 'E', 'B', 'B', 'A', 'A'], wobble=1)
+    r = random.Random(14)
+    moon(c, 128, 66, 18, 'stu')
+    for x, y, s2 in ((40, 22, 1.0), (200, 16, 1.2), (110, 30, .7)):
+        cloud(c, x, y, s2)
+    bands(c, 70, 99, ['m', 'l', 'l', 'k', 'k'])
+    for y in range(72, 98, 3):                      # sun path on the water
+        w = 4 + (y - 72) // 2
+        c.line(128 - w + r.randrange(3), y, 128 + w - r.randrange(3), y, 's' if y % 2 else 'c')
+    for _ in range(40):
+        x, y = r.randrange(BW), r.randrange(74, 98)
+        c.line(x, y, x + 3, y, 'm')
+    ground(c, 100, 'o', 'p', edge='q')
+    for x in range(0, BW, 2):                       # foam line
+        c.set(x, 100 + (x // 6) % 2, 'c')
+    palm(c, 14, 104, 60, lean=1)
+    palm(c, 238, 106, 54, lean=-1)
+    for x, y in ((60, 126), (190, 132), (120, 138)):  # shells and starfish
+        c.poly([(x, y - 3), (x + 1, y), (x + 4, y), (x + 1, y + 1), (x + 2, y + 4), (x, y + 2), (x - 2, y + 4), (x - 1, y + 1), (x - 4, y), (x - 1, y)], 'A')
+    return c, P
+
+
+def awning(c, x, y, w, a, b):
+    for k in range(0, w, 4):
+        col = a if (k // 4) % 2 == 0 else b
+        c.rect(x + k, y, x + k + 3, y + 4, col)
+        c.poly([(x + k, y + 5), (x + k + 3, y + 5), (x + k + 1, y + 7)], col)
+
+
+def coast2():
+    P = mkpal('bg_coast2', {
+        'ABCD': '#8fd6ff',      # sky
+        'cdef': '#ffffff',
+        'EFGH': '#ffcf6a',      # yellow house
+        'IJKL': '#ff7a6a',      # coral house
+        'MNOP': '#5ac4b0',      # teal house
+        'QRS': '#e8d4b0',       # cobbles
+        'TU': ['#ff4d6d', '#ffffff'], 'VX': ['#3a7fe0', '#ffd84a'],
+        'yz': ['#6a4a3a', '#3a2a2a'],
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 60, ['B', 'B', 'A', 'A'])
+    r = random.Random(21)
+    cloud(c, 60, 14, 1.0); cloud(c, 190, 22, .8)
+    houses = [(0, 40, 'EFGH'), (40, 36, 'IJKL'), (76, 30, 'MNOP'), (106, 44, 'EFGH'), (150, 34, 'IJKL'), (184, 38, 'MNOP'), (222, 40, 'EFGH')]
+    for x, w, ramp in houses:
+        top = r.randrange(24, 44)
+        c.rect(x, top, x + w - 1, 100, ramp[1]); c.rect(x + w - 3, top, x + w - 1, 100, ramp[2])
+        c.rect(x, top, x + w - 1, top + 1, ramp[3])
+        for wy in range(top + 6, 84, 12):
+            for wx in range(x + 5, x + w - 8, 10):
+                c.rect(wx, wy, wx + 4, wy + 6, 'yz'[1]); c.rect(wx, wy, wx + 4, wy, ramp[0])
+                c.rect(wx - 1, wy + 7, wx + 5, wy + 7, 'yz'[0])
+        c.rect(x + w // 2 - 3, 90, x + w // 2 + 3, 100, 'y')
+    for x, w, a, b in ((4, 28, 'T', 'U'), (110, 32, 'V', 'X'), (186, 28, 'T', 'X')):
+        awning(c, x, 78, w, a, b)
+        c.rect(x, 86, x + w, 100, 'yz'[0]); c.rect(x + 2, 86, x + w - 2, 88, 'S')
+        for k in range(x + 3, x + w - 2, 5):
+            blob(c, k, 85, 2, 2, r.choice(('EFGH', 'IJKL', 'MNOP')))
+    # bunting across the street
+    for row, y0 in ((0, 16), (1, 28)):
+        for i, x in enumerate(range(0, BW, 6)):
+            y = y0 + int(6 * math.sin((x + row * 40) / 40.0))
+            c.set(x, y, 'O'); c.set(x + 3, y + 1, 'O')
+            c.poly([(x, y + 1), (x + 4, y + 1), (x + 2, y + 5)], 'TVXU'[i % 4])
+    # cobbles
+    for y in range(100, BH):
+        for x in range(BW):
+            k = y - 100
+            sz = 5 + k // 10
+            c.set(x, y, 'R' if ((x // sz) + (k // 4)) % 2 else 'Q')
+            if k % 4 == 0 or (x + (k // 4) * 3) % sz == 0:
+                c.set(x, y, 'S')
+    return c, P
+
+
+def coral(c, x, y, h, col, r):
+    ramp = {'I': 'IJK', 'J': 'IJK', 'L': 'LMN', 'M': 'LMN', 'T': 'TUV', 'U': 'TUV'}[col]
+    if r.random() < .4:                          # round brain coral
+        blob(c, x, y - h // 4, max(4, h // 3), max(3, h // 4), ramp)
+        for k in range(-h // 3 + 2, h // 3 - 1, 3):
+            c.line(x + k, y - h // 4 - 2, x + k + 1, y - h // 4 + 2, ramp[2])
+        return
+    c.rect(x - 1, y - h, x + 1, y, ramp[1]); c.rect(x + 1, y - h, x + 1, y, ramp[2])
+    for k in range(3):
+        yy = y - h // 3 - k * h // 4
+        d = r.choice((-1, 1))
+        for w in (0, 1):
+            c.line(x, yy + w, x + d * 6, yy - 5 + w, ramp[1]); c.line(x + d * 6 + w, yy - 5, x + d * 6 + w, yy - 10, ramp[1])
+        c.set(x + d * 6, yy - 11, ramp[0])
+    c.ellipse(x, y - h, 2, 2, ramp[0], under=False)
+
+
+def coast3():
+    P = mkpal('bg_coast3', {
+        'ABCD': '#3fb0d8',      # water
+        'EFG': '#1f5a9a',       # deep
+        'QRS': '#e8dcae',       # sand
+        'IJK': '#ff7aa8', 'LMN': '#ffb04a', 'TUV': '#9a6aff',
+        'wxy': '#3fae6a',       # kelp
+        'cd': ['#dff8ff', '#a8e8ff'],
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['A', 'A', 'B', 'B', 'C', 'C', 'E'], wobble=2)
+    r = random.Random(8)
+    for x0 in (30, 100, 170, 230):                 # light rays
+        for y in range(0, 90):
+            for k in range(3):
+                x = x0 + k + y // 3
+                if (x + y) % 2 == 0 and c.get(x, y) in ('A', 'B'):
+                    c.set(x, y, 'c')
+    # far reef silhouette
+    ridge(c, 92, 6, 18, 7, 'EFG', ph=2)
+    # sand floor
+    ground(c, 100, 'Q', 'R', edge='S')
+    # corals and kelp at both sides and the back
+    for x in list(range(4, 60, 7)) + list(range(196, 254, 7)):
+        coral(c, x, 104 + r.randrange(3), r.randrange(14, 34), r.choice('ILT'), r)
+    for x in range(70, 190, 13):
+        coral(c, x, 98, r.randrange(6, 14), r.choice('JMU'), r)
+    for x in (30, 52, 214, 240):
+        for k in range(60):
+            kx = x + int(3 * math.sin(k / 6.0))
+            c.rect(kx, 104 - k, kx + 1, 104 - k, 'wxy'[k % 3 == 0])
+            if k % 7 == 3:
+                c.rect(kx + 2, 104 - k, kx + 4, 105 - k, 'w')
+    for _ in range(30):                             # bubbles
+        x, y = r.randrange(BW), r.randrange(10, 96)
+        c.ellipse(x, y, 1, 1, 'd', under=False); c.set(x - 1, y - 1, 'c')
+    for _ in range(14):                             # shells
+        x, y = r.randrange(BW), r.randrange(108, BH)
+        c.rect(x, y, x + 2, y + 1, 'S')
+    return c, P
+
+
+BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3, 'coast1': coast1, 'coast2': coast2, 'coast3': coast3}
 IMAGES = {f'bg_{k}': ((lambda f=f: render(f)), f'backgrounds/bg_{k}.png') for k, f in BGS.items()}

@@ -483,6 +483,180 @@ def pal_owl():
                     {'P': ['#e0384f'], 'R': ['#fff3b0', '#e0c870'][:1], 'S': ['#e0c870']})
 
 
+# ======================================================================
+# Carnival Coast
+def maraca(c, x, y, ramp='TUV', ang=0):
+    dx, dy = int(7 * math.sin(ang)), int(7 * math.cos(ang))
+    c.line(x, y, x + dx, y + dy, 'K'); c.line(x + 1, y, x + dx + 1, y + dy, 'L')
+    disc(c, x - dx // 2, y - dy // 2 - 2, 4, 5, ramp)
+    c.set(x - dx // 2 - 1, y - dy // 2 - 4, 'W'); c.rect(x - dx // 2 - 3, y - dy // 2 - 1, x - dx // 2 + 3, y - dy // 2 - 1, 'P')
+
+
+def parrot(face, t=0):
+    c = Canvas(64, 64)
+    flap = (0, 4, 7, 4)[t % 4]
+    # long tail feathers
+    for k, col in enumerate(('KLM', 'TUV', 'BCD')):
+        part(c, [(40, 40 + k * 2), (60, 52 + k * 3), (58, 56 + k * 3), (38, 46 + k * 2)], col, sm=0)
+    # back wing
+    part(c, [(36, 26), (54, 8 - flap), (58, 16 - flap), (46, 34)], 'KLM', sm=1)
+    # body
+    disc(c, 32, 36, 11, 12, 'ABCD')
+    # head
+    disc(c, 24, 20, 9, 9, 'ABCD')
+    disc(c, 22, 21, 4, 3, 'W', bands=())
+    # hooked beak
+    part(c, [(16, 18), (10, 20), (9, 26), (13, 28), (16, 25)], 'FGH', sm=1)
+    c.line(11, 25, 15, 24, 'H')
+    eye(c, 22, 19, face, r=2)
+    # crest
+    for k in range(3):
+        c.line(26 + k * 2, 11, 28 + k * 3, 4 + k, 'T')
+    # front wing with blue and yellow bands
+    part(c, [(28, 30), (48, 22 - flap // 2), (50, 30), (38, 42)], 'KLM', sm=1)
+    c.line(32, 32, 48, 26 - flap // 2, 'T')
+    # feet holding a maraca
+    for x in (28, 34):
+        c.line(x, 47, x, 50, 'G')
+    if face == 'attack':
+        maraca(c, 14, 40, ang=0.9)
+        for k in range(3):
+            c.line(4 + k * 3, 30 + k * 5, 2 + k * 3, 32 + k * 5, 'T')
+        c.poly([(9, 26), (13, 30), (16, 26)], 'Q')
+    else:
+        maraca(c, 26, 54, ang=(0, .3, .5, .3)[t % 4])
+    return c
+
+
+def pal_parrot():
+    return make_pal('parrot', {'ABCDE': '#ff4d4d', 'FGH': '#f2e6c8', 'KLM': '#3a7fe0', 'TUV': '#ffd84a'},
+                    {'P': ['#2fbf71']})
+
+
+def jelly(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 2, 1)[t % 4]
+    sw = (0, 1, 0, -1)[t % 4]
+    # tentacles with little bells
+    for i, x in enumerate(range(18, 48, 5)):
+        pts = [(x + int(3 * math.sin(k / 2.0 + i + sw)), 34 + b + k * 3) for k in range(7)]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            c.line(x0, y0, x1, y1, 'C' if i % 2 else 'D')
+        ex, ey = pts[-1]
+        disc(c, ex, ey + 2, 2, 2, 'TUV')
+    # bell (dome)
+    part(c, [(12, 36 + b), (14, 22 + b), (22, 12 + b), (34, 10 + b), (44, 14 + b), (52, 24 + b), (52, 36 + b)], 'ABCD')
+    # frilly rim
+    for x in range(12, 53, 4):
+        c.ellipse(x, 36 + b, 2, 2, 'B', under=False)
+    # inner glow spots
+    for x, y in ((24, 18), (38, 16), (44, 26)):
+        c.ellipse(x, y + b, 2, 2, 'K', under=False)
+    for x, y in ((20, 20), (21, 19), (22, 18), (19, 22)):
+        c.set(x, y + b, 'W')
+    eye(c, 26, 28 + b, face, r=3, lid='C')
+    eye(c, 38, 28 + b, face, r=3, lid='C')
+    if face == 'attack':
+        c.poly([(28, 32 + b), (36, 32 + b), (34, 35 + b), (30, 35 + b)], 'Q')
+        for k in range(4):
+            a = math.radians(200 + k * 25)
+            c.line(int(32 + 22 * math.cos(a)), int(30 + 22 * math.sin(a)), int(32 + 26 * math.cos(a)), int(30 + 26 * math.sin(a)), 'T')
+    elif face != 'hurt':
+        c.line(29, 33 + b, 35, 33 + b, 'Q')
+    return c
+
+
+def pal_jelly():
+    return make_pal('jelly', {'ABCDE': '#7fd3ff', 'KLM': '#ff9ad8', 'TUV': '#ffd84a'})
+
+
+def maracacrab(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 1, 0)[t % 4]
+    shake = (0, 2, -2, 0)[t % 4] if face != 'attack' else 0
+    # legs
+    for k in range(3):
+        for side, x0 in ((-1, 22), (1, 42)):
+            c.line(x0, 48, x0 + side * (6 + k * 2), 56 - k, 'C'); c.line(x0 + side * (6 + k * 2), 56 - k, x0 + side * (8 + k * 2), 60, 'D')
+    # shell
+    part(c, [(12, 48), (16, 36 + b), (32, 30 + b), (48, 36 + b), (52, 48), (32, 52)], 'ABCD')
+    for x in range(18, 48, 6):
+        c.set(x, 40 + b, 'F'); c.set(x + 1, 40 + b, 'F')
+    # eye stalks
+    for x in (26, 38):
+        c.line(x, 32 + b, x, 24 + b, 'C')
+    eye(c, 26, 22 + b, face, r=3, lid='C')
+    eye(c, 38, 22 + b, face, r=3, lid='C')
+    if face == 'hurt':
+        c.line(28, 44 + b, 36, 42 + b, 'Q')
+    else:
+        c.line(28, 44 + b, 36, 44 + b, 'Q')
+    # arms with maracas
+    if face == 'attack':
+        thick_line(c, 16, 40, 8, 24, 'B', 3); maraca(c, 8, 26, ang=-0.4)
+        thick_line(c, 48, 40, 56, 24, 'B', 3); maraca(c, 56, 26, ang=0.4)
+        for x, y in ((2, 10), (14, 8), (50, 8), (62, 12)):
+            c.line(x, y, x + 2, y - 3, 'T')
+    else:
+        thick_line(c, 16, 42, 8, 36, 'B', 3); maraca(c, 7, 38 + shake, ang=-0.3)
+        thick_line(c, 48, 42, 56, 36, 'B', 3); maraca(c, 57, 38 - shake, ang=0.3)
+    return c
+
+
+def pal_maracacrab():
+    return make_pal('maracacrab', {'ABCDE': '#f2a03a', 'FGH': '#ffe3a0', 'KL': '#8a5a3a', 'TUV': '#3fd68a'},
+                    {'P': ['#ff4d6d']})
+
+
+def coraldragon(face, t=0):
+    S = 96
+    c = Canvas(S, S)
+    b = (0, 1, 2, 1)[t % 4]
+    sw = (0, 2, 3, 1)[t % 4]
+    # sea-serpent coils behind, rising from waves
+    for i, (cx, cy, rx, ry) in enumerate(((72, 74, 14, 10), (52, 80, 14, 9))):
+        part(c, None, 'BCDE', ell=(cx, cy + (sw if i == 0 else -sw // 2), rx, ry), sm=0)
+        part(c, None, 'FGH', ell=(cx, cy + 4 + (sw if i == 0 else 0), rx - 4, ry - 6), sm=0)
+    # tail fin
+    part(c, [(84, 70), (94, 58 + sw), (92, 72), (94, 84 - sw)], 'KLM', sm=0)
+    # neck
+    part(c, [(30, 80), (28, 56), (34, 40 + b), (46, 40 + b), (46, 60), (44, 80)], 'ABCD')
+    for y in range(48, 80, 5):
+        c.line(32, y, 42, y, 'G')
+    # back fin along the neck
+    for y in range(42, 76, 6):
+        c.poly([(46, y + b // 2), (54, y + 2), (46, y + 5)], 'K')
+    # head
+    part(c, [(8, 34 + b), (14, 26 + b), (30, 20 + b), (44, 24 + b), (48, 34 + b), (40, 44 + b), (14, 44 + b)], 'ABCD')
+    part(c, [(8, 38 + b), (30, 38 + b), (40, 44 + b), (14, 46 + b)], 'FGH', sm=1)    # jaw
+    # coral horns (branching)
+    for bx, h in ((30, 18), (38, 14)):
+        c.line(bx, 22 + b, bx + 4, 22 + b - h, 'P'); c.line(bx + 1, 22 + b, bx + 5, 22 + b - h, 'P')
+        c.line(bx + 2, 22 + b - h // 2, bx - 2, 22 + b - h // 2 - 5, 'P'); c.line(bx + 3, 22 + b - h // 2 - 2, bx + 8, 22 + b - h // 2 - 6, 'R')
+    # whiskers
+    c.line(10, 40 + b, 2, 46 + b, 'K'); c.line(12, 41 + b, 4, 50 + b, 'K')
+    eye(c, 24, 31 + b, face, r=3, lid='C', white='T')
+    c.rect(11, 32 + b, 12, 33 + b, 'Q')                   # nostril
+    if face == 'attack':
+        c.poly([(8, 40 + b), (34, 40 + b), (30, 48 + b), (12, 48 + b)], 'Q')
+        for x in range(12, 32, 4):
+            c.poly([(x, 40 + b), (x + 2, 40 + b), (x + 1, 43 + b)], 'W')
+        for k in range(5):                                # bubble blast
+            c.ellipse(2 + k * 0, 28 + k * 9, 2 + k % 2, 2 + k % 2, 'K', under=False)
+    elif face != 'hurt':
+        c.line(12, 40 + b, 30, 40 + b, 'Q')
+    # waves at the base
+    for x in range(30, 92, 9):
+        xx = x + (t % 2) * 3
+        c.line(xx, 90, xx + 4, 90, 'K'); c.set(xx + 1, 89, 'W'); c.set(xx + 5, 91, 'K')
+    return c
+
+
+def pal_coraldragon():
+    return make_pal('coraldragon', {'ABCDE': '#ff7aa8', 'FGH': '#ffd9b8', 'KLM': '#5ec8e0'},
+                    {'P': ['#ff5a5a'], 'R': ['#ffb070'], 'T': ['#fff27a']})
+
+
 DRAWS = {
     'conductor': (conductor, pal_conductor, 96),
     'kappa': (kappa, pal_kappa, 64),
@@ -493,5 +667,9 @@ DRAWS = {
     'pigeon': (pigeon, pal_pigeon, 64),
     'rat': (rat, pal_rat, 64),
     'owl': (owl, pal_owl, 96),
+    'parrot': (parrot, pal_parrot, 64),
+    'jelly': (jelly, pal_jelly, 64),
+    'maracacrab': (maracacrab, pal_maracacrab, 64),
+    'coraldragon': (coraldragon, pal_coraldragon, 96),
 }
-FLYERS = {'dragonfly', 'pigeon'}
+FLYERS = {'dragonfly', 'pigeon', 'parrot', 'jelly'}
