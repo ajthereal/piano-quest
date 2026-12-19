@@ -272,17 +272,21 @@ def sheet():
     # cast: frames 1-4 loop on the beat while a phrase is played; 0 = wind-up,
     # 5 = release (spell fires)
     s.add('cast', [
-        (pose(dy=-1, back_hand=-2, front_hand=-2), 120),
         (pose(back_hand=1, front_hand=-2, gem=1, fx=[(NOTE, 40, 24)]), 120),
         (pose(dy=1, back_hand=-2, front_hand=1, gem=1,
               fx=[(NOTE, 41, 18), (NOTE2, 35, 22)]), 120),
         (pose(back_hand=1, front_hand=-2, gem=1,
               fx=[(NOTE, 42, 12), (NOTE2, 36, 16), (SPARK, 41, 27)]), 120),
+        (pose(dy=1, back_hand=-2, front_hand=1, gem=1,
+              fx=[(NOTE, 43, 6), (NOTE2, 37, 10), (SPARK, 34, 18)]), 120),
+    ], 'loop, one frame per half-beat while he plays')
+    s.add('cast_start', [(pose(dy=-1, back_hand=-2, front_hand=-2), 120)], 'wind-up before the loop')
+    s.add('cast_release', [
         (pose(dy=1, back_hand=1, front_hand=1, gem=2, eyes='happy', mouth='open',
               fx=[(NOTE, 43, 6), (NOTE2, 37, 10), (SPARK_BIG, 40, 25), (SPARK, 34, 18)]), 140),
         (pose(gem=1, eyes='happy', back_hand=-2, front_hand=-2,
               fx=[(NOTE2, 38, 4), (SPARK, 44, 14)]), 160),
-    ], 'wind-up, 4 beat frames (loop 1-4), release')
+    ], 'the spell fires')
     s.add('hurt', [
         (pose(flash=True), 70),
         (pose(lean=-5, eyes='hurt', mouth='open', back_hand=-2, front_hand=-2,
