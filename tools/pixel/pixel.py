@@ -46,6 +46,33 @@ def _hex(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4, 6))
 
 
+def hue_ramp(base, light=1, dark=2, shift=14):
+    """Colour ramp around a base hex, light -> dark, with hue shifting:
+    highlights lean toward warm yellow, shadows toward cool purple, which is
+    how 16-bit artists kept shading lively. Returns a list of hex strings."""
+    import colorsys
+    r, g, b = (int(base.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+
+    def toward(h0, target, amt):
+        d = ((target - h0 + 0.5) % 1.0) - 0.5
+        return (h0 + max(-amt, min(amt, d))) % 1.0
+
+    out = []
+    for i in range(light, 0, -1):
+        hh = toward(h, 60 / 360, shift / 360 * i)
+        out.append((hh, max(0, s - 0.12 * i), min(1, v + 0.13 * i)))
+    out.append((h, s, v))
+    for i in range(1, dark + 1):
+        hh = toward(h, 265 / 360, shift / 360 * i)
+        out.append((hh, min(1, s + 0.06 * i), v * (1 - 0.27 * i)))
+    res = []
+    for hh, ss, vv in out:
+        rr, gg, bb = colorsys.hsv_to_rgb(hh, ss, vv)
+        res.append('#%02x%02x%02x' % (round(rr * 255), round(gg * 255), round(bb * 255)))
+    return res
+
+
 class Palette:
     """Maps one character to one colour. Order is kept (index 0 = transparent).
 
@@ -301,6 +328,86 @@ class Canvas:
                     self.set(x, y, light)
         return self
 
+    def poly(self, pts, ch, under=False):
+        """Fill a polygon given as [(x, y), ...] (scanline, pixel centres)."""
+        ys = [p[1] for p in pts]
+        for y in range(int(min(ys)), int(max(ys)) + 1):
+            xs = []
+            n = len(pts)
+            for i in range(n):
+                (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
+                if (y0 <= y + .5 < y1) or (y1 <= y + .5 < y0):
+                    xs.append(x0 + (y + .5 - y0) * (x1 - x0) / (y1 - y0))
+            xs.sort()
+            for a, b in zip(xs[::2], xs[1::2]):
+                for x in range(int(round(a)), int(round(b))):
+                    if not (under and self.filled(x, y)):
+                        self.set(x, y, ch)
+        return self
+
+    def ball(self, cx, cy, rx, ry, ramp, light=(-0.35, -0.45, 0.82), under=False,
+             cut=None):
+        """Fill an ellipse shaded like a lit sphere, using ramp (light->dark).
+
+        Bands are hard-edged (no gradients, no dithering), which is the 16-bit
+        look. cut: optional function (x, y) -> bool to skip pixels.
+        """
+        lx, ly, lz = light
+        ln = (lx * lx + ly * ly + lz * lz) ** .5
+        lx, ly, lz = lx / ln, ly / ln, lz / ln
+        n = len(ramp)
+        for y in range(int(cy - ry - 1), int(cy + ry + 2)):
+            for x in range(int(cx - rx - 1), int(cx + rx + 2)):
+                dx, dy = (x + .5 - cx) / (rx + .01), (y + .5 - cy) / (ry + .01)
+                d2 = dx * dx + dy * dy
+                if d2 > 1 or (under and self.filled(x, y)) or (cut and cut(x, y)):
+                    continue
+                nz = (1 - d2) ** .5
+                lam = max(0.0, dx * lx + dy * ly + nz * lz)
+                idx = max(0, min(n - 1, int((1.0 - lam) / 0.85 * n)))
+                self.set(x, y, ramp[idx])
+        return self
+
+    def dissolve(self, t):
+        """Remove pixels with a 4x4 ordered (Bayer) pattern; t=0 keeps all,
+        t=1 removes all. The classic SNES enemy-defeat fade."""
+        bay = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+        c = self.copy()
+        for y in range(self.h):
+            for x in range(self.w):
+                if bay[y % 4][x % 4] < t * 16:
+                    c.px[y][x] = None
+        return c
+
+    def squashed(self, rows=1, at=None):
+        """Remove `rows` rows at y=at (default: middle of the art) and drop
+        everything above down: a pixel-clean squash. Negative rows stretch."""
+        ys = [y for y in range(self.h) if any(p is not None for p in self.px[y])]
+        if not ys:
+            return self.copy()
+        at = at if at is not None else (ys[0] + ys[-1]) // 2
+        c = self.copy()
+        if rows > 0:
+            body = self.px[:at] if at else []
+            keep = self.px[at + rows:]
+            c.px = [[None] * self.w for _ in range(rows)] + body + keep
+        else:
+            k = -rows
+            body = self.px[k:at] + [self.px[at][:] for _ in range(k)] + self.px[at:]
+            c.px = [r[:] for r in body[:self.h]]
+        c.px = [r[:] for r in c.px[:self.h]]
+        return c
+
+    def dither(self, x0, y0, x1, y1, a, b, t, under=False):
+        """Fill a rect mixing colours a and b: t=0 all a, t=1 all b (Bayer)."""
+        bay = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if under and self.filled(x, y):
+                    continue
+                self.set(x, y, b if bay[y % 4][x % 4] < t * 16 else a)
+        return self
+
     def to_image(self, pal: Palette, scale=1, bg=None):
         im = Image.new('RGBA', (self.w, self.h), bg or (0, 0, 0, 0))
         put = im.load()
@@ -477,6 +584,18 @@ class Sheet:
             for anim in self.anims:
                 self.gif(anim, f'{base}_{anim}.gif', scale)
         return meta
+
+
+def manifest_entry(sheet, meta, outdir, root):
+    """Manifest row for a sheet exported by Sheet.export (paths relative to root)."""
+    rel = os.path.relpath(os.path.join(outdir, sheet.name + '_sheet.png'), root)
+    anims = {}
+    for name, a in meta['animations'].items():
+        ms = a['durations_ms']
+        anims[name] = {'row': a['row'], 'frames': a['frames'], 'durations_ms': ms,
+                       'fps': round(1000 * len(ms) / sum(ms), 2)}
+    return {'file': rel.replace(os.sep, '/'), 'frame_w': meta['frame_w'],
+            'frame_h': meta['frame_h'], 'animations': anims}
 
 
 def board(images, path, title='', pad=16):

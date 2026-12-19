@@ -26,11 +26,12 @@
     },
     "hurt": {
       "row": 2,
-      "frames": 3,
+      "frames": 4,
       "durations_ms": [
         70,
-        220,
-        220
+        200,
+        200,
+        160
       ]
     }
   },
@@ -38,34 +39,27 @@
     "O": "#1d1627",
     "L": "#f8d9b4",
     "S": "#dc9f7c",
-    "D": "#b4694f",
     "H": "#8a5434",
     "h": "#4d2b22",
-    "R": "#e8553e",
-    "r": "#a5303a",
-    "E": "#ffffff",
-    "W": "#fbf6e9",
-    "w": "#bdb1bf",
-    "T": "#56bd9c",
-    "t": "#2f8371",
-    "k": "#1f4f53",
+    "R": "#ec5a3f",
+    "r": "#a3304a",
+    "W": "#fdf8ec",
+    "w": "#b8acc4",
+    "T": "#5cc4a0",
+    "t": "#2c8277",
+    "k": "#1d4a5a",
     "G": "#f7d15f",
-    "g": "#c0862e",
-    "q": "#8f78e0",
     "P": "#6a4fc0",
-    "p": "#3c2a70",
-    "K": "#2a2135",
-    "C": "#8ff0ff",
-    "c": "#3a9ed4"
+    "C": "#8ff0ff"
   },
   "lint": {
-    "frames": 12,
-    "colors_used": 22,
-    "colors": "CDEGHKLOPRSTWcghkpqrtw",
+    "frames": 13,
+    "colors_used": 15,
+    "colors": "CGHLOPRSTWhkrtw",
     "off_palette": "",
-    "stray_pixels_per_frame": 12.9,
-    "outline_2x2_blocks": 3,
-    "silhouette_outlined_pct": 99.9,
-    "art_box": "40x47"
+    "stray_pixels_per_frame": 11.7,
+    "outline_2x2_blocks": 10,
+    "silhouette_outlined_pct": 99.8,
+    "art_box": "42x47"
   }
 }

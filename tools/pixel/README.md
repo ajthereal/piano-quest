@@ -7,11 +7,25 @@ GIFs and a lint report. Python 3 + Pillow, nothing else.
 ## Run
 
 ```
-python3 tools/pixel/pixel.py build tools/pixel/specs/bard.py assets/sprites/bard
+python3 tools/pixel/pixel.py build tools/pixel/specs/all.py assets
 ```
 
-A spec is a Python file that defines `build(outdir)`. `specs/bard.py` builds
-both bard sheets and the combined preview.
+That rebuilds every game asset, `assets/manifest.json` and
+`assets/preview_all.png`. A spec is a Python file that defines `build(outdir)`:
+
+- `specs/bard_overworld.py`, `specs/bard_battle.py`: Jayden (16x24, 48x48)
+- `specs/enemies.py`: the 9 enemies (64x64) and the Noise King (96x96)
+- `specs/world.py`: tiles, props, world map, battle backgrounds, UI, effects
+- `specs/all.py`: all of the above + manifest + preview board
+
+## Using the assets in the game
+
+`assets/manifest.json` lists every sheet (file, frame_w, frame_h, and per
+animation: row, frames, durations_ms, fps) and every still image. Sheets have
+one row per animation, frames left to right, 1x. Draw them scaled up with
+`image-rendering: pixelated`. Enemies face left, the bard's battle sprite
+faces right. The world map is 250x150 and lines up with the game's
+1000x600 map at 4x.
 
 ## Drawing
 
@@ -34,6 +48,11 @@ c.outline('O')                                # auto 1px outline, rounded corner
   lines (eyes, arm against body) by hand with the outline colour.
 - Build frames from parts (head, torso, legs, arms) with offsets, so a bob or
   a hand press is a one-number change. See `specs/bard_battle.py` `pose()`.
+- Volume: `ball()` fills an ellipse shaded like a lit sphere in hard bands
+  from a ramp; `hue_ramp('#7bd389')` makes a hue-shifted ramp from one colour
+  (warm highlights, cool shadows). `poly()` fills any shape.
+- Motion: `squashed(rows)` (pixel-clean squash/stretch), `dissolve(t)`
+  (ordered-dither fade for defeats), `dither()` for sky gradients.
 - Helpers: `line` (Bresenham, no doubles), `ellipse`, `rect`, `replace`,
   `shade` (quick edge shading from a light direction, then fix by hand),
   `shifted`, `mirrored`, `flashed` (white hit flash), `recolor`, `flip`.

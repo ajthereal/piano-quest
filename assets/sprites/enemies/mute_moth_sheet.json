@@ -1,0 +1,74 @@
+{
+  "frame_w": 64,
+  "frame_h": 64,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "durations_ms": [
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    "attack": {
+      "row": 1,
+      "frames": 4,
+      "durations_ms": [
+        180,
+        90,
+        160,
+        140
+      ]
+    },
+    "hurt": {
+      "row": 2,
+      "frames": 3,
+      "durations_ms": [
+        70,
+        160,
+        160
+      ]
+    },
+    "defeat": {
+      "row": 3,
+      "frames": 7,
+      "durations_ms": [
+        80,
+        120,
+        80,
+        100,
+        100,
+        100,
+        100
+      ]
+    }
+  },
+  "palette": {
+    "O": "#1d1627",
+    "E": "#ffffff",
+    "m": "#3a1530",
+    "p": "#ff7aa2",
+    "Y": "#ffe066",
+    "y": "#e09a2e",
+    "C": "#8ff0ff",
+    "a": "#e9d5ff",
+    "b": "#c8b6ff",
+    "c": "#957aba",
+    "d": "#5a4675",
+    "e": "#ffffff",
+    "f": "#f1e6ff",
+    "g": "#a99dba"
+  },
+  "lint": {
+    "frames": 16,
+    "colors_used": 9,
+    "colors": "EOabcdefg",
+    "off_palette": "",
+    "stray_pixels_per_frame": 36.6,
+    "outline_2x2_blocks": 19,
+    "silhouette_outlined_pct": 97.5,
+    "art_box": "64x45"
+  }
+}

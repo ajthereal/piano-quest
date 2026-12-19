@@ -39,3 +39,23 @@ Overall: overworld 8.5/10, battle 7/10. Weakest points: battle arms move only
 1px when playing, the hurt pose is a modest lean, shading has no hue-shifted
 ramps, and nothing was compared side by side with real FF6/Chrono Trigger
 sprite images (only their published specs). Not yet tried inside the game.
+
+## Whole-game pass (Dec 19, 2026, second round)
+
+Bard battle sprite is now 15 colours (pass on check 4), hands lift 3px
+between notes, and the hurt is a full knock-back with stars.
+
+Enemies (idle, attack, hurt, defeat; numbers exclude the dither fade frames):
+
+| Check | Result |
+|-------|--------|
+| Palette | 8-11 colours each (pass), ramps built from the game's own colours, hue-shifted |
+| Animation | idle 4, attack 4 (wind-up, lunge, hit, recover), hurt 3, defeat 7 (pass) |
+| Clean pixels | 4-13 stray pixels a frame (OK); thin legs on the crab and beetle give doubled outline corners (partial) |
+| Shading | sphere shading from one top-left light on every body (pass), but bodies are built from round shapes, so some read soft and simple next to hand-drawn SNES enemies (partial) |
+| Readability | every monster reads at 1x with a clear face; the wolf and golem are the weakest designs |
+
+World: map tiles and props, 4 battle backgrounds, Songstones (3 + empty),
+hearts, HP bar frame and fills, spell hit, noise hit, sparkle. Backgrounds
+use dithered sky gradients, which is true to the era. Not yet seen inside
+the game or on an iPhone.
