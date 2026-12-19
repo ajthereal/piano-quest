@@ -845,6 +845,180 @@ def pal_titan():
                     {'P': ['#e5383b'], 'R': ['#a01a2a']})
 
 
+# ======================================================================
+# Frost Cathedral
+def icicle(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 2, 1)[t % 4]
+    # floating ice-crystal body (gem shape)
+    part(c, [(32, 18 + b), (46, 30 + b), (42, 48 + b), (32, 56 + b), (22, 48 + b), (18, 30 + b)], 'ABCD', sm=0)
+    c.line(32, 18 + b, 32, 56 + b, 'B'); c.line(18, 30 + b, 46, 30 + b, 'A')
+    # icicle crown
+    for x, h in ((22, 10), (28, 16), (34, 18), (40, 12), (46, 8)):
+        part(c, [(x - 3, 24 + b), (x, 24 + b - h), (x + 3, 24 + b)], 'ABC', sm=0)
+    # small icy hands
+    for x, d in ((14, -1), (50, 1)):
+        disc(c, x, 40 + b - (2 if face == 'attack' else 0), 3, 3, 'ABC')
+    eye(c, 27, 36 + b, face, r=3, lid='C', white='W', pupil='Q')
+    eye(c, 37, 36 + b, face, r=3, lid='C', white='W', pupil='Q')
+    if face == 'attack':
+        c.poly([(28, 42 + b), (36, 42 + b), (34, 46 + b), (30, 46 + b)], 'Q')
+        for k in range(5):                          # ice shards flying left
+            y = 22 + k * 8
+            c.poly([(2 + (k % 2) * 4, y), (10 + (k % 2) * 4, y - 2), (10 + (k % 2) * 4, y + 2)], 'A')
+    elif face != 'hurt':
+        c.line(29, 43 + b, 35, 43 + b, 'Q'); c.set(28, 42 + b, 'Q'); c.set(36, 42 + b, 'Q')
+    for x, y in ((24, 26), (25, 25), (26, 24), (23, 28)):
+        c.set(x, y + b, 'W')
+    # snow sparkles
+    for k, (x, y) in enumerate(((8, 12), (54, 16), (56, 50), (6, 52))):
+        if (k + t) % 2 == 0:
+            c.set(x, y, 'W'); c.set(x - 1, y, 'w'); c.set(x + 1, y, 'w'); c.set(x, y - 1, 'w'); c.set(x, y + 1, 'w')
+    return c
+
+
+def pal_icicle():
+    return make_pal('icicle', {'ABCDE': '#a8e4ff'})
+
+
+def frostowl(face, t=0):
+    c = Canvas(64, 64)
+    flap = (0, 4, 7, 4)[t % 4]
+    # wings
+    part(c, [(40, 30), (60, 18 - flap), (62, 30 - flap // 2), (50, 44)], 'BCD', sm=1)
+    part(c, [(24, 30), (6, 18 - flap), (4, 30 - flap // 2), (16, 44)], 'BCD', sm=1)
+    for k in range(3):
+        c.line(46 + k * 4, 26 - flap // 2 + k * 2, 50 + k * 4, 34 + k, 'K')
+        c.line(18 - k * 4, 26 - flap // 2 + k * 2, 14 - k * 4, 34 + k, 'K')
+    # body
+    disc(c, 32, 38, 12, 14, 'ABCD')
+    for y in range(32, 50, 4):                     # speckles
+        for x in range(26, 40, 5):
+            c.set(x + (y // 4) % 2, y, 'K')
+    # head with tufts
+    disc(c, 32, 20, 11, 9, 'ABCD')
+    c.poly([(22, 14), (20, 6), (27, 12)], 'B'); c.poly([(42, 14), (44, 6), (37, 12)], 'B')
+    for ex in (27, 37):
+        if face == 'hurt':
+            eye(c, ex, 20, face, r=3)
+        else:
+            c.ellipse(ex, 20, 4, 4, 'T', under=False); c.ellipse(ex - 1, 20, 2, 2, 'Q', under=False); c.set(ex - 2, 19, 'W')
+    if face == 'attack':
+        c.line(23, 15, 30, 18, 'Q'); c.line(34, 18, 41, 15, 'Q')
+        for k in range(4):                           # snow gust
+            y = 24 + k * 6
+            for x in range(2, 14, 3):
+                c.set(x + k, y + (x % 2), 'W')
+    c.poly([(30, 24), (34, 24), (32, 28)], 'U')
+    for x in (28, 34):
+        c.rect(x, 51, x + 2, 53, 'U')
+    return c
+
+
+def pal_frostowl():
+    return make_pal('frostowl', {'ABCDE': '#f2f8ff', 'K': '#6a8aa8', 'TU': '#ffd84a'})
+
+
+def gargoyle(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 0, 1, 1)[t % 4]
+    swing = (-2, 0, 2, 0)[t % 4]
+    # wings behind (stone, folded)
+    part(c, [(36, 22), (56, 8), (60, 18), (54, 20), (58, 30), (44, 34)], 'BCD', sm=0)
+    # pedestal
+    part(c, [(12, 54), (52, 54), (54, 62), (10, 62)], 'BCDE', sm=0)
+    c.rect(10, 54, 54, 55, 'A')
+    # crouching body
+    part(c, [(16, 54), (16, 38), (24, 28), (40, 28), (48, 40), (48, 54)], 'ABCD')
+    for x in (18, 40):
+        part(c, [(x, 54), (x + 2, 46), (x + 8, 46), (x + 8, 54)], 'BCD', sm=0)
+    # head with horns, big mouth
+    part(c, [(12, 22 + b), (18, 12 + b), (32, 10 + b), (38, 18 + b), (34, 30 + b), (16, 30 + b)], 'ABCD')
+    part(c, [(18, 14 + b), (14, 2 + b), (24, 10 + b)], 'BCD', sm=0)
+    part(c, [(30, 11 + b), (36, 0 + b), (36, 14 + b)], 'BCD', sm=0)
+    eye(c, 20, 19 + b, face, r=3, lid='C', white='T')
+    eye(c, 30, 19 + b, face, r=2, lid='C', white='T')
+    if face == 'attack':
+        c.poly([(12, 25 + b), (30, 25 + b), (26, 32 + b), (14, 32 + b)], 'Q')
+        for x in range(14, 28, 4):
+            c.poly([(x, 25 + b), (x + 2, 25 + b), (x + 1, 28 + b)], 'W')
+    elif face != 'hurt':
+        c.line(14, 26 + b, 28, 26 + b, 'Q')
+    # bronze bell held in its claws
+    bx = 12 + swing
+    c.line(22, 34, bx, 38, 'B')
+    part(c, [(bx - 6, 50), (bx - 4, 40), (bx, 37), (bx + 4, 40), (bx + 6, 50)], 'KLM', sm=1)
+    c.rect(bx - 7, 50, bx + 7, 51, 'M'); disc(c, bx + swing // 2, 52, 2, 2, 'KLM')
+    if face == 'attack' or t % 2:
+        for k in (1, 2):
+            for a in range(150, 231, 4):
+                r = math.radians(a)
+                px, py = int(bx + (10 + k * 4) * math.cos(r)), int(44 + (10 + k * 4) * math.sin(r))
+                if not c.filled(px, py):
+                    c.set(px, py, 'K')
+    return c
+
+
+def pal_gargoyle():
+    return make_pal('gargoyle', {'ABCDE': '#8a9ab0', 'KLM': '#e0a84a'}, {'T': ['#9ae8ff']})
+
+
+def organist(face, t=0):
+    S = 96
+    c = Canvas(S, S)
+    b = (0, 1, 2, 1)[t % 4]
+    # organ pipes behind (icy)
+    for i, x in enumerate(range(48, 96, 7)):
+        h = 50 + int(18 * math.sin(i * .9 + 1))
+        cyl_top = 92 - h
+        c.rect(x, cyl_top, x + 5, 86, 'K'); c.rect(x + 4, cyl_top, x + 5, 86, 'L'); c.rect(x, cyl_top, x + 1, 86, 'R')
+        c.poly([(x + 1, cyl_top + 10), (x + 4, cyl_top + 10), (x + 2, cyl_top + 7)], 'L')
+        c.rect(x, 80, x + 5, 82, 'S')
+        c.poly([(x, cyl_top), (x + 5, cyl_top), (x + 3, cyl_top - 3)], 'R')
+    # icicles hanging from the pipes
+    for x in range(50, 94, 5):
+        c.poly([(x, 86), (x + 3, 86), (x + 1, 92)], 'R')
+    # robed phantom
+    part(c, [(16, 92), (20, 60), (26, 40 + b), (44, 36 + b), (54, 50), (58, 92)], 'ABCD')
+    for x in range(20, 58, 6):                       # robe folds
+        c.line(x + 2, 60, x, 90, 'C')
+    c.rect(16, 90, 58, 92, 'C')
+    # hood + pale face
+    part(c, [(22, 40 + b), (26, 20 + b), (38, 12 + b), (50, 20 + b), (50, 40 + b), (36, 46 + b)], 'BCDE')
+    disc(c, 34, 30 + b, 8, 9, 'FGH')
+    if face == 'hurt':
+        eye(c, 31, 28 + b, face, r=3); eye(c, 39, 28 + b, face, r=2)
+    else:
+        for ex in (30, 38):
+            c.rect(ex - 2, 27 + b, ex + 1, 29 + b, 'T'); c.set(ex - 2, 27 + b, 'W')
+    if face == 'attack':
+        c.poly([(30, 34 + b), (38, 34 + b), (36, 38 + b), (32, 38 + b)], 'Q')
+    else:
+        c.line(31, 35 + b, 37, 35 + b, 'H')
+    # long frozen fingers on a keyboard (raised on attack, with a frost blast)
+    c.rect(4, 64, 40, 70, 'Q'); c.rect(5, 64, 39, 66, 'W')
+    for x in range(6, 40, 3):
+        c.set(x, 64, 'Q')
+    if face == 'attack':
+        thick_line(c, 24, 52, 10, 40, 'B', 4); thick_line(c, 44, 52, 54, 36, 'B', 4)
+        for k in range(6):
+            y = 20 + k * 7
+            for x in range(0, 12, 2):
+                c.set(x + (k % 2), y + (x % 4 == 0), 'R')
+        notes_fx(c, [(64, 18), (76, 10), (86, 22)], 'T')
+    else:
+        thick_line(c, 24, 52, 14, 62 - b, 'B', 4); thick_line(c, 44, 52, 30, 62 + b, 'B', 4)
+        for x, y in ((12, 63 - b), (28, 63 + b)):
+            for k in range(4):
+                c.line(x + k * 2, y, x + k * 2, y + 2, 'G')
+    return c
+
+
+def pal_organist():
+    return make_pal('organist', {'ABCDE': '#5a7aa8', 'FGH': '#e8f6ff', 'KL': '#9fd6ff'},
+                    {'R': ['#e8f8ff'], 'T': ['#7ff0ff'], 'S': ['#c8a24a']})
+
+
 DRAWS = {
     'conductor': (conductor, pal_conductor, 96),
     'kappa': (kappa, pal_kappa, 64),
@@ -863,5 +1037,9 @@ DRAWS = {
     'snail': (snail, pal_snail, 64),
     'drake': (drake, pal_drake, 64),
     'titan': (titan, pal_titan, 96),
+    'icicle': (icicle, pal_icicle, 64),
+    'frostowl': (frostowl, pal_frostowl, 64),
+    'gargoyle': (gargoyle, pal_gargoyle, 64),
+    'organist': (organist, pal_organist, 96),
 }
-FLYERS = {'dragonfly', 'pigeon', 'parrot', 'jelly'}
+FLYERS = {'dragonfly', 'pigeon', 'parrot', 'jelly', 'icicle', 'frostowl'}

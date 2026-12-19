@@ -689,5 +689,143 @@ def volcano3():
     return c, P
 
 
-BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3, 'coast1': coast1, 'coast2': coast2, 'coast3': coast3, 'volcano1': volcano1, 'volcano2': volcano2, 'volcano3': volcano3}
+# ======================================================================
+# Frost Cathedral
+def snow_pine(c, x, y, h, ramp, snow):
+    for k in range(h):
+        w = 1 + (k * 7) // h
+        yy = y - h + k
+        c.rect(x - w, yy, x + w, yy, ramp[1] if k % 4 else ramp[2])
+        if k % 4 == 1:
+            c.rect(x - w, yy, x, yy, snow)
+    c.rect(x, y, x, y + 2, 'O')
+
+
+def gothic_window(c, x, y, w, h, frame, glass):
+    c.rect(x - 1, y, x + w, y + h, frame)
+    for yy in range(y + w // 2, y + h):
+        c.rect(x + 1, yy, x + w - 2, yy, glass[(yy // 4) % len(glass)])
+    for k in range(w // 2):                         # pointed top
+        c.rect(x + w // 2 - k, y - w // 2 + k + 1, x + w // 2 + k - 1, y + w // 2, glass[0])
+        c.set(x + w // 2 - k - 1, y - w // 2 + k + 1, frame); c.set(x + w // 2 + k, y - w // 2 + k + 1, frame)
+    c.line(x + w // 2, y, x + w // 2, y + h, frame)
+
+
+def frost1():
+    P = mkpal('bg_frost1', {
+        'ABCD': '#a8c8f0',      # winter sky
+        'cdef': '#ffffff',
+        'ghij': '#c8d8f0',      # far snowy peaks
+        'klmn': '#3a6a7a',      # pines
+        'opqr': '#f2f8ff',      # snow ground
+        'stu': '#7a8aa8',       # cathedral
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['B', 'B', 'A', 'A', 'A'])
+    r = random.Random(31)
+    for x, w, h in ((30, 46, 44), (110, 50, 52), (200, 56, 46)):
+        poly(c, [(x - w, 92), (x, 92 - h), (x + w, 92)], 'ghij', sm=0, roundness=0.1)
+        c.poly([(x - 9, 92 - h + 12), (x, 92 - h), (x + 9, 92 - h + 12), (x + 3, 92 - h + 9), (x - 3, 92 - h + 13)], 'c')
+    # cathedral on the far hill with a rose window
+    c.rect(150, 60, 186, 92, 't'); c.rect(160, 40, 170, 60, 't'); c.poly([(158, 40), (165, 26), (172, 40)], 'u')
+    c.poly([(148, 60), (168, 48), (188, 60)], 'u')
+    c.ellipse(165, 70, 4, 4, 'A', under=False); c.rect(162, 80, 168, 92, 'u')
+    ridge(c, 96, 3, 30, 12, 'opqr', ph=1)
+    for x in range(0, BW, 13):
+        if 40 < x < 216:
+            snow_pine(c, x + r.randrange(-3, 4), 98, r.randrange(12, 20), 'klmn', 'o')
+    ground(c, 100, 'o', 'p', edge='q')
+    snow_pine(c, 12, 110, 44, 'klmn', 'o'); snow_pine(c, 242, 112, 40, 'klmn', 'o')
+    for _ in range(120):                            # snowfall
+        x, y = r.randrange(BW), r.randrange(0, BH)
+        c.set(x, y, 'c')
+        if r.random() < .2:
+            c.set(x + 1, y, 'c')
+    return c, P
+
+
+def frost2():
+    P = mkpal('bg_frost2', {
+        'ABCD': '#5a6a90',      # stone walls
+        'EFGH': '#2a3050',      # shadow
+        'IJK': ['#e8f8ff', '#9fd6ff', '#5a9ad4'],   # ice pipes
+        'LMN': ['#7ff0ff', '#3a7ae0', '#9a6aff'],   # stained glass
+        'opqr': '#8a96b8',      # floor
+        'S': ['#c8a24a'],
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['F', 'E', 'E', 'H'])
+    r = random.Random(37)
+    # columns and pointed windows
+    for i, x in enumerate(range(0, BW, 52)):
+        cylinder(c, x, x + 10, 0, 100, 'ABCD')
+        if i < 5:
+            gothic_window(c, x + 22, 22, 12, 40, 'O', 'LMN')
+    # the great organ in the middle
+    for i, x in enumerate(range(92, 166, 6)):
+        h = 70 - abs(i - 6) * 6
+        c.rect(x, 96 - h, x + 4, 96, 'J'); c.rect(x, 96 - h, x + 1, 96, 'I'); c.rect(x + 4, 96 - h, x + 4, 96, 'K')
+        c.poly([(x, 96 - h), (x + 4, 96 - h), (x + 2, 93 - h)], 'I')
+        c.poly([(x + 1, 96 - h + 12), (x + 3, 96 - h + 12), (x + 2, 96 - h + 9)], 'K')
+    c.rect(88, 86, 170, 100, 'E'); c.rect(88, 86, 170, 87, 'S'); c.rect(94, 90, 164, 92, 'I')
+    for x in range(95, 164, 3):
+        c.set(x, 90, 'O')
+    # floor with a long carpet
+    for y in range(100, BH):
+        k = y - 100
+        for x in range(BW):
+            c.set(x, y, 'p' if ((x // (8 + k // 6)) + k // 5) % 2 else 'o')
+        c.rect(118 - k, y, 138 + k, y, 'M')
+        c.set(118 - k, y, 'S'); c.set(138 + k, y, 'S')
+    c.rect(0, 100, BW - 1, 100, 'q')
+    for _ in range(40):                             # drifting frost motes
+        x, y = r.randrange(BW), r.randrange(0, 98)
+        c.set(x, y, 'I')
+    return c, P
+
+
+def frost3():
+    P = mkpal('bg_frost3', {
+        'ABCD': '#3a4a8a',      # night sky through arches
+        'cdef': '#ffffff',
+        'EFGH': '#6a7a98',      # stone
+        'KLM': '#e0a84a',       # bronze bell
+        'opqr': '#7a5a46',      # wooden floor
+        'ghij': '#c8d8f0',      # snowy rooftops far below
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['D', 'C', 'C', 'B', 'B', 'A'])
+    r = random.Random(41)
+    stars(c, r, 50, 70, ['c', 'd'])
+    ridge(c, 96, 4, 14, 6, 'ghij', ph=3)
+    # stone arches framing the sky
+    for x0 in (0, 86, 172):
+        c.rect(x0, 0, x0 + 12, 100, 'F'); c.rect(x0 + 10, 0, x0 + 12, 100, 'G'); c.rect(x0, 0, x0 + 1, 100, 'E')
+    for k in range(0, 40):
+        for x0 in (12, 98, 184):
+            yy = int(34 - math.sqrt(max(0, 37 * 37 - (k - 37) ** 2)) * .8)
+            c.rect(x0 + k, 0, x0 + k, max(0, yy), 'F')
+            c.rect(86 - k + x0 - 12, 0, 86 - k + x0 - 12, max(0, yy), 'F')
+    c.rect(0, 0, BW - 1, 4, 'G')
+    # the great bell hanging in the middle arch
+    c.rect(127, 0, 128, 14, 'O'); c.rect(118, 12, 138, 14, 'O')
+    poly(c, [(110, 52), (114, 28), (122, 16), (128, 14), (134, 16), (142, 28), (146, 52)], 'KLM', sm=1)
+    c.rect(106, 52, 150, 55, 'L'); c.rect(106, 52, 150, 52, 'K')
+    blob(c, 128, 58, 4, 4, 'KLM')
+    c.line(116, 34, 140, 34, 'M'); c.line(115, 40, 141, 40, 'M')
+    # wooden floor planks
+    for y in range(100, BH):
+        for x in range(BW):
+            c.set(x, y, 'p' if (x // 14 + (y - 100) // 8) % 2 else 'o')
+            if (y - 100) % 8 == 0:
+                c.set(x, y, 'q')
+    c.rect(0, 100, BW - 1, 101, 'r')
+    for _ in range(50):
+        x, y = r.randrange(BW), r.randrange(0, 98)
+        if c.get(x, y) in ('A', 'B', 'C', 'D'):
+            c.set(x, y, 'c')
+    return c, P
+
+
+BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3, 'coast1': coast1, 'coast2': coast2, 'coast3': coast3, 'volcano1': volcano1, 'volcano2': volcano2, 'volcano3': volcano3, 'frost1': frost1, 'frost2': frost2, 'frost3': frost3}
 IMAGES = {f'bg_{k}': ((lambda f=f: render(f)), f'backgrounds/bg_{k}.png') for k, f in BGS.items()}

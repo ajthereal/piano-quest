@@ -393,5 +393,57 @@ def map_volcano():
     return m.image(P)
 
 
-MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon, 'map_coast': map_coast, 'map_volcano': map_volcano}
+def snowy_pine(c, x, y, r):
+    for k, w in enumerate((1, 2, 3, 4)):
+        c.rect(x - w, y - 8 + k * 2, x + w, y - 7 + k * 2, 'E' if k % 2 else 'F')
+        c.rect(x - w, y - 8 + k * 2, x - w + 1, y - 8 + k * 2, 'W')
+    c.set(x, y - 9, 'W'); c.rect(x, y - 1, x, y, 'Q')
+
+
+def ice_spire(c, x, y, r):
+    h = r.randrange(5, 9)
+    c.poly([(x - 3, y), (x, y - h - 1), (x + 3, y)], 'o')
+    c.poly([(x - 2, y), (x, y - h), (x + 2, y)], 'p'); c.line(x - 1, y - 1, x, y - h + 1, 'q'); c.set(x - 1, y - 2, 'W')
+
+
+def bell_tower(c, x, y, r):
+    c.rect(x - 2, y - 9, x + 2, y, 'G'); c.rect(x + 1, y - 9, x + 2, y, 'H'); c.poly([(x - 3, y - 9), (x + 3, y - 9), (x, y - 13)], 'H')
+    c.set(x, y - 6, 'T'); c.set(x, y - 5, 'T')
+
+
+def cathedral(c, x, y):
+    c.rect(x - 14, y - 14, x + 14, y, 'G'); c.rect(x + 10, y - 14, x + 14, y, 'H')
+    c.poly([(x - 16, y - 14), (x, y - 22), (x + 16, y - 14)], 'H')
+    for tx in (x - 12, x + 12):
+        c.rect(tx - 3, y - 26, tx + 3, y - 14, 'G'); c.poly([(tx - 4, y - 26), (tx, y - 34), (tx + 4, y - 26)], 'H'); c.set(tx, y - 35, 'W')
+    c.ellipse(x, y - 9, 3, 3, 'K', under=False); c.rect(x - 2, y - 4, x + 2, y, 'Q')
+    for wx in (x - 8, x + 6):
+        c.rect(wx, y - 10, wx + 1, y - 5, 'K')
+
+
+def map_frost():
+    P = mkpal('map_frost', {
+        'abcd': '#eef6ff',      # snow
+        'efgh': '#bcd6ee',      # ice field
+        'ijkl': '#8a96b8',      # stone court
+        'opqr': ['#4a7ab8', '#6a9ad4', '#e8f8ff', '#ffffff'],   # frozen lake
+        'EF': ['#2f6a6a', '#3f8a7a'], 'GH': ['#8a9ab8', '#5a6a8a'], 'KL': ['#9fd6ff', '#e8f8ff'], 'T': ['#e0a84a'],
+    })
+    m = Map(2, 66)
+    m.fill([('a', 'b', 'c', .1, 'd'), ('e', 'f', 'g', .1, 'h'), ('i', 'j', 'k', .12, 'l'), ('i', 'j', 'k', .12, 'l')])
+    m.water([(-5, 100), (40, 106), (70, 130), (60, 155), (-5, 155)], 'o', 'p', 'q', 'r')
+    m.water([(176, 120), (220, 110), (255, 116), (255, 155), (190, 155)], 'o', 'p', 'q', 'r')
+    m.draw_road()
+    m.keep_clear(m.nodes[9][0], m.nodes[9][1] - 18, 16)
+    m.scatter(0, 50, snowy_pine, rr=4)
+    m.scatter(1, 34, ice_spire, rr=4)
+    m.scatter(1, 8, snowy_pine, rr=4)
+    m.scatter(2, 12, bell_tower, rr=6)
+    m.scatter(2, 14, ice_spire, rr=4)
+    bx, by = m.nodes[9]
+    cathedral(m.c, int(bx), int(by) - 9)
+    return m.image(P)
+
+
+MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon, 'map_coast': map_coast, 'map_volcano': map_volcano, 'map_frost': map_frost}
 IMAGES = {k: (f, f'map/{k}.png') for k, f in MAPS.items()}
