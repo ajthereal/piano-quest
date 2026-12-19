@@ -17,11 +17,11 @@ const Staff = {
   /* returns { svg, xOf(beat), width } */
   render(ph, opts) {
     opts = opts || {};
-    const k = KEYS[ph.key], nAcc = Math.abs(k.sig);
+    const k = KEYS[ph.key], nAcc = Math.abs(k.sig), BEAT = opts.beat || SG.BEAT;
     const tx = 74 + nAcc * 14 + 6;              // time signature
     const x0 = tx + 30;                        // first beat position
-    const width = x0 + ph.beats * SG.BEAT + 10;
-    const xOf = b => x0 + 8 + b * SG.BEAT;
+    const width = x0 + ph.beats * BEAT + 10;
+    const xOf = b => x0 + 8 + b * BEAT;
     let s = '';
     const yTop = SG.T, yBot = SG.T + 56;
     for (let i = 0; i < 5; i++) s += `<line class="sl" x1="4" x2="${width - 4}" y1="${yTop + i * 14}" y2="${yTop + i * 14}"/>`;

@@ -24,22 +24,32 @@ const AREAS = [
   { name: 'Noise Castle', bg: 'castle' }
 ];
 const NODES = [
-  { id: 'm1', area: 0, name: 'Static Slime', kind: 'blob', c1: '#7bd389', c2: '#2d6a4f', hp: 0.8, atk: 6, x: 90, y: 520 },
-  { id: 'm2', area: 0, name: 'Buzz Beetle', kind: 'bug', c1: '#d4a373', c2: '#6b4226', hp: 1, atk: 7, x: 230, y: 470 },
-  { id: 'm3', area: 0, name: 'Grumble Toad', kind: 'toad', c1: '#90be6d', c2: '#f9c74f', hp: 1.3, atk: 8, x: 330, y: 380, stone: 'Melody', color: '#ff6b9a' },
-  { id: 'w1', area: 1, name: 'Clatter Bat', kind: 'bat', c1: '#6c5ce7', c2: '#2d2a55', hp: 1, atk: 10, x: 450, y: 450 },
-  { id: 'w2', area: 1, name: 'Mute Moth', kind: 'bug', c1: '#c8b6ff', c2: '#f1e6ff', hp: 1.05, atk: 11, x: 560, y: 380 },
-  { id: 'w3', area: 1, name: 'Rattle Wolf', kind: 'beast', c1: '#8d99ae', c2: '#2b2d42', hp: 1.3, atk: 13, x: 520, y: 260, stone: 'Rhythm', color: '#ffd166' },
-  { id: 'c1', area: 2, name: 'Crackle Crab', kind: 'crab', c1: '#e76f51', c2: '#f4a261', hp: 1, atk: 14, x: 660, y: 200 },
-  { id: 'c2', area: 2, name: 'Echo Golem', kind: 'golem', c1: '#6c757d', c2: '#adb5bd', hp: 1.1, atk: 16, x: 790, y: 270 },
-  { id: 'c3', area: 2, name: 'Feedback Wyrm', kind: 'wyrm', c1: '#2a9d8f', c2: '#e9c46a', hp: 1.3, atk: 18, x: 890, y: 190, stone: 'Harmony', color: '#4cc9f0' },
-  { id: 'boss', area: 3, name: 'The Noise King', kind: 'king', c1: '#4a1942', c2: '#ff006e', hp: 1.5, atk: 20, x: 800, y: 80, boss: true }
+  { id: 'm1', spr: 'slime', area: 0, name: 'Static Slime', kind: 'blob', c1: '#7bd389', c2: '#2d6a4f', hp: 0.8, atk: 6, x: 90, y: 520 },
+  { id: 'm2', spr: 'beetle', area: 0, name: 'Buzz Beetle', kind: 'bug', c1: '#d4a373', c2: '#6b4226', hp: 1, atk: 7, x: 230, y: 470 },
+  { id: 'm3', spr: 'toad', area: 0, name: 'Grumble Toad', kind: 'toad', c1: '#90be6d', c2: '#f9c74f', hp: 1.3, atk: 8, x: 330, y: 380, stone: 'Melody', color: '#ff6b9a' },
+  { id: 'w1', spr: 'bat', area: 1, name: 'Clatter Bat', kind: 'bat', c1: '#6c5ce7', c2: '#2d2a55', hp: 1, atk: 10, x: 450, y: 450 },
+  { id: 'w2', spr: 'moth', area: 1, name: 'Mute Moth', kind: 'bug', c1: '#c8b6ff', c2: '#f1e6ff', hp: 1.05, atk: 11, x: 560, y: 380 },
+  { id: 'w3', spr: 'wolf', area: 1, name: 'Rattle Wolf', kind: 'beast', c1: '#8d99ae', c2: '#2b2d42', hp: 1.3, atk: 13, x: 520, y: 260, stone: 'Rhythm', color: '#ffd166' },
+  { id: 'c1', spr: 'crab', area: 2, name: 'Crackle Crab', kind: 'crab', c1: '#e76f51', c2: '#f4a261', hp: 1, atk: 14, x: 660, y: 200 },
+  { id: 'c2', spr: 'golem', area: 2, name: 'Echo Golem', kind: 'golem', c1: '#6c757d', c2: '#adb5bd', hp: 1.1, atk: 16, x: 790, y: 270 },
+  { id: 'c3', spr: 'wyrm', area: 2, name: 'Feedback Wyrm', kind: 'wyrm', c1: '#2a9d8f', c2: '#e9c46a', hp: 1.3, atk: 18, x: 890, y: 190, stone: 'Harmony', color: '#4cc9f0' },
+  { id: 'boss', spr: 'king', area: 3, name: 'The Noise King', kind: 'king', c1: '#4a1942', c2: '#ff006e', hp: 1.5, atk: 20, x: 800, y: 80, boss: true }
 ];
 const Hero = {
   maxHp: () => 40 + Store.d.level * 6,
   atk: () => 5 + Store.d.level * 1.5,
   xpNext: () => 20 + Store.d.level * 15
 };
+/* art slots: <div class="slot" data-spr="id" data-node="i"> get a pixel sprite, or the SVG drawing if there is none */
+function heroSlot(cls) { return `<div class="slot ${cls || ''}" data-spr="hero_battle"></div>`; }
+function monSlot(i, cls) { return `<div class="slot ${cls || ''}" data-spr="${NODES[i].spr}" data-node="${i}"></div>`; }
+function fillSlots(root) {
+  $$('.slot', root).forEach(el => {
+    const id = el.dataset.spr, ni = el.dataset.node;
+    const fb = ni !== undefined ? Art.monster(NODES[ni].kind, NODES[ni].c1, NODES[ni].c2) : Art.hero();
+    el._spr = mountSprite(el, id, fb);
+  });
+}
 function unlocked(i) { return i === 0 || !!Store.d.beaten[NODES[i - 1].id]; }
 
 /* ---- UI helpers ---- */
@@ -52,7 +62,7 @@ const UI = {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(UI._tt); UI._tt = setTimeout(() => t.classList.remove('show'), ms || 4500);
   },
-  show(html, name) { $('#app').innerHTML = html; UI.screen = name; UI.micChanged(); },
+  show(html, name) { $('#app').innerHTML = html; UI.screen = name; fillSlots($('#app')); UI.micChanged(); },
   micChip() { return '<button class="micchip" type="button"><span class="dot"></span><span class="mt"></span><span class="meter"><i></i><i></i><i></i></span></button>'; },
   micChanged() {
     $$('.micchip').forEach(c => {
@@ -63,7 +73,7 @@ const UI = {
     if (UI.screen === 'practice') Practice.micInfo();
     if (window.Battle && Battle.active) Battle.keysVisible();
   },
-  overlay(html, cls) { const o = $('#ov'); o.className = 'ov show ' + (cls || ''); o.innerHTML = '<div class="win dlg">' + html + '</div>'; return o; },
+  overlay(html, cls) { const o = $('#ov'); o.className = 'ov show ' + (cls || ''); o.innerHTML = '<div class="win dlg">' + html + '</div>'; fillSlots(o); return o; },
   closeOverlay() { const o = $('#ov'); o.className = 'ov'; o.innerHTML = ''; },
   bar(cls, v, max) { return `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / max))}%"></i></div>`; }
 };
@@ -95,6 +105,9 @@ const Keys = {
   }
 };
 function keysWanted() { return Store.d.keys === 'always' || (Store.d.keys === 'auto' && Mic.state !== 'on'); }
+
+/* narrow screens get tighter note spacing so the notes stay big */
+function staffBeat() { return innerWidth < 520 ? 46 : innerWidth < 800 ? 54 : 62; }
 
 /* ---- Runner: plays one sight-reading phrase against the beat and judges every note ---- */
 const WIN = { perfect: 100, great: 200, ok: 340 };   // ms around each note's beat
@@ -230,7 +243,7 @@ const Title = {
       <div class="title-main">
         <div class="logo"><span class="l1">Piano</span><span class="l2">Quest</span></div>
         <div class="sub">The Stolen Songs</div>
-        <div class="title-art">${Art.hero()}</div>
+        <div class="title-art">${heroSlot()}</div>
         <div class="menu">
           <button class="btn big gold" id="tStart">${cont ? 'Continue the quest' : 'Start the quest'}</button>
           <button class="btn" id="tPractice">Practice Room and mic check</button>
@@ -258,7 +271,7 @@ const Story = {
     UI.show(`<div class="screen story bg-meadow"><div class="topbar"><span></span>${UI.micChip()}</div>
       <div class="story-box win"><h2>${p.t}</h2><p>${p.p}</p>
       <div class="row-end"><span class="dots">${pg.map((x, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span><button class="btn gold" id="sNext">${i < pg.length - 1 ? 'Next' : 'Begin!'}</button></div></div>
-      <div class="story-art">${i === 1 ? Art.monster('king', '#4a1942', '#ff006e') : Art.hero()}</div></div>`, 'story');
+      <div class="story-art">${i === 1 ? monSlot(NODES.length - 1) : heroSlot()}</div></div>`, 'story');
     $('#sNext').onclick = () => { Snd.fx('tap'); if (i < pg.length - 1) Story.open(i + 1); else { Store.d.seenIntro = true; Store.save(); MapScreen.open(); } };
   }
 };
@@ -271,48 +284,63 @@ const MapScreen = {
     let nodes = '';
     NODES.forEach((n, i) => {
       const st = d.beaten[n.id] ? 'done' : unlocked(i) ? 'open' : 'locked';
-      nodes += `<g class="node ${st}${n.boss ? ' boss' : ''}" data-i="${i}" transform="translate(${n.x} ${n.y})"><circle r="${n.boss ? 30 : 22}"/>${st === 'done' ? '<path class="star" d="M0 -11 L3 -3 L11 -3 L5 2 L7 10 L0 5 L-7 10 L-5 2 L-11 -3 L-3 -3 Z"/>' : st === 'locked' ? '<rect x="-6" y="-3" width="12" height="9" rx="2" class="lock"/><path d="M-4 -3 v-3 a4 4 0 0 1 8 0 v3" class="lockarc"/>' : `<text y="6" text-anchor="middle">${n.boss ? '♛' : '!'}</text>`}</g>`;
+      nodes += `<g class="node ${st}${n.boss ? ' boss' : ''}" data-i="${i}" transform="translate(${n.x} ${n.y})"><circle class="hit" r="44"/><circle r="${n.boss ? 30 : 22}"/>${st === 'done' ? '<path class="star" d="M0 -11 L3 -3 L11 -3 L5 2 L7 10 L0 5 L-7 10 L-5 2 L-11 -3 L-3 -3 Z"/>' : st === 'locked' ? '<rect x="-6" y="-3" width="12" height="9" rx="2" class="lock"/><path d="M-4 -3 v-3 a4 4 0 0 1 8 0 v3" class="lockarc"/>' : `<text y="6" text-anchor="middle">${n.boss ? '♛' : '!'}</text>`}</g>`;
     });
     const stones = ['Melody', 'Rhythm', 'Harmony'].map(s => { const n = NODES.find(x => x.stone === s), got = d.stones.indexOf(s) >= 0; return `<span class="st ${got ? 'got' : ''}" title="Songstone of ${s}">${Art.songstone(got ? n.color : '#556')}</span>`; }).join('');
     UI.show(`<div class="screen map-screen">
       <div class="topbar"><button class="btn small ghost" id="mBack">Title</button>
         <div class="stats win"><b>${esc(d.name)}</b> Lv ${d.level} ${UI.bar('xp', d.xp, Hero.xpNext())}<span class="stones">${stones}</span></div>${UI.micChip()}</div>
-      <div class="map-wrap"><svg class="map" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">
+      <div class="map-wrap" id="mapWrap"><div class="map-inner" id="mapInner"><svg class="map" viewBox="0 0 1000 600" preserveAspectRatio="none">
         <defs><linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f77"/><stop offset="1" stop-color="#4b6cb7"/></linearGradient></defs>
         <rect width="1000" height="600" fill="url(#gSky)"/>
+        ${Assets.img('map') ? `<image href="${Assets.img('map')}" x="0" y="0" width="1000" height="600" preserveAspectRatio="none" class="pximg"/>` : `
         <path d="M0 600 L0 380 C120 340 260 360 400 420 L420 600 Z" fill="#6ab04c"/>
         <path d="M380 600 L360 330 C420 230 560 210 640 300 L620 600 Z" fill="#2f6f44"/>
         <g fill="#245a37">${[[400, 330], [450, 300], [600, 300], [640, 340], [420, 420], [610, 420], [470, 520], [580, 520]].map(p => `<path d="M${p[0]} ${p[1]} l-18 40 h36 Z"/>`).join('')}</g>
         <path d="M600 600 L620 260 C700 150 900 120 1000 180 L1000 600 Z" fill="#5b4b8a"/>
         <g fill="#8fd3fe" opacity=".8">${[[700, 330], [760, 380], [900, 300], [850, 420], [950, 380]].map(p => `<path d="M${p[0]} ${p[1]} l10 -26 l10 26 Z"/>`).join('')}</g>
         <path d="M700 120 L720 40 L740 120 Z M860 120 L880 40 L900 120 Z M720 120 H880 V140 H720 Z M770 120 V60 H830 V120 Z" fill="#2b1b3d"/>
-        <path d="M785 60 l15 -24 l15 24 Z" fill="#ff006e"/>
+        <path d="M785 60 l15 -24 l15 24 Z" fill="#ff006e"/>`}
         <polyline points="${path}" class="road"/>
         ${nodes}
-        <g id="token" style="transform:translate(${at.x}px,${at.y - 34}px)"><circle r="15" fill="#f4c9a3" stroke="#fff" stroke-width="3"/><path d="M-15 -4 L0 -22 L16 -4 Z" fill="#c0392b"/></g>
         <text x="110" y="590" class="area-label">Whispering Meadow</text><text x="420" y="590" class="area-label">Echo Woods</text><text x="760" y="590" class="area-label">Crystal Caverns</text><text x="800" y="24" class="area-label" text-anchor="middle">Noise Castle</text>
-      </svg></div>
+      </svg><div class="token" id="token" style="left:${at.x / 10}%;top:${at.y / 6}%"></div></div></div>
       <div class="map-foot"><span class="hint">Tap the glowing circle to travel and fight. Beaten enemies can be fought again for extra XP.</span><button class="btn small" id="mPractice">Practice Room</button><button class="btn small ghost" id="mSettings">Settings</button></div>
     </div>`, 'map');
     $('#mBack').onclick = () => Title.open();
     $('#mPractice').onclick = () => Practice.open();
     $('#mSettings').onclick = () => Settings.open();
     $$('.node').forEach(g => g.addEventListener('click', () => MapScreen.pick(+g.dataset.i)));
+    const tk = $('#token');
+    this.tokS = mountSprite(tk, 'hero_map', '<svg viewBox="-20 -26 40 46" class="tok-svg"><circle r="15" fill="#f4c9a3" stroke="#fff" stroke-width="3"/><path d="M-15 -4 L0 -22 L16 -4 Z" fill="#c0392b"/></svg>', { maxScale: 4 });
+    this.fit(true); window.onresize = () => { if (UI.screen === 'map') this.fit(false); };
     if (!Music.playing || Music.song !== SONGS.map) Music.play(SONGS.map);
+  },
+  /* the map keeps its shape: it fills the height, and scrolls sideways on a narrow (portrait) screen */
+  fit(scroll) {
+    const w = $('#mapWrap'), inner = $('#mapInner'); if (!w || !inner) return;
+    const W = w.clientWidth, H = w.clientHeight, R = 1000 / 600;
+    let h = H;
+    if (W < h * R) h = W < 700 ? Math.min(H, 640) : W / R;
+    inner.style.height = h + 'px'; inner.style.width = h * R + 'px';
+    if (scroll) { const at = NODES[Math.min(Store.d.at || 0, NODES.length - 1)]; w.scrollLeft = Math.max(0, at.x / 1000 * h * R - W / 2); }
   },
   pick(i) {
     const n = NODES[i];
     if (!unlocked(i)) { UI.toast(n.boss ? 'The castle gate is sealed. Bring back all three Songstones first.' : 'Beat the enemy before this one first.'); Snd.fx('miss'); return; }
     Snd.fx('tap');
     const tier = tierFor(n.area, Store.d.level, 0);
-    const o = UI.overlay(`<div class="pick">${Art.monster(n.kind, n.c1, n.c2)}<div><h3>${n.name}</h3><p class="muted">${AREAS[n.area].name}${Store.d.beaten[n.id] ? ' · beaten (fight again for XP)' : ''}</p>
+    const o = UI.overlay(`<div class="pick">${monSlot(i, 'pick-art')}<div><h3>${n.name}</h3><p class="muted">${AREAS[n.area].name}${Store.d.beaten[n.id] ? ' · beaten (fight again for XP)' : ''}</p>
       <p>Spells here: ${tier.min}–${tier.max} notes, ${tier.bpm} beats per minute${tier.acc > 0 ? ', with sharps and flats' : ''}.</p>
       <div class="row-end"><button class="btn ghost" id="pNo">Not yet</button><button class="btn gold" id="pGo">Travel and fight</button></div></div></div>`);
     $('#pNo', o).onclick = () => UI.closeOverlay();
     $('#pGo', o).onclick = () => {
       UI.closeOverlay(); Snd.ensure();
-      const tok = $('#token'); Store.d.at = i; Store.save();
-      if (tok) { tok.style.transition = 'transform .9s ease-in-out'; tok.style.transform = `translate(${n.x}px, ${n.y - 34}px)`; }
+      const tok = $('#token'), from = NODES[Store.d.at || 0]; Store.d.at = i; Store.save();
+      if (tok) {
+        tok.style.transition = 'left .9s ease-in-out, top .9s ease-in-out'; tok.style.left = n.x / 10 + '%'; tok.style.top = n.y / 6 + '%';
+        if (this.tokS) { const dx = n.x - from.x, dy = n.y - from.y; this.tokS.play(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'walk_right' : 'walk_left') : (dy > 0 ? 'walk_down' : 'walk_up')); setTimeout(() => this.tokS && this.tokS.play('idle'), 950); }
+      }
       Snd.fx('step'); setTimeout(() => Snd.fx('step'), 300); setTimeout(() => Snd.fx('step'), 600);
       setTimeout(() => Battle.start(i), 1000);
     };
@@ -338,15 +366,18 @@ const Battle = {
     UI.show(`<div class="screen battle bg-${AREAS[n.area].bg}">
       <div class="topbar"><button class="btn small ghost" id="bRun">Run away</button><span class="area-name">${AREAS[n.area].name}</span>${UI.micChip()}</div>
       <div class="arena">
-        <div class="fighter hero-side"><div class="nameplate win"><b>${esc(Store.d.name)}</b> Lv ${Store.d.level}<div id="pHp">${UI.bar('hp', this.php, this.pMax)}</div><small id="pHpTxt">${this.php} / ${this.pMax}</small></div><div class="spr" id="heroSpr">${Art.hero()}</div></div>
+        <div class="fighter hero-side"><div class="nameplate win"><b>${esc(Store.d.name)}</b> Lv ${Store.d.level}<div id="pHp">${UI.bar('hp', this.php, this.pMax)}</div><small id="pHpTxt">${this.php} / ${this.pMax}</small></div>${heroSlot('spr" id="heroSpr')}</div>
         <div class="fx-layer" id="fx"></div>
-        <div class="fighter enemy-side"><div class="nameplate win"><b>${n.name}</b><div id="eHp">${UI.bar('hp enemy', this.hp, this.maxHp)}</div></div><div class="spr" id="monSpr">${Art.monster(n.kind, n.c1, n.c2)}</div></div>
+        <div class="fighter enemy-side"><div class="nameplate win"><b>${n.name}</b><div id="eHp">${UI.bar('hp enemy', this.hp, this.maxHp)}</div></div>${monSlot(i, 'spr" id="monSpr')}</div>
       </div>
       <div class="msg win" id="bMsg"></div>
       <div class="spell win waiting" id="spell"><div class="countdown" id="countdown"></div><div class="staff-box" id="staffBox"></div><div class="combo" id="combo"></div></div>
       <div class="keys-box" id="keysBox"></div>
     </div>`, 'battle');
     $('#bRun').onclick = () => { if (confirm('Run away from this battle?')) Battle.leave(); };
+    this.heroS = $('#heroSpr')._spr; this.monS = $('#monSpr')._spr;
+    const bg = Assets.img('bg_' + AREAS[n.area].bg);
+    if (bg) { const sc = $('.battle'); sc.classList.add('has-bg'); sc.style.setProperty('--bg', `url("${bg}")`); }
     this.keysVisible();
     // the song's plan: 2 bars of intro, then read / count-in / spell, then 2 battle bars, and so on
     const ph = this.makeSpell();
@@ -379,9 +410,13 @@ const Battle = {
     this.armT = setTimeout(() => {
       if (!this.active) return;
       this.turn++;
-      const r = Staff.render(ph, { names: Store.d.names });
+      const r = Staff.render(ph, { names: Store.d.names, beat: staffBeat() });
       $('#staffBox').innerHTML = r.svg; $('#combo').textContent = '';
       $('#spell').classList.add('live');
+      // the bard plays along: his cast loop steps on the song's half-beat while the spell runs
+      const castAt = Snd.perfAt(BattleSong.barA(ph.readBar + 2)) - performance.now();
+      clearTimeout(this.castT);
+      this.castT = setTimeout(() => { if (this.active && this.heroS) this.heroS.play('cast', false, () => (performance.now() - Runner.tPhrase) / Runner.msb); }, Math.max(0, castAt));
       this.say(`Your turn! A ${ph.notes.length}-note spell in ${ph.key === 'C' ? 'C major' : ph.key.replace('b', '♭') + ' major'}.`);
       this.combo = 0; this.dealt = 0; Runner.usedTap = false;
       Runner.run(ph, ph.tier, {
@@ -394,7 +429,7 @@ const Battle = {
   },
   keysVisible() {
     const kb = $('#keysBox'); if (!kb) return;
-    if (keysWanted()) { if (!kb.innerHTML) { kb.innerHTML = Keys.html(59, 84); Keys.bind(kb, (m, t) => { Runner.usedTap = true; Runner.input(m, t, 'tap'); }); } }
+    if (keysWanted()) { if (!kb.innerHTML) { kb.innerHTML = Keys.html(59, innerWidth < 600 ? 79 : 84); Keys.bind(kb, (m, t) => { Runner.usedTap = true; Runner.input(m, t, 'tap'); }); } }
     else kb.innerHTML = '';
   },
   say(t) { const m = $('#bMsg'); if (m) m.textContent = t; },
@@ -411,10 +446,12 @@ const Battle = {
   },
   bolt(grade, dmg) {
     const fx = $('#fx'); if (!fx) return;
-    const b = document.createElement('div'); b.className = 'bolt ' + grade; b.textContent = '♪';
+    const b = document.createElement('div'); b.className = 'bolt ' + grade;
+    if (Assets.img('note_bolt')) b.innerHTML = `<img src="${Assets.img('note_bolt')}" class="pximg" alt="">`; else b.textContent = '♪';
     fx.appendChild(b); setTimeout(() => b.remove(), 700);
     setTimeout(() => {
       const ms = $('#monSpr'); if (ms) { ms.classList.remove('hit'); void ms.offsetWidth; ms.classList.add('hit'); }
+      if (this.monS) this.monS.play('hurt', true);
       this.popup(dmg, grade, 'enemy');
       const eh = $('#eHp'); if (eh) eh.innerHTML = UI.bar('hp enemy', this.hp, this.maxHp);
     }, 380);
@@ -428,6 +465,7 @@ const Battle = {
   afterSpell(s) {
     if (!this.active) return;
     $('#spell').classList.remove('live');
+    if (this.heroS) this.heroS.play('idle');
     if (s.problem) { this.say(s.problem); UI.toast(s.problem, 7000); }
     let line = `${s.hits} of ${s.n} notes`;
     if (s.full && s.n > 0) {
@@ -456,19 +494,21 @@ const Battle = {
     const shield = Math.min(0.7, s.acc * 0.7);
     const dmg = Math.max(1, Math.round(this.atk * (this.enraged ? 1.25 : 1) * (1 - shield) * (0.85 + Math.random() * 0.3)));
     const ms = $('#monSpr'); if (ms) { ms.classList.remove('attack'); void ms.offsetWidth; ms.classList.add('attack'); }
+    if (this.monS) this.monS.play('attack', true);
     this.say(rage ? 'The Noise King gets LOUDER! His spells will be longer.' : `${this.n.name} attacks!${shield >= 0.35 ? ' Your melody shield blocks some of it.' : ''}`);
     this.atkT = setTimeout(() => {
       if (!this.active) return;
       Snd.fx('hurt');
       this.php = Math.max(0, this.php - dmg);
       const hs = $('#heroSpr'); if (hs) { hs.classList.remove('hit'); void hs.offsetWidth; hs.classList.add('hit'); }
+      if (this.heroS) this.heroS.play('hurt', true);
       this.popup('-' + dmg, 'hurt', 'hero');
       const ph = $('#pHp'); if (ph) ph.innerHTML = UI.bar('hp', this.php, this.pMax);
       const pt = $('#pHpTxt'); if (pt) pt.textContent = this.php + ' / ' + this.pMax;
       if (this.php <= 0) setTimeout(() => this.defeat(), 700);
     }, 500);
   },
-  halt() { this.active = false; clearTimeout(this.timer); clearTimeout(this.armT); clearTimeout(this.atkT); Runner.stop(); BattleSong.stop(); },
+  halt() { this.active = false; clearTimeout(this.timer); clearTimeout(this.armT); clearTimeout(this.atkT); clearTimeout(this.castT); Runner.stop(); BattleSong.stop(); },
   pause(msg) {
     if (!this.active) return;
     this.halt();
@@ -514,7 +554,7 @@ const Ending = {
     UI.show(`<div class="screen story bg-meadow"><div class="topbar"><span></span>${UI.micChip()}</div>
       <div class="story-box win"><h2>The songs are free!</h2><p>The Noise King's crown cracks, and every stolen song flies home. Birds sing again, rivers hum, and the whole of Melodia dances.</p><p>Thank you, ${esc(Store.d.name)}, bard of Melodia!</p>
       <p class="muted">You can keep playing any battle on the map to grow stronger. Higher levels bring longer spells with more sharps and flats.</p>
-      <div class="row-end"><button class="btn gold" id="eMap">Back to the map</button></div></div><div class="story-art">${Art.hero()}</div></div>`, 'ending');
+      <div class="row-end"><button class="btn gold" id="eMap">Back to the map</button></div></div><div class="story-art">${heroSlot()}</div></div>`, 'ending');
     Music.play(SONGS.ending);
     $('#eMap').onclick = () => MapScreen.open();
   }
@@ -546,7 +586,7 @@ const Practice = {
     $('#prTime').onclick = () => Practice.timing();
     $$('#prAreas button').forEach(b => b.onclick = () => Practice.spell(+b.dataset.a));
     this.micInfo();
-    const kb = $('#keysBox'); if (keysWanted()) { kb.innerHTML = Keys.html(59, 84); Keys.bind(kb, (m, t) => { Runner.usedTap = true; Runner.input(m, t, 'tap'); }); }
+    const kb = $('#keysBox'); if (keysWanted()) { kb.innerHTML = Keys.html(59, innerWidth < 600 ? 79 : 84); Keys.bind(kb, (m, t) => { Runner.usedTap = true; Runner.input(m, t, 'tap'); }); }
   },
   micInfo() {
     const m = $('#prMicMsg'), b = $('#prMic'); if (!m) return;
@@ -591,7 +631,7 @@ const Practice = {
   },
   spell(area) {
     Mic.calEnd();
-    const tier = tierFor(area, Store.d.level, 0), ph = makePhrase(tier), r = Staff.render(ph, { names: Store.d.names });
+    const tier = tierFor(area, Store.d.level, 0), ph = makePhrase(tier), r = Staff.render(ph, { names: Store.d.names, beat: staffBeat() });
     $('#staffBox').innerHTML = r.svg; $('#prRes').textContent = '';
     Runner.usedTap = false;
     Runner.run(ph, tier, {
@@ -641,6 +681,7 @@ window.addEventListener('error', e => { try { UI.toast('Something went wrong: ' 
     setTimeout(() => { if (Snd.ctx && Snd.ctx.state !== 'running') UI.toast('Sound is blocked right now. Tap the screen once more, and check the volume and silent mode.', 7000); }, 800);
     Title.open();
   };
+  Assets.load().then(ok => { if (ok && UI.screen === 'gate') fillSlots($('#app')); });
 })();
 // some browsers suspend sound until a touch: wake it on any tap
 document.addEventListener('pointerdown', () => { if (Snd.ctx && Snd.ctx.state !== 'running') { try { Snd.ctx.resume(); } catch (e) {} } }, true);
