@@ -223,7 +223,10 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 .bolt img { width: 1em; height: 1em; }
 .pick .pick-art { width: 120px; height: 140px; flex: 0 0 auto; }
 .title-art .slot, .story-art .slot { width: 100%; height: 100%; }
-.battle.has-bg .arena { background: var(--bg) center bottom / cover no-repeat; image-rendering: pixelated; border-radius: 12px; border: 3px solid #e8e6ff; box-shadow: 0 0 0 3px #0c1033; }
+.battle.has-bg .arena { border-radius: 12px; border: 3px solid #e8e6ff; box-shadow: 0 0 0 3px #0c1033; overflow: hidden; }
+.battle.has-bg .arena::before { content: ''; position: absolute; inset: 0; background: var(--bg) center bottom / cover no-repeat; image-rendering: pixelated; filter: var(--bgf, none); z-index: 0; }
+.battle.has-bg .arena > * { position: relative; z-index: 1; }
+.battle.has-bg .arena > .fx-layer { position: absolute; }
 
 /* ---- battle layout: portrait (phones and iPad) ---- */
 .battle { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(110px, 1fr) auto auto auto; grid-template-areas: "top" "arena" "msg" "spell" "keys"; gap: 8px; overflow: hidden; }

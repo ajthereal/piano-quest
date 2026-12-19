@@ -85,6 +85,8 @@ function fillSlots(root) {
     const opts = { anim: el.dataset.anim };
     if (el.closest('.battle')) opts.scale = () => Battle.pxScale || 8;
     el._spr = mountSprite(el, id, fb, opts);
+    // a new enemy whose pixel art is not drawn yet: an old sprite in new colours
+    el.style.filter = e && !Assets.has(e.spr) && e.filter ? e.filter : '';
   });
 }
 
@@ -497,7 +499,9 @@ const Battle = {
       // how many notes a phrase here really has: write a few and count
       let sum = 0; for (let k = 0; k < 6; k++) sum += Composer.compose({ tier: n.tier, key: this.key, bars: n.bars, chords: song.solo[n.bars][k % song.solo[n.bars].length], density: n.density, style: w.style, tries: 20 }).events.length;
       const notesPerPhrase = sum / 6;
-      const phrases = n.boss ? 7 : n.stage >= 4 ? 6 : 4;
+      // how many phrases a battle lasts with good play (bosses longer; the non-stop stages need more)
+      const P = n.stage >= 4 ? { 1: [10, 18], 2: [7, 14], 4: [4, 8] } : { 1: [5, 8], 2: [4, 7], 4: [3, 5] };
+      const phrases = P[n.bars][n.boss ? 1 : 0];
       this.maxHp = Math.round(notesPerPhrase * phrases * Hero.atk() * 1.05 * n.hp);
       this.hp = this.maxHp; this.pMax = Hero.maxHp(); this.php = this.pMax;
       this.atk = n.atk * (1 + worldIndex(w.id) * 0.25) + (Store.d.level - 1) * 1.1;
@@ -505,7 +509,7 @@ const Battle = {
     }
     this.combo = 0; this.enraged = this.enraged && keep;
     Wake.req();
-    UI.show(`<div class="screen battle bg-${w.areas[n.area].bg}">
+    UI.show(`<div class="screen battle bg-${w.areas[n.area].bg} bg-${w.areas[n.area].fb || ''}">
       <div class="topbar"><button class="btn small ghost" id="bRun">Run away</button><span class="area-name">${w.areas[n.area].name}</span>${UI.micChip()}</div>
       <div class="arena">
         <div class="fighter hero-side"><div class="nameplate win"><b>${esc(Store.d.name)}</b> Lv ${Store.d.level}<div id="pHp">${UI.bar('hp', this.php, this.pMax)}</div><small id="pHpTxt">${this.php} / ${this.pMax}</small></div>${heroSlot('spr" id="heroSpr')}</div>
@@ -520,8 +524,8 @@ const Battle = {
     this.heroS = $('#heroSpr')._spr; this.monS = $('#monSpr')._spr;
     if (n.boss) $('.battle').classList.add('boss-fight');
     this.sizePx(); requestAnimationFrame(() => this.sizePx()); setTimeout(() => this.sizePx(), 300); window.onresize = () => { if (UI.screen === 'battle') this.sizePx(); };
-    const bg = Assets.img('bg_' + w.areas[n.area].bg);
-    if (bg) { const sc = $('.battle'); sc.classList.add('has-bg'); sc.style.setProperty('--bg', `url("${bg}")`); }
+    const ar = w.areas[n.area], bgOwn = Assets.img('bg_' + ar.bg), bg = bgOwn || (ar.fb && Assets.img('bg_' + ar.fb));
+    if (bg) { const sc = $('.battle'); sc.classList.add('has-bg'); sc.style.setProperty('--bg', `url("${bg}")`); sc.style.setProperty('--bgf', bgOwn ? 'none' : (ar.filter || 'none')); }
     const intro = keep ? 'The song plays on. Get ready!' : n.boss ? `${e.name} blocks the way, twisted by noise!` : `${e.name} blocks the path!`;
     this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
     const ok = Play.start({
