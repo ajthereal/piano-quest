@@ -1,0 +1,244 @@
+"""Jayden the bard - battle sprite, 48x48, faces right (enemies stand on the
+right in Piano Quest). Holds his lyre-keyboard at the waist.
+
+Animations: idle (breathe + blink), cast (plays the keys, gem lights up,
+notes fly; one frame per half-beat so it can follow the music), hurt.
+Build:  python3 tools/pixel/pixel.py build tools/pixel/specs/bard_battle.py OUT
+"""
+from pixel import Palette, Canvas, Sheet, grid
+
+PAL = Palette({
+    'O': '#1d1627',
+    'L': '#f8d9b4', 'S': '#dc9f7c', 'D': '#b4694f',   # skin ramp
+    'H': '#8a5434', 'h': '#4d2b22',                   # hair, boots
+    'R': '#e8553e', 'r': '#a5303a',                   # cap
+    'E': '#ffffff', 'W': '#fbf6e9', 'w': '#bdb1bf',   # keys, feather, collar
+    'T': '#56bd9c', 't': '#2f8371', 'k': '#1f4f53',   # tunic
+    'G': '#f7d15f', 'g': '#c0862e',                   # gold
+    'q': '#8f78e0', 'P': '#6a4fc0', 'p': '#3c2a70',   # instrument body
+    'K': '#2a2135',                                   # black keys
+    'C': '#8ff0ff', 'c': '#3a9ed4',                   # gem / magic
+}, ramps={'skin': 'LSD', 'hair': 'Hh', 'red': 'Rr', 'white': 'EWw',
+          'teal': 'Ttk', 'gold': 'Gg', 'purple': 'qPp', 'cyan': 'Cc'},
+    name='bard48')
+
+SIZE = 48
+
+HEAD = grid('''
+    ..WW.................
+    .WWWw................
+    ..WwwW...............
+    ....wwW...RRRRRR.....
+    ......wwRRRRRRRRRR...
+    .....RRRRRRRRRRRRRRR.
+    ...rRRRRRRRRRRRRRRRRr
+    ..rRRRRRRRRRRRRRRRRRr
+    .rRrrrrrrrrrrrrrrrrrr
+    rr.hHHHHHHHHHHHHHHHh.
+    r..hHHHHHHHHHLHHHHHH.
+    ...hHHHHHHLLLLLLLHLLH
+    ...hHHHSSLLLLLLLLLLLL
+    ...hHHSDSLLLEOLLLLEOL
+    ...hHHSDSLLLOOLLLLOOLS
+    ...hHHSSLLLLOOLLLLOOLS
+    ....hHHSLLLLLLLLLLLLLS
+    .....hHSLLLLLLLLLLDDS.
+    ......hSSLLLLLLLLLLS..
+    .......SSLLLLLLLLSS...
+    .........SSSSSSSS.....
+''')
+EYES = {  # rows 13-15 of HEAD, columns 12-13 (near eye) and 18-19 (far eye)
+    'open': (['EO', 'OO', 'OO'], ['EO', 'OO', 'OO']),
+    'blink': (['LL', 'LL', 'OO'], ['LL', 'LL', 'OO']),
+    'happy': (['LL', 'OO', 'LL'], ['LL', 'OO', 'LL']),
+    'hurt': (['OL', 'LO', 'OL'], ['LO', 'OL', 'LO']),
+}
+MOUTH = {  # row 17 columns 18-19
+    'smile': 'DD', 'open': 'OO', 'none': 'LL',
+}
+
+TORSO = grid('''
+    ....wWWWWWWw....
+    ..tTTwwwwwwtGt..
+    .tTTTTttttttGtt.
+    tTTTTTTTTTTtGttk
+    tTTTTTTTTTTtGttk
+    tTTTTTTTTTttGtkk
+    tTTTTTTTTTttGtkk
+    ttTTTTTTTTttGtkk
+    tGGGGGGGGGGGGggk
+    ttTTTTTTTTttGtkk
+    ttTTTTTTTTttGtkk
+    tttTTTTTTTttGtkk
+    ttttTTTTTTttGtkkk
+    kttttttttttttGtkkk
+    .kkkkkkkkkkkkgkkk.
+''')
+LEGS = grid('''
+    ..tkkkk...tkkkk..
+    ..tkkk.....tkkk..
+    ..tkk......tkkk..
+    ..HHH......HHHH..
+    ..HHH......HHHH..
+    .HHHh......HHHHh.
+    .HHHh......HHHHh.
+    hhhhh......HHHHHH
+    hhhhhh.....hhhhhhh
+''')
+KEYS = grid('''
+    .qPPPPPPPPPPPPPPPPPPPPPPq...
+    pPEKEKEwEKEKEKEwEKEKEwEPPpCc
+    pPEKEKEwEKEKEKEwEKEKEwEPPCCc
+    pPEwEwEwEwEwEwEwEwEwEwEPPcCc
+    .ppppppppppppppppppppppp.cc.
+''')
+ARM_BACK = grid('''
+    .kt.
+    ktt.
+    ktt.
+    ktt.
+    kkt.
+    .kk.
+''')
+HAND_BACK = grid('''
+    LLL.
+    LLLS
+    .SS.
+''')
+ARM_FRONT = grid('''
+    .OTTt......
+    OTTTtt.....
+    OTTttt.....
+    OTtttk.....
+    OttttkO....
+    .OtttkkLLL.
+    ..OkkkLLLLS
+    ....O..SSS.
+''')
+# arms thrown up in surprise (hurt)
+ARM_FRONT_UP = grid('''
+    .......LL..
+    ......LLLS.
+    .OTt..tLS..
+    OTTTttkt...
+    OTTttkkt...
+    OTttkkk....
+    Ottkkk.....
+    .Okk.......
+''')
+NOTE = grid('''
+    .GGG
+    .G.G
+    .G..
+    GG..
+    GG..
+''')
+NOTE2 = grid('''
+    .GG
+    .Gg
+    .G.
+    GG.
+    GG.
+''')
+SPARK = grid('''
+    .C.
+    CEC
+    .C.
+''')
+SPARK_BIG = grid('''
+    ..C..
+    ..C..
+    CCECC
+    ..C..
+    ..C..
+''')
+
+
+def head(eyes='open', mouth='smile'):
+    g = [list(r) for r in HEAD]
+    near, far = EYES[eyes]
+    for i in range(3):
+        g[13 + i][12:14] = near[i]
+        g[13 + i][18:20] = far[i]
+    g[17][18:20] = MOUTH[mouth]
+    return [''.join(r) for r in g]
+
+
+def pose(dy=0, x=0, eyes='open', mouth='smile', back_hand=0, front_hand=0,
+         gem=0, arms='play', keys_lift=0, fx=(), flash=False, head_dx=0, head_dy=0,
+         lean=0):
+    """Compose one battle frame.
+
+    dy: upper body bob (head, torso, arms, keys). x: whole-body shift.
+    back_hand/front_hand: +1 presses a key, -1 lifts. gem: 0 off, 1 lit, 2 flash.
+    fx: list of (grid, x, y) particles drawn on top.
+    lean: tip the upper body back (negative) or forward; legs stay planted.
+    """
+    c = Canvas(SIZE, SIZE)
+    c.stamp(LEGS, 15 + x, 37)
+    head_dx += lean
+    x += (lean > 0) - (lean < 0)
+    c.stamp(ARM_BACK, 12 + x, 25 + dy)
+    c.stamp(TORSO, 15 + x, 22 + dy)
+    c.stamp(head(eyes, mouth), 13 + x + head_dx, 1 + dy + head_dy)
+    ky = 31 + dy + keys_lift
+    c.stamp(KEYS, 12 + x, ky)
+    # pressed keys go grey under the hand
+    if back_hand > 0:
+        c.set(17 + x, ky + 1, 'w'); c.set(17 + x, ky + 2, 'w')
+    if front_hand > 0:
+        c.set(33 + x, ky + 1, 'w'); c.set(33 + x, ky + 2, 'w')
+    if gem:
+        lit = {'c': 'C', 'C': 'E'} if gem == 2 else {'c': 'C'}
+        for yy in range(ky + 1, ky + 5):
+            for xx in range(36 + x, 40 + x):
+                ch = c.get(xx, yy)
+                if ch in lit:
+                    c.set(xx, yy, lit[ch])
+    if arms == 'play':
+        c.stamp(HAND_BACK, 15 + x, 29 + dy + back_hand)
+        c.stamp(ARM_FRONT, 26 + x, 24 + dy + front_hand)
+    else:  # 'up'
+        c.stamp(HAND_BACK, 13 + x, 26 + dy)
+        c.stamp(ARM_FRONT_UP, 26 + x, 20 + dy)
+    for g, px, py in fx:
+        c.stamp(g, px, py)
+    if flash:
+        c = c.flashed('E')
+    c.outline('O')
+    return c
+
+
+def sheet():
+    s = Sheet('bard_battle', PAL, (SIZE, SIZE))
+    s.add('idle', [
+        (pose(), 450),
+        (pose(dy=1), 400),
+        (pose(), 450),
+        (pose(eyes='blink'), 110),
+    ], 'breathe + blink')
+    # cast: frames 1-4 loop on the beat while a phrase is played; 0 = wind-up,
+    # 5 = release (spell fires)
+    s.add('cast', [
+        (pose(dy=-1, back_hand=-1, front_hand=-1), 120),
+        (pose(back_hand=1, front_hand=-1, gem=1, fx=[(NOTE, 40, 24)]), 120),
+        (pose(dy=1, back_hand=-1, front_hand=1, gem=1,
+              fx=[(NOTE, 41, 18), (NOTE2, 35, 22)]), 120),
+        (pose(back_hand=1, front_hand=-1, gem=1,
+              fx=[(NOTE, 42, 12), (NOTE2, 36, 16), (SPARK, 41, 27)]), 120),
+        (pose(dy=1, back_hand=1, front_hand=1, gem=2, eyes='happy', mouth='open',
+              fx=[(NOTE, 43, 6), (NOTE2, 37, 10), (SPARK_BIG, 40, 25), (SPARK, 34, 18)]), 140),
+        (pose(gem=1, eyes='happy', fx=[(NOTE2, 38, 4), (SPARK, 44, 14)]), 160),
+    ], 'wind-up, 4 beat frames (loop 1-4), release')
+    s.add('hurt', [
+        (pose(flash=True), 70),
+        (pose(lean=-3, eyes='hurt', mouth='open', back_hand=-2, front_hand=-2,
+              keys_lift=2, head_dy=1), 220),
+        (pose(lean=-2, eyes='hurt', mouth='open', back_hand=-1, front_hand=-1,
+              keys_lift=1), 220),
+    ], 'white flash, recoil, recover')
+    return s
+
+
+def build(outdir):
+    return sheet().export(outdir, scale=6)['lint']
