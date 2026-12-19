@@ -33,7 +33,7 @@ const NODES = [
   { id: 'c1', area: 2, name: 'Crackle Crab', kind: 'crab', c1: '#e76f51', c2: '#f4a261', hp: 1, atk: 14, x: 660, y: 200 },
   { id: 'c2', area: 2, name: 'Echo Golem', kind: 'golem', c1: '#6c757d', c2: '#adb5bd', hp: 1.1, atk: 16, x: 790, y: 270 },
   { id: 'c3', area: 2, name: 'Feedback Wyrm', kind: 'wyrm', c1: '#2a9d8f', c2: '#e9c46a', hp: 1.3, atk: 18, x: 890, y: 190, stone: 'Harmony', color: '#4cc9f0' },
-  { id: 'boss', area: 3, name: 'The Noise King', kind: 'king', c1: '#4a1942', c2: '#ff006e', hp: 1, atk: 20, x: 800, y: 80, boss: true }
+  { id: 'boss', area: 3, name: 'The Noise King', kind: 'king', c1: '#4a1942', c2: '#ff006e', hp: 1.5, atk: 20, x: 800, y: 80, boss: true }
 ];
 const Hero = {
   maxHp: () => 40 + Store.d.level * 6,
@@ -97,7 +97,7 @@ const Keys = {
 function keysWanted() { return Store.d.keys === 'always' || (Store.d.keys === 'auto' && Mic.state !== 'on'); }
 
 /* ---- Runner: plays one sight-reading phrase against the beat and judges every note ---- */
-const WIN = { perfect: 90, great: 180, ok: 320 };
+const WIN = { perfect: 100, great: 200, ok: 340 };   // ms around each note's beat
 const Runner = {
   active: false,
   run(ph, tier, cb) {
@@ -327,7 +327,7 @@ const Battle = {
     this.keysVisible();
     Music.play(n.boss ? SONGS.boss : SONGS.battle);
     this.say(n.boss ? 'The Noise King laughs: "No one plays music in MY kingdom!"' : `${n.name} blocks the path!`);
-    if (Mic.state !== 'on' && Store.d.keys !== 'always') this.say((n.boss ? '' : `${n.name} blocks the path! `) + 'Tip: tap the mic button at the top so I can hear your piano.');
+    if (Mic.state !== 'on' && Store.d.keys !== 'always') this.say((n.boss ? 'The Noise King laughs at you! ' : `${n.name} blocks the path! `) + 'Tip: tap the mic button at the top so I can hear your piano.');
     this.timer = setTimeout(() => this.playerTurn(), 2600);
   },
   keysVisible() {
