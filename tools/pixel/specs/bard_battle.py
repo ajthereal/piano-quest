@@ -17,8 +17,8 @@ PAL = Palette({
     'G': '#f7d15f',                                   # gold, notes
     'P': '#6a4fc0',                                   # instrument body
     'C': '#8ff0ff',                                   # gem / magic
-}, ramps={'skin': 'LS', 'hair': 'Hh', 'red': 'Rr', 'white': 'Ww',
-          'teal': 'Ttk', 'gold': 'GH', 'purple': 'P', 'cyan': 'C'},
+}, ramps={'skin': 'LSh', 'hair': 'Hh', 'red': 'Rrh', 'white': 'WwO',
+          'teal': 'TtkO', 'gold': 'GHO', 'purple': 'PO', 'cyan': 'CPO', 'line': 'O'},
     name='bard48')
 
 # the parts below are drawn with a few extra letters for readability; they
@@ -57,7 +57,7 @@ EYES = {  # rows 13-15 of HEAD, columns 12-13 (near eye) and 18-19 (far eye)
     'hurt': (['OL', 'LO', 'OL'], ['LO', 'OL', 'LO']),
 }
 MOUTH = {  # row 17 columns 18-19
-    'smile': 'rr', 'open': 'OO', 'none': 'LL',
+    'smile': 'Sh', 'open': 'hh', 'none': 'LL',
 }
 
 TORSO = grid('''
@@ -89,11 +89,12 @@ LEGS = grid('''
     hhhhhh.....hhhhhhh
 ''')
 KEYS = grid('''
-    .qPPPPPPPPPPPPPPPPPPPPPPq...
+    ..........................GG
+    .qGGGGGGGGGGGGGGGGGGGGGGq.G.
     pPEKEKEwEKEKEKEwEKEKEwEPPpCc
     pPEKEKEwEKEKEKEwEKEKEwEPPCCc
     pPEwEwEwEwEwEwEwEwEwEwEPPcCc
-    .ppppppppppppppppppppppp.cc.
+    .pqqqqqqqqqqqqqqqqqqqqqp.cc.
 ''')
 ARM_BACK = grid('''
     .kt.
@@ -106,7 +107,7 @@ ARM_BACK = grid('''
 HAND_BACK = grid('''
     LLL.
     LLLS
-    .SS.
+    S.S.
 ''')
 ARM_FRONT = grid('''
     .OTTt......
@@ -116,7 +117,7 @@ ARM_FRONT = grid('''
     OttttkO....
     .OtttkkLLL.
     ..OkkkLLLLS
-    ....O..SSS.
+    ....O..S.S.
 ''')
 # hands lifted high between notes (bigger playing motion)
 HAND_BACK_HIGH = grid('''
@@ -203,6 +204,12 @@ def head(eyes='open', mouth='smile'):
         g[13 + i][12:14] = near[i]
         g[13 + i][18:20] = far[i]
     g[17][18:20] = MOUTH[mouth]
+    if eyes in ('open', 'happy'):                 # brows
+        g[12][11:14] = 'HHL' if eyes == 'open' else 'LHH'
+        g[12][17:20] = 'HHL' if eyes == 'open' else 'LHH'
+    if eyes == 'hurt':
+        g[12][11:14] = 'LHH'; g[12][17:20] = 'HHL'
+    g[16][13:15] = 'SL'                           # soft cheek shade
     return [''.join(r) for r in g]
 
 
@@ -222,9 +229,16 @@ def pose(dy=0, x=0, eyes='open', mouth='smile', back_hand=0, front_hand=0,
     x += (lean > 0) - (lean < 0)
     c.stamp(ARM_BACK, 12 + x, 25 + dy)
     c.stamp(TORSO, 15 + x, 22 + dy)
+    tor = {(px, py) for py in range(22 + dy, 37 + dy) for px in range(15 + x, 34 + x)
+           if c.get(px, py) in ('T', 't', 'k')}
+    c.form(tor, 'TTtk', bands=(0.72, 0.5, 0.25), roundness=0.3)
     c.stamp(head(eyes, mouth), 13 + x + head_dx, 1 + dy + head_dy)
+    hx0, hy0 = 13 + x + head_dx, 1 + dy + head_dy
+    cap = {(px, py) for py in range(hy0 + 3, hy0 + 10) for px in range(hx0, hx0 + 22)
+           if c.get(px, py) in ('R', 'r')}
+    c.form(cap, 'RRr', bands=(0.6, 0.3), roundness=0.2, rim=False)
     ky = 31 + dy + keys_lift
-    c.stamp(KEYS, 12 + x, ky)
+    c.stamp(KEYS, 12 + x, ky - 1)
     if tilt:  # drop the front half of the keyboard: a tipped instrument
         c = c.shifted(0, tilt, region=(26 + x, ky, 41 + x, ky + 5))
     # pressed keys go grey under the hand
@@ -257,7 +271,9 @@ def pose(dy=0, x=0, eyes='open', mouth='smile', back_hand=0, front_hand=0,
         c.replace(a, z)
     if flash:
         c = c.flashed('W')
-    c.outline('O')
+        c.outline('O')
+        return c
+    c.selout(PAL)
     return c
 
 

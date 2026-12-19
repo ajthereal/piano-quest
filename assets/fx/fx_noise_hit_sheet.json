@@ -47,12 +47,12 @@
   },
   "lint": {
     "frames": 4,
-    "colors_used": 4,
-    "colors": "MORW",
+    "colors_used": 5,
+    "colors": "MORWk",
     "off_palette": "",
-    "stray_pixels_per_frame": 6.0,
+    "stray_pixels_per_frame": 14.0,
     "outline_2x2_blocks": 0,
     "silhouette_outlined_pct": 100.0,
-    "art_box": "28x27"
+    "art_box": "30x27"
   }
 }

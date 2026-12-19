@@ -53,16 +53,16 @@ def build(outdir):
     mons = []
     for s in en['sheets']():
         mid, name = ids[s.name]
-        add(s, 'sprites/enemies', 4 if s.size[0] > 64 else 5,
+        add(s, 'sprites/enemies', 3 if s.size[0] > 64 else 5,
             {'game_id': mid, 'name': name, 'facing': 'left'})
         mons.append(s)
     for s in wd['sheets']():
         sub = 'tiles' if s.name.startswith(('tiles', 'props')) else ('fx' if s.name.startswith('fx') else 'ui')
         add(s, sub, 8)
-    for name, c in wd['stills']().items():
+    for name, (c, spal) in wd['stills']().items():
         path = os.path.join(root, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        c.to_image(wd['PAL']).save(path + '.png')
+        c.to_image(spal).save(path + '.png')
         man['stills'][os.path.basename(name)] = {'file': name + '.png', 'w': c.w, 'h': c.h}
     man['stills']['world_map']['note'] = ('250x150, shown at 4x it matches the game map '
                                          'viewBox 0 0 1000 600; node and path positions match NODES.')
@@ -138,12 +138,12 @@ def build(outdir):
         im.alpha_composite(c.to_image(s2.pal, 4), (x, y)); x += 198
     y += 210
     # enemies: idle, attack, hurt frames
-    d.text((16, y), 'Enemies (idle / attack / defeat) and the Noise King', fill=(220, 214, 240, 255), font=_font(16))
+    d.text((16, y), 'Enemies (idle / attack / hurt) and the Noise King', fill=(220, 214, 240, 255), font=_font(16))
     y += 26
     x, row_h = 16, 0
     for s in mons:
         sc = 2 if s.size[0] > 64 else 3
-        frames = [s.anims['idle'][0][0], s.anims['attack'][1][0], s.anims['defeat'][4][0]]
+        frames = [s.anims['idle'][0][0], s.anims['attack'][1][0], s.anims['hurt'][1][0]]
         w = s.size[0] * sc
         if x + 3 * w > W - 16:
             x, y = 16, y + row_h + 10

@@ -425,8 +425,8 @@ def noise_slash(frame):
     pts = [(4, 4), (11, 9), (8, 13), (17, 17), (14, 21), (27, 28)]
     n = min(len(pts), 2 + frame * 2)
     for (x0, y0), (x1, y1) in zip(pts[:n], pts[1:n]):
-        for d in (-1, 0, 1):
-            c.line(x0 + d, y0, x1 + d, y1, 'M' if d else 'W')
+        for d in (-2, -1, 0, 1, 2):
+            c.line(x0 + d, y0, x1 + d, y1, 'k' if abs(d) == 2 else ('M' if d else 'W'))
     if frame >= 2:
         for x, y in ((22, 8), (6, 22), (26, 18)):
             c.set(x, y, 'M'); c.set(x + 1, y + 1, 'R')
@@ -509,29 +509,36 @@ def sheets():
     return out
 
 
+def _load2(name):
+    here = os.path.dirname(os.path.abspath(__file__))
+    ns = {'__file__': os.path.join(here, name), '__name__': name}
+    with open(os.path.join(here, name)) as f:
+        exec(compile(f.read(), name, 'exec'), ns)
+    return ns
+
+
 def stills():
-    return {
-        'map/world_map': world_map(),
-        'map/castle': prop('castle'),
-        'map/tower': prop('tower'),
-        'backgrounds/bg_meadow': bg_meadow(),
-        'backgrounds/bg_woods': bg_woods(),
-        'backgrounds/bg_caves': bg_caves(),
-        'backgrounds/bg_castle': bg_castle(),
-        'ui/bar_frame': bar_frame(),
-        'ui/bar_fill_hp': bar_fill('hp'),
-        'ui/bar_fill_enemy': bar_fill('enemy'),
-        'ui/bar_fill_xp': bar_fill('xp'),
-    }
+    """name -> (Canvas, Palette)."""
+    w2, b2 = _load2('world2.py'), _load2('backgrounds2.py')
+    out = {}
+    m, mp = w2['world_map']()
+    out['map/world_map'] = (m, mp)
+    out['map/castle'] = (prop('castle'), PAL)
+    out['map/tower'] = (prop('tower'), PAL)
+    for k, f in b2['ALL'].items():
+        out['backgrounds/' + k] = f()
+    for k in ('bar_frame',):
+        out['ui/' + k] = (bar_frame(), PAL)
+    for k in ('hp', 'enemy', 'xp'):
+        out['ui/bar_fill_' + k] = (bar_fill(k), PAL)
+    return out
 
 
 def build(outdir):
     rows = {}
-    for name, c in stills().items():
+    for name, (c, pal) in stills().items():
         path = os.path.join(outdir, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        c.to_image(PAL).save(path + '.png')
-        scale = 4 if c.w >= 200 else 8
-        c.to_image(PAL, scale).save(path + f'_x{scale}.png')
+        c.to_image(pal).save(path + '.png')
         rows[name] = {'file': name + '.png', 'w': c.w, 'h': c.h}
     return {'stills': rows, 'sheets': [s.name for s in sheets()]}
