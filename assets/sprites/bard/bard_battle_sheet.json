@@ -14,18 +14,31 @@
     },
     "cast": {
       "row": 1,
-      "frames": 6,
+      "frames": 4,
       "durations_ms": [
         120,
         120,
         120,
-        120,
+        120
+      ]
+    },
+    "cast_start": {
+      "row": 2,
+      "frames": 1,
+      "durations_ms": [
+        120
+      ]
+    },
+    "cast_release": {
+      "row": 3,
+      "frames": 2,
+      "durations_ms": [
         140,
         160
       ]
     },
     "hurt": {
-      "row": 2,
+      "row": 4,
       "frames": 4,
       "durations_ms": [
         70,
@@ -53,11 +66,11 @@
     "C": "#8ff0ff"
   },
   "lint": {
-    "frames": 13,
+    "frames": 14,
     "colors_used": 15,
     "colors": "CGHLOPRSTWhkrtw",
     "off_palette": "",
-    "stray_pixels_per_frame": 11.7,
+    "stray_pixels_per_frame": 11.9,
     "outline_2x2_blocks": 10,
     "silhouette_outlined_pct": 99.8,
     "art_box": "42x47"

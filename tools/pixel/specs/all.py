@@ -46,7 +46,7 @@ def build(outdir):
 
     ow, bt, en, wd = _load('bard_overworld.py'), _load('bard_battle.py'), _load('enemies.py'), _load('world.py')
     s1 = add(ow['sheet'](), 'sprites/bard', 8, {'facing': 'animations per direction'})
-    s2 = add(bt['sheet'](), 'sprites/bard', 6, {'facing': 'right', 'loop_on_beat': 'cast frames 1-4'})
+    s2 = add(bt['sheet'](), 'sprites/bard', 6, {'facing': 'right', 'loop_on_beat': 'cast (4 frames), then cast_release'})
     previews.append(s1.preview(6, 'Bard overworld 16x24'))
     previews.append(s2.preview(4, 'Bard battle 48x48'))
     ids = {key: (mid, name) for mid, key, name, _, _ in en['MONSTERS']}
@@ -70,8 +70,43 @@ def build(outdir):
         man['stills'][k]['note'] = 'battle background 256x144 (16:9); fighters stand on rows 100-143'
     man['areas'] = {'Whispering Meadow': 'bg_meadow', 'Echo Woods': 'bg_woods',
                     'Crystal Caverns': 'bg_caves', 'Noise Castle': 'bg_castle'}
+    # ---- the shape the game loads: sprites by game id with "anims", images by id
+    game_ids = {'hero_battle': 'bard_battle', 'hero_map': 'bard_overworld',
+                'slime': 'static_slime', 'beetle': 'buzz_beetle', 'toad': 'grumble_toad',
+                'bat': 'clatter_bat', 'moth': 'mute_moth', 'wolf': 'rattle_wolf',
+                'crab': 'crackle_crab', 'golem': 'echo_golem', 'wyrm': 'feedback_wyrm',
+                'king': 'noise_king', 'note_bolt': 'fx_note_bolt', 'hit_spark': 'fx_spell_hit',
+                'noise_hit': 'fx_noise_hit', 'sparkle': 'fx_sparkle', 'heart': 'heart'}
+    sprites = {}
+    for gid, src in game_ids.items():
+        e = dict(man['sprites'][src])
+        e['anims'] = e.pop('animations')
+        e['source'] = src
+        sprites[gid] = e
+    # extras keep their own names
+    for src, e in man['sprites'].items():
+        if src not in game_ids.values():
+            e = dict(e)
+            e['anims'] = e.pop('animations')
+            sprites[src] = e
+    # map at the game's 1000x600 layout, and single-frame Songstones
+    wm = Image.open(os.path.join(root, 'map/world_map.png'))
+    wm.resize((1000, 600), Image.NEAREST).save(os.path.join(root, 'map/world_map_1000x600.png'))
+    os.makedirs(os.path.join(root, 'ui'), exist_ok=True)
+    images = {'map': 'map/world_map_1000x600.png', 'map_1x': 'map/world_map.png'}
+    for k in ('bg_meadow', 'bg_woods', 'bg_caves', 'bg_castle'):
+        images[k] = man['stills'][k]['file']
+    for k in ('melody', 'rhythm', 'harmony', 'empty'):
+        sh = Image.open(os.path.join(root, f'ui/songstone_{k}_sheet.png'))
+        sh.crop((0, 0, 16, 16)).save(os.path.join(root, f'ui/stone_{k}.png'))
+        images['stone_' + k] = f'ui/stone_{k}.png'
+    for k in ('bar_frame', 'bar_fill_hp', 'bar_fill_enemy', 'bar_fill_xp', 'castle', 'tower'):
+        images[k] = man['stills'][k]['file']
+    out = {'note': man['note'], 'sprites': sprites, 'images': images, 'areas': man['areas'],
+           'image_notes': {'map': 'world map 250x150 drawn at 4x = 1000x600, matches NODES',
+                           'bg_*': '256x144 battle backdrops; ground (where fighters stand) is rows 100-143'}}
     with open(os.path.join(root, 'manifest.json'), 'w') as f:
-        json.dump(man, f, indent=2)
+        json.dump(out, f, indent=2)
 
     # ---- combined preview board (one image for a quick look)
     pal = wd['PAL']
@@ -98,7 +133,7 @@ def build(outdir):
         for c, _ in s1.anims[anim][:3:2]:
             im.alpha_composite(c.to_image(s1.pal, 5), (x, y + 60)); x += 86
     x += 10
-    for anim, idx in (('idle', 0), ('cast', 1), ('cast', 4), ('hurt', 1)):
+    for anim, idx in (('idle', 0), ('cast', 0), ('cast_release', 0), ('hurt', 1)):
         c = s2.anims[anim][idx][0]
         im.alpha_composite(c.to_image(s2.pal, 4), (x, y)); x += 198
     y += 210

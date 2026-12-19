@@ -1,11 +1,72 @@
 {
   "note": "All PNGs are 1x pixel art. Draw with image-rendering: pixelated (CSS) or imageSmoothingEnabled = false (canvas). Sheets: one row per animation, frames left to right. Enemies and the boss face left; the bard battle sprite faces right.",
   "sprites": {
-    "bard_overworld": {
+    "hero_battle": {
+      "file": "sprites/bard/bard_battle_sheet.png",
+      "frame_w": 48,
+      "frame_h": 48,
+      "facing": "right",
+      "loop_on_beat": "cast (4 frames), then cast_release",
+      "anims": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "durations_ms": [
+            450,
+            400,
+            450,
+            110
+          ],
+          "fps": 2.84
+        },
+        "cast": {
+          "row": 1,
+          "frames": 4,
+          "durations_ms": [
+            120,
+            120,
+            120,
+            120
+          ],
+          "fps": 8.33
+        },
+        "cast_start": {
+          "row": 2,
+          "frames": 1,
+          "durations_ms": [
+            120
+          ],
+          "fps": 8.33
+        },
+        "cast_release": {
+          "row": 3,
+          "frames": 2,
+          "durations_ms": [
+            140,
+            160
+          ],
+          "fps": 6.67
+        },
+        "hurt": {
+          "row": 4,
+          "frames": 4,
+          "durations_ms": [
+            70,
+            200,
+            200,
+            160
+          ],
+          "fps": 6.35
+        }
+      },
+      "source": "bard_battle"
+    },
+    "hero_map": {
       "file": "sprites/bard/bard_overworld_sheet.png",
       "frame_w": 16,
       "frame_h": 24,
-      "animations": {
+      "facing": "animations per direction",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -62,57 +123,16 @@
           "fps": 6.67
         }
       },
-      "facing": "animations per direction"
+      "source": "bard_overworld"
     },
-    "bard_battle": {
-      "file": "sprites/bard/bard_battle_sheet.png",
-      "frame_w": 48,
-      "frame_h": 48,
-      "animations": {
-        "idle": {
-          "row": 0,
-          "frames": 4,
-          "durations_ms": [
-            450,
-            400,
-            450,
-            110
-          ],
-          "fps": 2.84
-        },
-        "cast": {
-          "row": 1,
-          "frames": 6,
-          "durations_ms": [
-            120,
-            120,
-            120,
-            120,
-            140,
-            160
-          ],
-          "fps": 7.69
-        },
-        "hurt": {
-          "row": 2,
-          "frames": 4,
-          "durations_ms": [
-            70,
-            200,
-            200,
-            160
-          ],
-          "fps": 6.35
-        }
-      },
-      "facing": "right",
-      "loop_on_beat": "cast frames 1-4"
-    },
-    "static_slime": {
+    "slime": {
       "file": "sprites/enemies/static_slime_sheet.png",
       "frame_w": 64,
       "frame_h": 64,
-      "animations": {
+      "game_id": "m1",
+      "name": "Static Slime",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -160,15 +180,16 @@
           "fps": 10.29
         }
       },
-      "game_id": "m1",
-      "name": "Static Slime",
-      "facing": "left"
+      "source": "static_slime"
     },
-    "buzz_beetle": {
+    "beetle": {
       "file": "sprites/enemies/buzz_beetle_sheet.png",
       "frame_w": 64,
       "frame_h": 64,
-      "animations": {
+      "game_id": "m2",
+      "name": "Buzz Beetle",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -216,15 +237,16 @@
           "fps": 10.29
         }
       },
-      "game_id": "m2",
-      "name": "Buzz Beetle",
-      "facing": "left"
+      "source": "buzz_beetle"
     },
-    "grumble_toad": {
+    "toad": {
       "file": "sprites/enemies/grumble_toad_sheet.png",
       "frame_w": 64,
       "frame_h": 64,
-      "animations": {
+      "game_id": "m3",
+      "name": "Grumble Toad",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -272,15 +294,16 @@
           "fps": 10.29
         }
       },
-      "game_id": "m3",
-      "name": "Grumble Toad",
-      "facing": "left"
+      "source": "grumble_toad"
     },
-    "clatter_bat": {
+    "bat": {
       "file": "sprites/enemies/clatter_bat_sheet.png",
       "frame_w": 64,
       "frame_h": 64,
-      "animations": {
+      "game_id": "w1",
+      "name": "Clatter Bat",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -328,15 +351,16 @@
           "fps": 10.29
         }
       },
-      "game_id": "w1",
-      "name": "Clatter Bat",
-      "facing": "left"
+      "source": "clatter_bat"
     },
-    "mute_moth": {
+    "moth": {
       "file": "sprites/enemies/mute_moth_sheet.png",
       "frame_w": 64,
       "frame_h": 64,
-      "animations": {
+      "game_id": "w2",
+      "name": "Mute Moth",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -384,15 +408,16 @@
           "fps": 10.29
         }
       },
-      "game_id": "w2",
-      "name": "Mute Moth",
-      "facing": "left"
+      "source": "mute_moth"
     },
-    "rattle_wolf": {
+    "wolf": {
       "file": "sprites/enemies/rattle_wolf_sheet.png",
       "frame_w": 64,
       "frame_h": 64,
-      "animations": {
+      "game_id": "w3",
+      "name": "Rattle Wolf",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -440,15 +465,16 @@
           "fps": 10.29
         }
       },
-      "game_id": "w3",
-      "name": "Rattle Wolf",
-      "facing": "left"
+      "source": "rattle_wolf"
     },
-    "crackle_crab": {
+    "crab": {
       "file": "sprites/enemies/crackle_crab_sheet.png",
       "frame_w": 64,
       "frame_h": 64,
-      "animations": {
+      "game_id": "c1",
+      "name": "Crackle Crab",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -496,15 +522,16 @@
           "fps": 10.29
         }
       },
-      "game_id": "c1",
-      "name": "Crackle Crab",
-      "facing": "left"
+      "source": "crackle_crab"
     },
-    "echo_golem": {
+    "golem": {
       "file": "sprites/enemies/echo_golem_sheet.png",
       "frame_w": 64,
       "frame_h": 64,
-      "animations": {
+      "game_id": "c2",
+      "name": "Echo Golem",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -552,15 +579,16 @@
           "fps": 10.29
         }
       },
-      "game_id": "c2",
-      "name": "Echo Golem",
-      "facing": "left"
+      "source": "echo_golem"
     },
-    "feedback_wyrm": {
+    "wyrm": {
       "file": "sprites/enemies/feedback_wyrm_sheet.png",
       "frame_w": 64,
       "frame_h": 64,
-      "animations": {
+      "game_id": "c3",
+      "name": "Feedback Wyrm",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -608,15 +636,16 @@
           "fps": 10.29
         }
       },
-      "game_id": "c3",
-      "name": "Feedback Wyrm",
-      "facing": "left"
+      "source": "feedback_wyrm"
     },
-    "noise_king": {
+    "king": {
       "file": "sprites/enemies/noise_king_sheet.png",
       "frame_w": 96,
       "frame_h": 96,
-      "animations": {
+      "game_id": "boss",
+      "name": "The Noise King",
+      "facing": "left",
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 4,
@@ -664,15 +693,108 @@
           "fps": 10.29
         }
       },
-      "game_id": "boss",
-      "name": "The Noise King",
-      "facing": "left"
+      "source": "noise_king"
+    },
+    "note_bolt": {
+      "file": "fx/fx_note_bolt_sheet.png",
+      "frame_w": 16,
+      "frame_h": 16,
+      "anims": {
+        "fly": {
+          "row": 0,
+          "frames": 4,
+          "durations_ms": [
+            90,
+            90,
+            90,
+            90
+          ],
+          "fps": 11.11
+        }
+      },
+      "source": "fx_note_bolt"
+    },
+    "hit_spark": {
+      "file": "fx/fx_spell_hit_sheet.png",
+      "frame_w": 32,
+      "frame_h": 32,
+      "anims": {
+        "burst": {
+          "row": 0,
+          "frames": 5,
+          "durations_ms": [
+            60,
+            60,
+            60,
+            60,
+            60
+          ],
+          "fps": 16.67
+        }
+      },
+      "source": "fx_spell_hit"
+    },
+    "noise_hit": {
+      "file": "fx/fx_noise_hit_sheet.png",
+      "frame_w": 32,
+      "frame_h": 32,
+      "anims": {
+        "slash": {
+          "row": 0,
+          "frames": 4,
+          "durations_ms": [
+            60,
+            60,
+            60,
+            60
+          ],
+          "fps": 16.67
+        }
+      },
+      "source": "fx_noise_hit"
+    },
+    "sparkle": {
+      "file": "fx/fx_sparkle_sheet.png",
+      "frame_w": 8,
+      "frame_h": 8,
+      "anims": {
+        "twinkle": {
+          "row": 0,
+          "frames": 4,
+          "durations_ms": [
+            80,
+            80,
+            80,
+            80
+          ],
+          "fps": 12.5
+        }
+      },
+      "source": "fx_sparkle"
+    },
+    "heart": {
+      "file": "ui/heart_sheet.png",
+      "frame_w": 9,
+      "frame_h": 8,
+      "anims": {
+        "states": {
+          "row": 0,
+          "frames": 3,
+          "durations_ms": [
+            1000,
+            1000,
+            1000
+          ],
+          "fps": 1.0
+        }
+      },
+      "source": "heart"
     },
     "tiles": {
       "file": "tiles/tiles_sheet.png",
       "frame_w": 16,
       "frame_h": 16,
-      "animations": {
+      "anims": {
         "ground": {
           "row": 0,
           "frames": 8,
@@ -705,7 +827,7 @@
       "file": "tiles/props_tall_sheet.png",
       "frame_w": 16,
       "frame_h": 24,
-      "animations": {
+      "anims": {
         "trees": {
           "row": 0,
           "frames": 2,
@@ -721,7 +843,7 @@
       "file": "ui/songstone_melody_sheet.png",
       "frame_w": 16,
       "frame_h": 16,
-      "animations": {
+      "anims": {
         "shine": {
           "row": 0,
           "frames": 4,
@@ -739,7 +861,7 @@
       "file": "ui/songstone_rhythm_sheet.png",
       "frame_w": 16,
       "frame_h": 16,
-      "animations": {
+      "anims": {
         "shine": {
           "row": 0,
           "frames": 4,
@@ -757,7 +879,7 @@
       "file": "ui/songstone_harmony_sheet.png",
       "frame_w": 16,
       "frame_h": 16,
-      "animations": {
+      "anims": {
         "shine": {
           "row": 0,
           "frames": 4,
@@ -775,7 +897,7 @@
       "file": "ui/songstone_empty_sheet.png",
       "frame_w": 16,
       "frame_h": 16,
-      "animations": {
+      "anims": {
         "idle": {
           "row": 0,
           "frames": 1,
@@ -785,146 +907,34 @@
           "fps": 1.0
         }
       }
-    },
-    "heart": {
-      "file": "ui/heart_sheet.png",
-      "frame_w": 9,
-      "frame_h": 8,
-      "animations": {
-        "states": {
-          "row": 0,
-          "frames": 3,
-          "durations_ms": [
-            1000,
-            1000,
-            1000
-          ],
-          "fps": 1.0
-        }
-      }
-    },
-    "fx_spell_hit": {
-      "file": "fx/fx_spell_hit_sheet.png",
-      "frame_w": 32,
-      "frame_h": 32,
-      "animations": {
-        "burst": {
-          "row": 0,
-          "frames": 5,
-          "durations_ms": [
-            60,
-            60,
-            60,
-            60,
-            60
-          ],
-          "fps": 16.67
-        }
-      }
-    },
-    "fx_noise_hit": {
-      "file": "fx/fx_noise_hit_sheet.png",
-      "frame_w": 32,
-      "frame_h": 32,
-      "animations": {
-        "slash": {
-          "row": 0,
-          "frames": 4,
-          "durations_ms": [
-            60,
-            60,
-            60,
-            60
-          ],
-          "fps": 16.67
-        }
-      }
-    },
-    "fx_sparkle": {
-      "file": "fx/fx_sparkle_sheet.png",
-      "frame_w": 8,
-      "frame_h": 8,
-      "animations": {
-        "twinkle": {
-          "row": 0,
-          "frames": 4,
-          "durations_ms": [
-            80,
-            80,
-            80,
-            80
-          ],
-          "fps": 12.5
-        }
-      }
     }
   },
-  "stills": {
-    "world_map": {
-      "file": "map/world_map.png",
-      "w": 250,
-      "h": 150,
-      "note": "250x150, shown at 4x it matches the game map viewBox 0 0 1000 600; node and path positions match NODES."
-    },
-    "castle": {
-      "file": "map/castle.png",
-      "w": 48,
-      "h": 40
-    },
-    "tower": {
-      "file": "map/tower.png",
-      "w": 16,
-      "h": 32
-    },
-    "bg_meadow": {
-      "file": "backgrounds/bg_meadow.png",
-      "w": 256,
-      "h": 144,
-      "note": "battle background 256x144 (16:9); fighters stand on rows 100-143"
-    },
-    "bg_woods": {
-      "file": "backgrounds/bg_woods.png",
-      "w": 256,
-      "h": 144,
-      "note": "battle background 256x144 (16:9); fighters stand on rows 100-143"
-    },
-    "bg_caves": {
-      "file": "backgrounds/bg_caves.png",
-      "w": 256,
-      "h": 144,
-      "note": "battle background 256x144 (16:9); fighters stand on rows 100-143"
-    },
-    "bg_castle": {
-      "file": "backgrounds/bg_castle.png",
-      "w": 256,
-      "h": 144,
-      "note": "battle background 256x144 (16:9); fighters stand on rows 100-143"
-    },
-    "bar_frame": {
-      "file": "ui/bar_frame.png",
-      "w": 64,
-      "h": 10
-    },
-    "bar_fill_hp": {
-      "file": "ui/bar_fill_hp.png",
-      "w": 4,
-      "h": 6
-    },
-    "bar_fill_enemy": {
-      "file": "ui/bar_fill_enemy.png",
-      "w": 4,
-      "h": 6
-    },
-    "bar_fill_xp": {
-      "file": "ui/bar_fill_xp.png",
-      "w": 4,
-      "h": 6
-    }
+  "images": {
+    "map": "map/world_map_1000x600.png",
+    "map_1x": "map/world_map.png",
+    "bg_meadow": "backgrounds/bg_meadow.png",
+    "bg_woods": "backgrounds/bg_woods.png",
+    "bg_caves": "backgrounds/bg_caves.png",
+    "bg_castle": "backgrounds/bg_castle.png",
+    "stone_melody": "ui/stone_melody.png",
+    "stone_rhythm": "ui/stone_rhythm.png",
+    "stone_harmony": "ui/stone_harmony.png",
+    "stone_empty": "ui/stone_empty.png",
+    "bar_frame": "ui/bar_frame.png",
+    "bar_fill_hp": "ui/bar_fill_hp.png",
+    "bar_fill_enemy": "ui/bar_fill_enemy.png",
+    "bar_fill_xp": "ui/bar_fill_xp.png",
+    "castle": "map/castle.png",
+    "tower": "map/tower.png"
   },
   "areas": {
     "Whispering Meadow": "bg_meadow",
     "Echo Woods": "bg_woods",
     "Crystal Caverns": "bg_caves",
     "Noise Castle": "bg_castle"
+  },
+  "image_notes": {
+    "map": "world map 250x150 drawn at 4x = 1000x600, matches NODES",
+    "bg_*": "256x144 battle backdrops; ground (where fighters stand) is rows 100-143"
   }
 }

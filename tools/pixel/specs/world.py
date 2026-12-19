@@ -435,6 +435,20 @@ def noise_slash(frame):
     return c.outline('O')
 
 
+def note_bolt(frame):
+    """The flying music note (spell projectile): bobs and trails sparkles."""
+    c = Canvas(16, 16)
+    y = 3 + (0, -1, 0, 1)[frame]
+    c.rect(9, y, 9, y + 6, 'Y')                 # stem
+    c.rect(10, y, 11, y + 1, 'Y'); c.set(12, y + 2, 'Y')   # flag
+    c.ellipse(7, y + 7, 2, 1, 'Y', under=False)           # head
+    c.set(6, y + 6, 'W')
+    for i, (tx, ty) in enumerate(((3, 10), (1, 7), (2, 12))):
+        if (i + frame) % 2 == 0:
+            c.set(tx, ty + (frame % 2), 'C')
+    return c.outline('O')
+
+
 def sparkle(frame):
     g = [grid('''
         ...
@@ -485,6 +499,9 @@ def sheets():
     out.append(s)
     s = Sheet('fx_noise_hit', PAL, (32, 32))
     s.add('slash', [(noise_slash(i), 60) for i in range(4)])
+    out.append(s)
+    s = Sheet('fx_note_bolt', PAL, (16, 16))
+    s.add('fly', [(note_bolt(i), 90) for i in range(4)])
     out.append(s)
     s = Sheet('fx_sparkle', PAL, (8, 8))
     s.add('twinkle', [(sparkle(i), 80) for i in range(4)])
