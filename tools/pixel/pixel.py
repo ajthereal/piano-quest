@@ -119,6 +119,30 @@ class Palette:
 # ----------------------------------------------------------------- grids
 
 
+def smooth(pts, n=2):
+    """Chaikin corner cutting: turns a few control points into an organic
+    outline. Use with Canvas.poly for hand-drawn-looking shapes."""
+    for _ in range(n):
+        out = []
+        for i in range(len(pts)):
+            (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % len(pts)]
+            out += [(0.75 * x0 + 0.25 * x1, 0.75 * y0 + 0.25 * y1),
+                    (0.25 * x0 + 0.75 * x1, 0.25 * y0 + 0.75 * y1)]
+        pts = out
+    return pts
+
+
+def shape(w, h, pts=None, ellipse=None, smooth_n=2):
+    """A mask Canvas from a polygon (smoothed) or ellipse (cx, cy, rx, ry)."""
+    c = Canvas(w, h)
+    if pts:
+        c.poly(smooth(pts, smooth_n) if smooth_n else pts, '#')
+    if ellipse:
+        cx, cy, rx, ry = ellipse
+        c.ellipse(cx, cy, rx, ry, '#', under=False)
+    return c
+
+
 def grid(text: str):
     """Parse a text block into a list of equal-length strings.
 
@@ -368,6 +392,22 @@ class Canvas:
                 self.set(x, y, ramp[idx])
         return self
 
+    def despeckle(self, pts=None):
+        """Replace lone pixels (no 4-neighbour of the same colour) with the
+        most common neighbouring colour. Cleans banding noise."""
+        from collections import Counter as _C
+        pts = pts or self.mask()
+        src = self.copy()
+        for (x, y) in pts:
+            ch = src.get(x, y)
+            nb = [src.get(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+            if ch is None or ch in nb:
+                continue
+            nb = [n for n in nb if n is not None and (x, y) in pts]
+            if len(nb) >= 3:
+                self.set(x, y, _C(nb).most_common(1)[0][0])
+        return self
+
     def dissolve(self, t):
         """Remove pixels with a 4x4 ordered (Bayer) pattern; t=0 keeps all,
         t=1 removes all. The classic SNES enemy-defeat fade."""
@@ -377,6 +417,21 @@ class Canvas:
             for x in range(self.w):
                 if bay[y % 4][x % 4] < t * 16:
                     c.px[y][x] = None
+        return c
+
+    def wipe(self, t, edge=None):
+        """Remove the art from the top down (t=0 nothing removed, 1 all);
+        optional edge colour draws a bright line where it is dissolving."""
+        ys = [y for y in range(self.h) if any(p is not None for p in self.px[y])]
+        if not ys:
+            return self.copy()
+        cut = ys[0] + int(round((ys[-1] - ys[0] + 1) * t))
+        c = self.copy()
+        for y in range(self.h):
+            if y < cut:
+                c.px[y] = [None] * self.w
+            elif y == cut and edge:
+                c.px[y] = [edge if p is not None else None for p in c.px[y]]
         return c
 
     def squashed(self, rows=1, at=None):
@@ -407,6 +462,58 @@ class Canvas:
                     continue
                 self.set(x, y, b if bay[y % 4][x % 4] < t * 16 else a)
         return self
+
+    def mask(self):
+        """Set of (x, y) for every filled pixel."""
+        return {(x, y) for y in range(self.h) for x in range(self.w) if self.px[y][x] is not None}
+
+    def form(self, shape, ramp, light=(-1, -1), bands=(0.8, 0.52, 0.26), rim=True,
+             under=False, roundness=0.35):
+        """Paint the filled pixels of `shape` (a Canvas or a set of points)
+        with volume shading from `ramp` (light -> dark, 3 or 4 tones).
+
+        Works on any silhouette, not only circles: each pixel is lit by how
+        far it is from the edge facing the light versus the edge facing away.
+        rim: keep a 1px reflected-light rim on the shadow edge (the 16-bit
+        trick that stops dark sides going muddy).
+        """
+        pts = shape.mask() if isinstance(shape, Canvas) else set(shape)
+        lx, ly = light
+        dirs_l = [(lx, ly), (lx, 0), (0, ly)]
+        dirs_d = [(-lx, -ly), (-lx, 0), (0, -ly)]
+
+        def run(x, y, d):
+            n = 0
+            while (x + d[0] * (n + 1), y + d[1] * (n + 1)) in pts and n < 64:
+                n += 1
+            return n
+        n = len(ramp)
+        bands = list(bands)[:n - 1]
+        for (x, y) in pts:
+            if under and self.filled(x, y):
+                continue
+            dl = sum(run(x, y, d) for d in dirs_l) / 3
+            dd = sum(run(x, y, d) for d in dirs_d) / 3
+            t = (dd + .5) / (dl + dd + 1)
+            # rounding: pixels hugging any edge turn away from the light a bit
+            de = min(run(x, y, d) for d in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            t = t * (1 - roundness) + roundness * min(1.0, de / 3.0) * t * 1.6
+            idx = len(bands)
+            for i, b in enumerate(bands):
+                if t >= b:
+                    idx = i
+                    break
+            if rim and idx == n - 1 and n >= 3 and run(x, y, dirs_d[0]) == 0 and dl > 2:
+                idx = n - 2
+            self.set(x, y, ramp[idx])
+        self.despeckle(pts)
+        return self
+
+    def selout(self, palette, default='O', dark_sides=('bottom', 'right')):
+        """Selective outline: each outline pixel takes the darkest colour of
+        the material it hugs (from palette ramps); the shadow sides use the
+        darkest tone, so the sprite stays crisp without a black cage."""
+        return self.outline(default, selout={'top', 'left', 'bottom', 'right'}, palette=palette)
 
     def to_image(self, pal: Palette, scale=1, bg=None):
         im = Image.new('RGBA', (self.w, self.h), bg or (0, 0, 0, 0))

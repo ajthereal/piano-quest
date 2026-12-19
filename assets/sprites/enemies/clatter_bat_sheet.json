@@ -6,19 +6,19 @@
       "row": 0,
       "frames": 4,
       "durations_ms": [
-        160,
-        160,
-        160,
-        160
+        150,
+        150,
+        150,
+        150
       ]
     },
     "attack": {
       "row": 1,
       "frames": 4,
       "durations_ms": [
-        180,
+        200,
         90,
-        160,
+        170,
         140
       ]
     },
@@ -37,38 +37,44 @@
       "durations_ms": [
         80,
         120,
-        80,
-        100,
-        100,
-        100,
-        100
+        120,
+        120,
+        90,
+        90,
+        90
       ]
     }
   },
   "palette": {
-    "O": "#1d1627",
-    "E": "#ffffff",
-    "m": "#3a1530",
-    "p": "#ff7aa2",
-    "Y": "#ffe066",
-    "y": "#e09a2e",
-    "C": "#8ff0ff",
-    "a": "#af84ff",
-    "b": "#6c5ce7",
-    "c": "#6039a9",
-    "d": "#3e1e6a",
-    "e": "#564976",
-    "f": "#2d2a55",
-    "g": "#261b3e"
+    "A": "#b384ff",
+    "B": "#6c5ce7",
+    "C": "#6439a9",
+    "D": "#3e1e6a",
+    "E": "#180a2c",
+    "F": "#755ca6",
+    "G": "#3f3a85",
+    "H": "#392561",
+    "I": "#25133d",
+    "J": "#0e0619",
+    "K": "#e1cfff",
+    "L": "#b9b0ff",
+    "M": "#9075ba",
+    "W": "#ffffff",
+    "w": "#c9c3dd",
+    "Q": "#1a1020",
+    "p": "#ff8fb8",
+    "1": "#f0b8ff",
+    "2": "#a865c9",
+    "3": "#4e2a6e"
   },
   "lint": {
-    "frames": 16,
-    "colors_used": 10,
-    "colors": "EOabcdefgm",
+    "frames": 17,
+    "colors_used": 18,
+    "colors": "123ABCDEFGHIJLMQWp",
     "off_palette": "",
-    "stray_pixels_per_frame": 17.9,
+    "stray_pixels_per_frame": 7.7,
     "outline_2x2_blocks": 0,
-    "silhouette_outlined_pct": 99.7,
-    "art_box": "64x35"
+    "silhouette_outlined_pct": 94.4,
+    "art_box": "64x49"
   }
 }

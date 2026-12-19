@@ -70,8 +70,8 @@
     "colors_used": 15,
     "colors": "CGHLOPRSTWhkrtw",
     "off_palette": "",
-    "stray_pixels_per_frame": 11.9,
-    "outline_2x2_blocks": 10,
+    "stray_pixels_per_frame": 13.6,
+    "outline_2x2_blocks": 1,
     "silhouette_outlined_pct": 99.8,
     "art_box": "42x47"
   }
