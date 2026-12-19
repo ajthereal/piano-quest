@@ -508,5 +508,63 @@ def map_arcade():
     return m.image(P)
 
 
-MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon, 'map_coast': map_coast, 'map_volcano': map_volcano, 'map_frost': map_frost, 'map_arcade': map_arcade}
+def spike_rock(c, x, y, r):
+    h = r.randrange(5, 9)
+    c.poly([(x - 3, y), (x, y - h), (x + 3, y)], 'E'); c.line(x, y - h, x + 2, y, 'F')
+
+
+def dead_tree2(c, x, y, r):
+    c.line(x, y, x, y - 7, 'Q'); c.line(x, y - 5, x - 3, y - 8, 'Q'); c.line(x, y - 4, x + 3, y - 7, 'Q')
+
+
+def statue(c, x, y, r):
+    c.rect(x - 2, y - 2, x + 2, y, 'F'); c.rect(x - 1, y - 7, x + 1, y - 3, 'E'); c.set(x, y - 8, 'E'); c.set(x, y - 5, 'P')
+
+
+def torch(c, x, y, r):
+    c.line(x, y - 4, x, y, 'Q'); c.rect(x - 1, y - 6, x + 1, y - 5, 'T'); c.set(x, y - 7, 'U')
+
+
+def noise_castle(c, x, y):
+    c.rect(x - 20, y - 18, x + 20, y, 'E'); c.rect(x + 14, y - 18, x + 20, y, 'F')
+    for k in range(-20, 21, 5):
+        c.rect(x + k, y - 21, x + k + 2, y - 18, 'E')
+    for tx, h in ((x - 18, 30), (x, 38), (x + 18, 30)):
+        c.rect(tx - 4, y - h, tx + 4, y - 18, 'E'); c.rect(tx + 2, y - h, tx + 4, y - 18, 'F')
+        c.poly([(tx - 5, y - h), (tx, y - h - 8), (tx + 5, y - h)], 'P')
+        c.rect(tx - 1, y - h + 4, tx, y - h + 7, 'T')
+    c.rect(x - 5, y - 10, x + 5, y, 'Q')
+
+
+def map_castle():
+    P = mkpal('map_castle', {
+        'abcd': '#4a3a5a',      # blasted heath
+        'efgh': '#5a4a6a',      # courtyard stone
+        'ijkl': '#3a2a48',      # throne grounds
+        'opqr': ['#2a0a2a', '#4a1a4a', '#ff4f9a', '#6a3a6a'],   # noise moat
+        'EF': ['#7a6a9a', '#4a3a6a'], 'P': ['#ff006e'], 'T': ['#ffcf4a'], 'U': ['#fff6c8'],
+    })
+    m = Map(2, 88)
+    m.fill([('a', 'b', 'c', .1, 'd'), ('e', 'f', 'g', .1, 'h'), ('i', 'j', 'k', .1, 'l'), ('i', 'j', 'k', .1, 'l')])
+    # courtyard paving lines
+    for y in range(MH):
+        for x in range(MW):
+            if m.area[y][x] == 1 and (y % 6 == 0 or (x + (y // 6) * 4) % 10 == 0):
+                m.c.set(x, y, 'g')
+    m.water([(-5, 110), (50, 104), (80, 126), (70, 155), (-5, 155)], 'o', 'p', 'q', 'r')
+    m.water([(168, 155), (190, 128), (230, 124), (255, 130), (255, 155)], 'o', 'p', 'q', 'r')
+    m.draw_road()
+    m.keep_clear(m.nodes[9][0], m.nodes[9][1] - 18, 18)
+    m.scatter(0, 26, spike_rock, rr=4)
+    m.scatter(0, 14, dead_tree2, rr=4)
+    m.scatter(1, 16, statue, rr=5)
+    m.scatter(1, 12, torch, rr=4)
+    m.scatter(2, 20, torch, rr=4)
+    m.scatter(2, 14, spike_rock, rr=4)
+    bx, by = m.nodes[9]
+    noise_castle(m.c, int(bx), int(by) - 9)
+    return m.image(P)
+
+
+MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon, 'map_coast': map_coast, 'map_volcano': map_volcano, 'map_frost': map_frost, 'map_arcade': map_arcade, 'map_castle': map_castle}
 IMAGES = {k: (f, f'map/{k}.png') for k, f in MAPS.items()}

@@ -18,6 +18,7 @@ _mkpal2 = mkpal
 
 def mkpal(name, groups, extra=None):
     lists = {k: v for k, v in groups.items() if isinstance(v, list)}
+    lists.setdefault('Q', ['#140c1c'])
     P = _mkpal2(name, {k: v for k, v in groups.items() if not isinstance(v, list)}, extra)
     if lists:
         from pixel import Palette
@@ -963,5 +964,146 @@ def arcade3():
     return c, P
 
 
-BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3, 'coast1': coast1, 'coast2': coast2, 'coast3': coast3, 'volcano1': volcano1, 'volcano2': volcano2, 'volcano3': volcano3, 'frost1': frost1, 'frost2': frost2, 'frost3': frost3, 'arcade1': arcade1, 'arcade2': arcade2, 'arcade3': arcade3}
+# ======================================================================
+# Noise King's Castle
+def battlements(c, y, ramp, step=12):
+    c.rect(0, y, BW - 1, y + 6, ramp[1])
+    for x in range(0, BW, step):
+        c.rect(x, y - 6, x + step // 2 - 1, y, ramp[1]); c.rect(x, y - 6, x + step // 2 - 1, y - 6, ramp[0])
+    c.rect(0, y + 6, BW - 1, y + 7, ramp[2])
+
+
+def bricks(c, x0, y0, x1, y1, base, line, h=5, w=12):
+    c.rect(x0, y0, x1, y1, base)
+    for y in range(y0, y1 + 1, h):
+        c.line(x0, y, x1, y, line)
+        off = (y // h) % 2 * (w // 2)
+        for x in range(x0 + off, x1, w):
+            c.line(x, y, x, min(y1, y + h - 1), line)
+
+
+def castle1():
+    P = mkpal('bg_castle1', {
+        'ABCD': '#5a2a6a',      # stormy sky
+        'cdef': '#7a6a9a',      # storm clouds
+        'EFGH': '#5a5070',      # walls
+        'IJK': '#ff4f9a',       # noise lightning / glow
+        'opqr': '#4a3a5a',      # drawbridge stone
+        'stu': '#7a5236',       # gate wood
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['D', 'C', 'C', 'B', 'B'])
+    r = random.Random(59)
+    for x, y, s2 in ((30, 14, 1.4), (110, 8, 1.2), (190, 18, 1.5), (250, 10, 1.0)):
+        cloud(c, x, y, s2)
+    for pts in (((70, 0), (62, 18), (70, 22), (60, 44)), ((200, 4), (208, 20), (198, 26), (206, 40))):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            c.line(x0, y0, x1, y1, 'I'); c.line(x0 + 1, y0, x1 + 1, y1, 'J')
+    # the great gate wall
+    bricks(c, 0, 40, BW - 1, 100, 'F', 'G')
+    battlements(c, 40, 'EFG', 14)
+    for x in (24, 220):                              # towers
+        bricks(c, x - 18, 14, x + 18, 100, 'E', 'G')
+        for k in range(0, 36, 9):
+            c.rect(x - 18 + k, 8, x - 18 + k + 4, 14, 'E')
+        c.rect(x - 3, 30, x + 2, 42, 'Q'); c.rect(x - 2, 32, x + 1, 40, 'I')
+    # gate arch with a portcullis
+    c.rect(100, 52, 156, 100, 'Q')
+    for k in range(28):
+        yy = int(52 - math.sqrt(max(0, 28 * 28 - (k - 28) ** 2)) * .45)
+        c.rect(100 + k, yy, 100 + k, 52, 'Q'); c.rect(156 - k, yy, 156 - k, 52, 'Q')
+    for x in range(104, 154, 6):
+        c.rect(x, 42, x + 1, 92, 'H')
+    for y in range(50, 92, 8):
+        c.rect(102, y, 154, y + 1, 'H')
+    # banners
+    for x in (70, 180):
+        c.rect(x, 48, x + 12, 76, 'I'); c.poly([(x, 76), (x + 12, 76), (x + 6, 82)], 'I'); c.rect(x, 48, x + 12, 49, 'K')
+        c.line(x + 6, 54, x + 6, 66, 'Q'); c.rect(x + 3, 64, x + 6, 67, 'Q')
+    ground(c, 100, 'o', 'p', edge='q')
+    for x in range(0, BW, 20):                       # drawbridge planks
+        c.line(x, 100, x - 16, BH - 1, 'q')
+    return c, P
+
+
+def castle2():
+    P = mkpal('bg_castle2', {
+        'ABCD': '#3a2a4a',      # hall walls
+        'EFGH': '#7a6aa0',      # pillars
+        'IJK': '#ff4f9a', 'LMN': '#9b6bff',
+        'opqr': '#4a3a6a',      # floor
+        'stu': '#ffcf6a',       # torches
+    })
+    c = Canvas(BW, BH)
+    bricks(c, 0, 0, BW - 1, 100, 'B', 'C', 6, 16)
+    r = random.Random(61)
+    # broken mirrors (echoes) between pillars
+    for x in (40, 104, 168, 232):
+        cylinder(c, x - 7, x + 7, 0, 100, 'EFGH')
+        c.rect(x - 9, 92, x + 9, 100, 'F'); c.rect(x - 9, 0, x + 9, 6, 'F')
+    for x in (72, 136, 200):
+        c.rect(x - 14, 24, x + 14, 78, 'O'); c.rect(x - 12, 26, x + 12, 76, 'L')
+        c.rect(x - 12, 26, x + 12, 40, 'M')
+        c.line(x - 10, 30, x + 6, 70, 'I'); c.line(x + 8, 28, x - 4, 50, 'I'); c.line(x - 12, 60, x + 12, 52, 'K')
+    # torches on the pillars
+    for x in (40, 104, 168, 232):
+        c.rect(x - 1, 46, x + 1, 54, 'O')
+        blob(c, x, 42, 3, 5, 'stu')
+    # long carpet floor
+    for y in range(100, BH):
+        k = y - 100
+        for x in range(BW):
+            c.set(x, y, 'p' if ((x // (10 + k // 5)) + k // 6) % 2 else 'o')
+        c.rect(114 - k, y, 142 + k, y, 'K' if k % 6 else 'J')
+        c.set(114 - k, y, 's'); c.set(142 + k, y, 's')
+    c.rect(0, 100, BW - 1, 101, 'q')
+    for _ in range(30):
+        x, y = r.randrange(BW), r.randrange(0, 98)
+        c.set(x, y, 'K')
+    return c, P
+
+
+def castle3():
+    P = mkpal('bg_castle3', {
+        'ABCD': '#2a1a3a',      # throne room dark
+        'EFGH': '#6b3a6e',      # walls
+        'IJK': '#ff006e',       # noise glow
+        'LMN': '#ffcf4a',       # gold
+        'opqr': '#3a2a4a',      # floor
+        'stu': '#4a1942',       # banners
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['D', 'C', 'C', 'B'])
+    r = random.Random(67)
+    # huge speaker walls behind the throne (the King's noise machine)
+    for x in (16, 196):
+        c.rect(x, 10, x + 44, 100, 'F'); c.rect(x + 40, 10, x + 44, 100, 'G'); c.rect(x, 10, x + 44, 11, 'E')
+        for cy in (30, 62):
+            c.ellipse(x + 22, cy, 15, 15, 'Q', under=False); c.ellipse(x + 22, cy, 10, 10, 'H', under=False)
+            c.ellipse(x + 22, cy, 4, 4, 'I', under=False)
+        for k in range(3):                           # noise rings
+            for a in range(0, 360, 6):
+                rr = math.radians(a)
+                px, py = int(x + 22 + (18 + k * 5) * math.cos(rr)), int(46 + (40 + k * 5) * math.sin(rr))
+                if c.get(px, py) in ('A', 'B', 'C', 'D'):
+                    c.set(px, py, 'J')
+    # banners
+    for x in (78, 166):
+        c.rect(x, 0, x + 12, 50, 's'); c.poly([(x, 50), (x + 12, 50), (x + 6, 56)], 's')
+        c.rect(x + 2, 18, x + 10, 26, 'L'); c.rect(x + 4, 14, x + 8, 18, 'L')
+    # the empty throne on a dais (the King is the one fighting you)
+    c.rect(96, 84, 160, 100, 'G'); c.rect(96, 84, 160, 85, 'L')
+    c.rect(104, 76, 152, 84, 'F'); c.rect(104, 76, 152, 77, 'L')
+    c.rect(114, 30, 142, 76, 'stu'[0]); c.rect(114, 30, 142, 32, 'L')
+    c.poly([(112, 30), (128, 12), (144, 30)], 'L'); c.rect(126, 18, 130, 24, 'I')
+    c.rect(118, 56, 138, 70, 'u'); c.rect(110, 50, 114, 76, 'L'); c.rect(142, 50, 146, 76, 'L')
+    ground(c, 100, 'o', 'p', edge='I')
+    for _ in range(40):
+        x, y = r.randrange(BW), r.randrange(0, 98)
+        if c.get(x, y) in ('A', 'B', 'C', 'D'):
+            c.set(x, y, 'K')
+    return c, P
+
+
+BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3, 'coast1': coast1, 'coast2': coast2, 'coast3': coast3, 'volcano1': volcano1, 'volcano2': volcano2, 'volcano3': volcano3, 'frost1': frost1, 'frost2': frost2, 'frost3': frost3, 'arcade1': arcade1, 'arcade2': arcade2, 'arcade3': arcade3, 'castle1': castle1, 'castle2': castle2, 'castle3': castle3}
 IMAGES = {f'bg_{k}': ((lambda f=f: render(f)), f'backgrounds/bg_{k}.png') for k, f in BGS.items()}

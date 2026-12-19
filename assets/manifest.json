@@ -2454,6 +2454,177 @@
     }
    },
    "source": "monsters3"
+  },
+  "knight": {
+   "file": "sprites/enemies/knight_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "knight",
+   "name": "knight",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      230,
+      230,
+      230,
+      230
+     ],
+     "fps": 4.35
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "wyvern": {
+   "file": "sprites/enemies/wyvern_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "wyvern",
+   "name": "wyvern",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      150,
+      150,
+      150,
+      150
+     ],
+     "fps": 6.67
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "specter": {
+   "file": "sprites/enemies/specter_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "specter",
+   "name": "specter",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      150,
+      150,
+      150,
+      150
+     ],
+     "fps": 6.67
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
   }
  },
  "images": {
@@ -2496,7 +2667,11 @@
   "bg_arcade1": "backgrounds/bg_arcade1.png",
   "bg_arcade2": "backgrounds/bg_arcade2.png",
   "bg_arcade3": "backgrounds/bg_arcade3.png",
-  "map_arcade": "map/map_arcade.png"
+  "map_arcade": "map/map_arcade.png",
+  "bg_castle1": "backgrounds/bg_castle1.png",
+  "bg_castle2": "backgrounds/bg_castle2.png",
+  "bg_castle3": "backgrounds/bg_castle3.png",
+  "map_castle": "map/map_castle.png"
  },
  "areas": {
   "Whispering Meadow": "bg_meadow",

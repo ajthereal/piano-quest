@@ -368,12 +368,14 @@ const Title = {
         <div class="title-art">${heroSlot()}</div>
         <div class="menu">
           <button class="btn big gold" id="tStart">${cont ? 'Continue the quest' : 'Start the quest'}</button>
+          <button class="btn${Arcade.unlocked() ? '' : ' locked'}" id="tArcade">Arcade${Arcade.unlocked() ? (Store.d.arcade && Store.d.arcade.high ? ` · best ${Store.d.arcade.high.toLocaleString()}` : '') : ' (free Melody Meadow to open)'}</button>
           <button class="btn" id="tPractice">Practice Room and mic check</button>
           <button class="btn ghost" id="tSettings">Settings</button>
           <button class="btn ghost small" id="tSwitch">Switch bard (playing as ${esc(Store.d.name)})</button>
         </div><p class="hint">Put the iPad or iPhone on the piano stand. No sound on iPhone? Turn off silent mode.</p></div></div>`, 'title');
     $('#tStart').onclick = () => { Snd.fx('tap'); if (!Store.d.seenIntro) Story.open(); else Worlds.open(); };
     $('#tPractice').onclick = () => { Snd.fx('tap'); Practice.open(); };
+    $('#tArcade').onclick = () => { Snd.fx('tap'); Arcade.open(); };
     $('#tSettings').onclick = () => Settings.open();
     $('#tSwitch').onclick = () => { Snd.fx('tap'); Select.open(); };
     if (!Music.playing || Music.song !== SONGS.title) Music.play(SONGS.title);
@@ -423,6 +425,8 @@ const Worlds = {
 const MapScreen = {
   open(wid) {
     const w = worldById(wid || Store.d.at.w); this.w = w;
+    const sc = SCENES[w.id];
+    if (sc && sc.arrive && !Scene.seen(w.id, 'arrive')) { Scene.mark(w.id, 'arrive'); Scene.play(sc.arrive, { w }, () => MapScreen.open(w.id)); return; }
     const d = Store.d, wd = Store.wd(w.id), path = w.nodes.map(n => `${n.x},${n.y}`).join(' ');
     const atN = d.at.w === w.id ? Math.min(d.at.n || 0, w.nodes.length - 1) : 0, at = w.nodes[atN];
     let nodes = '';
@@ -486,14 +490,14 @@ const MapScreen = {
 /* ---- Battle ---- */
 const Battle = {
   active: false,
-  start(wid, i, keep) {
-    const w = worldById(wid), n = w.nodes[i], e = ENEMIES[n.enemy];
-    this.w = w; this.i = i; this.n = n; this.e = e; this.active = true; this.ending = false;
+  start(wid, i, keep, arc) {
+    const w = worldById(wid), n = arc ? arc.node : w.nodes[i], e = ENEMIES[n.enemy];
+    this.w = w; this.i = i; this.n = n; this.e = e; this.active = true; this.ending = false; this.arc = arc || null;
     const tok = this.tok = (this.tok || 0) + 1;
     this.later = (fn, ms) => setTimeout(() => { if (this.tok === tok && this.active) fn(); }, ms);
     clearTimeout(this.atkT);
     const song = BAND_SONGS[n.boss ? w.songs.boss : w.songs.battle];
-    this.song = song; this.bpm = Math.round(n.bpm * (Store.d.tempo || 1));
+    this.song = song; this.bpm = arc ? arc.bpm : Math.round(n.bpm * (Store.d.tempo || 1));
     if (!keep || !this.key) this.key = pickKey(n.tier, song);
     if (!keep) {
       // how many notes a phrase here really has: write a few and count
@@ -501,7 +505,7 @@ const Battle = {
       const notesPerPhrase = sum / 6;
       // how many phrases a battle lasts with good play (bosses longer; the non-stop stages need more)
       const P = n.stage >= 4 ? { 1: [10, 18], 2: [7, 14], 4: [4, 8] } : { 1: [5, 8], 2: [4, 7], 4: [3, 5] };
-      const phrases = P[n.bars][n.boss ? 1 : 0];
+      const phrases = arc ? arc.phrases : P[n.bars][n.boss ? 1 : 0];
       this.maxHp = Math.round(notesPerPhrase * phrases * Hero.atk() * 1.05 * n.hp);
       this.hp = this.maxHp; this.pMax = Hero.maxHp(); this.php = this.pMax;
       this.atk = n.atk * (1 + worldIndex(w.id) * 0.25) + (Store.d.level - 1) * 1.1;
@@ -510,9 +514,9 @@ const Battle = {
     this.combo = 0; this.enraged = this.enraged && keep;
     Wake.req();
     UI.show(`<div class="screen battle bg-${w.areas[n.area].bg} bg-${w.areas[n.area].fb || ''}">
-      <div class="topbar"><button class="btn small ghost" id="bRun">Run away</button><span class="area-name">${w.areas[n.area].name}</span>${UI.micChip()}</div>
+      <div class="topbar"><button class="btn small ghost" id="bRun">${arc ? 'End run' : 'Run away'}</button><span class="area-name">${arc ? `Arcade · Wave ${arc.wave} · ${w.name}` : w.areas[n.area].name}</span>${UI.micChip()}</div>
       <div class="arena">
-        <div class="fighter hero-side"><div class="nameplate win"><b>${esc(Store.d.name)}</b> Lv ${Store.d.level}<div id="pHp">${UI.bar('hp', this.php, this.pMax)}</div><small id="pHpTxt">${this.php} / ${this.pMax}</small></div>${heroSlot('spr" id="heroSpr')}</div>
+        <div class="fighter hero-side"><div class="nameplate win"><b>${esc(Store.d.name)}</b> Lv ${Store.d.level}${arc ? `<div class="hearts" id="hearts">${Arcade.heartsHtml()}</div><small id="score">${Arcade.run.score.toLocaleString()} points</small>` : `<div id="pHp">${UI.bar('hp', this.php, this.pMax)}</div><small id="pHpTxt">${this.php} / ${this.pMax}</small>`}</div>${heroSlot('spr" id="heroSpr')}</div>
         <div class="fx-layer" id="fx"></div>
         <div class="fighter enemy-side"><div class="nameplate win"><b>${e.name}</b><div id="eHp">${UI.bar('hp enemy', this.hp, this.maxHp)}</div></div>${monSlot(n.enemy, 'spr" id="monSpr')}</div>
       </div>
@@ -520,13 +524,13 @@ const Battle = {
       <div class="spell win" id="spell">${spellHead()}<div class="staff-box" id="staffBox"></div></div>
       <div class="keys-box" id="keysBox"></div>
     </div>`, 'battle');
-    $('#bRun').onclick = () => { if (confirm('Run away from this battle?')) Battle.leave(); };
+    $('#bRun').onclick = () => { if (arc) { if (confirm('End this Arcade run? Your score so far still counts.')) Arcade.over(); } else if (confirm('Run away from this battle?')) Battle.leave(); };
     this.heroS = $('#heroSpr')._spr; this.monS = $('#monSpr')._spr;
     if (n.boss) $('.battle').classList.add('boss-fight');
     this.sizePx(); requestAnimationFrame(() => this.sizePx()); setTimeout(() => this.sizePx(), 300); window.onresize = () => { if (UI.screen === 'battle') this.sizePx(); };
     const ar = w.areas[n.area], bgOwn = Assets.img('bg_' + ar.bg), bg = bgOwn || (ar.fb && Assets.img('bg_' + ar.fb));
     if (bg) { const sc = $('.battle'); sc.classList.add('has-bg'); sc.style.setProperty('--bg', `url("${bg}")`); sc.style.setProperty('--bgf', bgOwn ? 'none' : (ar.filter || 'none')); }
-    const intro = keep ? 'The song plays on. Get ready!' : n.boss ? `${e.name} blocks the way, twisted by noise!` : `${e.name} blocks the path!`;
+    const intro = keep ? 'The song plays on. Get ready!' : arc ? `Wave ${arc.wave}: ${e.name}${n.boss ? ', a guardian!' : '!'} ${this.bpm} beats per minute.` : n.boss ? `${e.name} blocks the way, twisted by noise!` : `${e.name} blocks the path!`;
     this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
     const ok = Play.start({
       def: { stage: n.stage, tier: n.tier, bars: n.bars, density: n.density, style: w.style },
@@ -545,8 +549,15 @@ const Battle = {
     const a = $('.arena'); if (!a) return;
     const r = a.getBoundingClientRect();
     this.pxScale = Math.max(1, Math.round(Math.max(r.width / 256, r.height / 144)));
-    const box = $('#monSpr') && $('#monSpr').getBoundingClientRect(), tall = Math.max(...[this.heroS, this.monS].filter(Boolean).map(x => x.sp.frame_h), 0);
+    // the shared scale follows the bard; a big guardian fits its own box (it may draw one step smaller)
+    const box = $('#heroSpr') && $('#heroSpr').getBoundingClientRect(), tall = this.heroS ? this.heroS.sp.frame_h : 0;
     if (box && box.height && tall) this.pxScale = Math.max(1, Math.min(this.pxScale, Math.floor(Math.min(box.height, box.width * 1.35) / tall)));
+    // a big guardian draws at the largest scale its own box allows; keep the bard a bit smaller than it
+    const mb = $('#monSpr') && $('#monSpr').getBoundingClientRect(), ms = this.monS && this.monS.sp;
+    if (mb && mb.height && ms && ms.frame_h > 64 && tall) {
+      const sb = Math.max(1, Math.floor(Math.min(mb.height / ms.frame_h, mb.width * 1.35 / ms.frame_w)));
+      this.pxScale = Math.max(1, Math.min(this.pxScale, Math.floor(0.8 * ms.frame_h * sb / tall)));
+    }
     Sprite.live.forEach(sp => { sp.scale = 0; });
   },
   say(t) { const m = $('#bMsg'); if (m) m.textContent = t; },
@@ -563,10 +574,11 @@ const Battle = {
     const mult = { perfect: 1.5, good: 1, half: 0.5 }[g];
     if (!mult) { this.combo = 0; const c = $('#combo'); if (c) c.textContent = ''; return; }
     this.combo++;
+    if (this.arc) Arcade.scoreNote(g, this.combo);
     const dmg = Math.max(1, Math.round(Hero.atk() * mult * (1 + Math.min(this.combo - 1, 8) * 0.05)));
     this.hp = Math.max(0, this.hp - dmg);
     this.bolt(g, dmg);
-    const c = $('#combo'); if (c) c.textContent = this.combo > 1 ? this.combo + ' combo!' : '';
+    const c = $('#combo'); if (c) c.textContent = this.combo > 1 ? this.combo + ' combo!' + (this.arc && Arcade.mult(this.combo) > 1 ? ' x' + Arcade.mult(this.combo) : '') : '';
     if (this.hp <= 0 && !this.ending) { this.ending = true; this.later(() => this.victory(), 450); }
   },
   bolt(grade, dmg) {
@@ -593,6 +605,11 @@ const Battle = {
     const prob = Play.problem(s);
     if (prob) { this.say(prob); UI.toast(prob, 7000); return; }
     const full = s.n > 0 && s.g.perfect + s.g.good === s.n;
+    if (this.arc) {
+      if (full) Arcade.add(50 * s.n);
+      if (s.n > 0 && s.acc < 0.5 && !this.ending) Arcade.loseHeart();
+      if (this.ending) return;
+    }
     if (full) {
       const bonus = Math.round(Hero.atk() * s.n * 0.3);
       this.hp = Math.max(0, this.hp - bonus); this.popup('Full combo!', 'perfect', 'enemy');
@@ -605,7 +622,7 @@ const Battle = {
   },
   /* the band takes the song: the enemy attacks */
   enemyTurn(sp) {
-    if (!this.active || sp.intro) return;
+    if (!this.active || sp.intro || this.arc) return;
     clearTimeout(this.atkT);
     const acc = this.lastAcc === undefined ? 0.5 : this.lastAcc;
     this.atkT = this.later(() => {
@@ -634,7 +651,8 @@ const Battle = {
     this.halt();
     const o = UI.overlay(`<h2>Paused</h2><p>${esc(msg || 'The battle is paused.')}</p><div class="row-end"><button class="btn ghost" id="paMap">Map</button><button class="btn gold" id="paGo">Keep fighting</button></div>`);
     $('#paMap', o).onclick = () => { UI.closeOverlay(); MapScreen.open(this.w.id); };
-    $('#paGo', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, true); };
+    if (this.arc) { $('#paMap', o).textContent = 'End run'; $('#paMap', o).onclick = () => { UI.closeOverlay(); Arcade.over(); }; }
+    $('#paGo', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, true, this.arc); };
   },
   victory() {
     if (!this.active) return;
@@ -642,6 +660,7 @@ const Battle = {
     const w = this.w, n = this.n, d = Store.d, wd = Store.wd(w.id), first = !wd.beaten[n.id];
     const ms = $('#monSpr');
     if (this.monS && (this.monS.sp.anims || this.monS.sp.animations || {}).defeat) this.monS.play('defeat', false, null, true); else if (ms) ms.classList.add('gone');
+    if (this.arc) { Arcade.cleared(); return; }
     Music.play(SONGS.win);
     const st = new Judge(1).stats(this.all), stars = st.acc >= 0.9 ? 3 : st.acc >= 0.72 ? 2 : 1;
     const xp = Math.round((n.boss ? 120 : 20) * (worldIndex(w.id) + 1) * (1 + 0.25 * (n.tier - 1)) * (first ? 1 : 0.6));
@@ -653,7 +672,11 @@ const Battle = {
     if (lv) setTimeout(() => { if (this.tok === tok) Music.play(SONGS.levelup); }, 1600);
     setTimeout(() => {
       if (this.tok !== tok) return;
-      if (n.boss) { Chapter.freed(w, stars, xp, lv); return; }
+      if (n.boss) {
+        const sc = SCENES[w.id] && SCENES[w.id].freed, go = () => Chapter.freed(w, stars, xp, lv);
+        if (sc && first) { UI.closeOverlay(); Scene.mark(w.id, 'freed'); Scene.play(sc, { w, freed: true }, go); } else go();
+        return;
+      }
       const o = UI.overlay(`<h2>Victory!</h2><p>${this.e.name} stops making noise and wanders off humming.</p><p>${UI.starsHtml(stars)} ${Math.round(st.acc * 100)}% of notes right · +${xp} XP</p>${lv}<div class="row-end"><button class="btn ghost" id="vAgain">Fight again</button><button class="btn gold" id="vOk">Back to the map</button></div>`, 'victory');
       $('#vOk', o).onclick = () => { UI.closeOverlay(); MapScreen.open(w.id); };
       $('#vAgain', o).onclick = () => { UI.closeOverlay(); Battle.start(w.id, this.i); };
@@ -668,6 +691,77 @@ const Battle = {
     $('#dAgain', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i); };
   },
   leave() { this.halt(); MapScreen.open(this.w.id); }
+};
+
+/* ---- Arcade: endless waves, 3 hearts, the tempo creeps up ---- */
+const Arcade = {
+  run: { score: 0, hearts: 3, wave: 0 },
+  unlocked() { return DEV || Prog.worldDone(WORLDS[0]); },
+  heartsHtml() { let h = ''; for (let i = 0; i < 3; i++) h += `<i class="${i < this.run.hearts ? 'on' : 'off'}">♥</i>`; return h; },
+  mult(combo) { return Math.min(4, 1 + Math.floor(combo / 8)); },
+  add(pts) { this.run.score += pts; const el = $('#score'); if (el) el.textContent = this.run.score.toLocaleString() + ' points'; },
+  scoreNote(g, combo) { this.run.best = Math.max(this.run.best || 0, combo); this.add(({ perfect: 100, good: 60, half: 30 }[g] || 0) * this.mult(combo)); },
+  open() {
+    if (!this.unlocked()) { UI.toast('Free Melody Meadow first to open the Arcade.'); Snd.fx('miss'); return; }
+    const a = Store.d.arcade || { high: 0, best: {} };
+    const o = UI.overlay(`<h2>Arcade</h2><p>Enemies keep coming from every land you have freed. Each wave the band plays a little faster.</p>
+      <p>You have <b>3 hearts</b>. A spell where you miss half the notes or more costs a heart. Long combos multiply your points.</p>
+      <p class="muted">${a.high ? `Best: ${a.high.toLocaleString()} points, wave ${a.best.wave || 1}.` : 'No high score yet.'}</p>
+      <div class="row-end"><button class="btn ghost" id="arBack">Back</button><button class="btn gold" id="arGo">Start</button></div>`);
+    $('#arBack', o).onclick = () => UI.closeOverlay();
+    $('#arGo', o).onclick = () => { UI.closeOverlay(); Snd.fx('tap'); this.start(); };
+  },
+  start() { this.run = { score: 0, hearts: 3, wave: 0, best: 0 }; this.next(); },
+  /* wave n: two waves in each freed land in turn, a guardian every 5th wave, a little faster each time */
+  plan(wave) {
+    const open = WORLDS.filter(w => Prog.worldOpen(w));
+    const w = open[Math.floor((wave - 1) / 2) % open.length], boss = wave % 5 === 0;
+    const pool = w.nodes.filter(x => !x.boss), base = boss ? w.nodes.find(x => x.boss) : pool[Math.floor(Math.random() * pool.length)];
+    const node = Object.assign({}, base, { id: 'arcade' + wave });
+    const speed = Math.min(1.45, 1 + 0.03 * (wave - 1));
+    return { w, wave, node, bpm: Math.round(node.bpm * (Store.d.tempo || 1) * speed), phrases: (boss ? 5 : 3) + Math.floor(wave / 8) };
+  },
+  next() {
+    this.run.wave++;
+    const p = this.plan(this.run.wave);
+    const o = UI.overlay(`<h2>Wave ${p.wave}</h2><p>${p.node.boss ? 'A guardian appears!' : ENEMIES[p.node.enemy].name + ' from ' + p.w.name}</p><p class="muted">${p.bpm} beats per minute · ${this.run.score.toLocaleString()} points</p>`, 'wave');
+    const run = this.run;
+    setTimeout(() => { if (this.run !== run || run.hearts <= 0) return; UI.closeOverlay(); Battle.start(p.w.id, null, false, p); }, 1600);
+  },
+  loseHeart() {
+    const run = this.run; run.hearts = Math.max(0, run.hearts - 1);
+    const h = $('#hearts'); if (h) h.innerHTML = this.heartsHtml();
+    Snd.fx('hurt');
+    const hs = $('#heroSpr'); if (hs) { hs.classList.remove('hit'); void hs.offsetWidth; hs.classList.add('hit'); }
+    if (Battle.heroS) Battle.heroS.play('hurt', true);
+    fxBurst($('#fx'), 'fx_noise_hit', $('#heroSpr'), 'slash');
+    Battle.popup(run.hearts ? 'Heart lost' : 'No hearts left', 'hurt', 'hero');
+    Battle.say(run.hearts ? `Too many notes got away: ${run.hearts} ${run.hearts === 1 ? 'heart' : 'hearts'} left.` : 'That was the last heart!');
+    if (!run.hearts) { Battle.ending = true; Battle.later(() => this.over(), 900); }
+  },
+  cleared() {
+    const n = Battle.n; this.add((n.boss ? 750 : 250) * this.run.wave);
+    Snd.fx('heal');
+    const run = this.run;
+    setTimeout(() => { if (this.run === run) this.next(); }, 1200);
+  },
+  over() {
+    Battle.halt();
+    const run = this.run, d = Store.d, a = d.arcade = d.arcade || { high: 0, best: {} };
+    const isHigh = run.score > (a.high || 0);
+    if (isHigh) { a.high = run.score; a.best = { wave: run.wave, combo: run.best || 0 }; }
+    const xp = Math.round(run.score / 60); d.xp += xp;
+    let lv = '';
+    while (d.xp >= Hero.xpNext()) { d.xp -= Hero.xpNext(); d.level++; lv = `<p class="lvup">Level up! ${esc(d.name)} is now level ${d.level}.</p>`; }
+    Store.save();
+    run.hearts = 0; this.run = Object.assign({}, run);
+    Music.play(isHigh ? SONGS.win : SONGS.lose);
+    const o = UI.overlay(`<h2>${isHigh ? 'New high score!' : 'Run over'}</h2><p><b>${run.score.toLocaleString()}</b> points · reached wave ${run.wave} · best combo ${run.best || 0}</p>
+      <p class="muted">${isHigh ? 'That is the best Arcade run yet.' : `High score: ${a.high.toLocaleString()} points.`} +${xp} XP</p>${lv}
+      <div class="row-end"><button class="btn ghost" id="aoTitle">Title</button><button class="btn gold" id="aoAgain">Play again</button></div>`, 'victory');
+    $('#aoTitle', o).onclick = () => { UI.closeOverlay(); Title.open(); };
+    $('#aoAgain', o).onclick = () => { UI.closeOverlay(); this.start(); };
+  }
 };
 
 /* ---- a world's guardian is freed ---- */

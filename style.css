@@ -368,3 +368,25 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 .strip-view svg.strip { position: absolute; left: 0; top: 0; max-height: none; max-width: none; border-radius: 0; background: transparent; will-change: transform; }
 .playline { position: absolute; top: 6%; bottom: 6%; width: 3px; margin-left: -1px; background: #3a86ff; box-shadow: 0 0 8px #3a86ff; z-index: 1; }
 .staff-box.grand .staff { max-height: 44vh; }
+/* Arcade */
+.hearts { font-size: 17px; letter-spacing: 2px; line-height: 1.1; }
+.hearts i { font-style: normal; }
+.hearts i.on { color: #ff4d6d; text-shadow: 0 1px 0 #6a0a2a; }
+.hearts i.off { color: rgba(255,255,255,.22); }
+.btn.locked { opacity: .55; }
+.ov.wave .dlg { text-align: center; }
+.ov.wave h2 { font-size: 34px; margin: 4px 0; }
+/* story scenes */
+.scene { display: flex; flex-direction: column; background: #1b1830 var(--bg, none) center / cover no-repeat; image-rendering: pixelated; }
+.scene .topbar { background: linear-gradient(rgba(0,0,0,.45), transparent); }
+.scene-stage { flex: 1; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 5%; min-height: 0; }
+.sc-por { width: min(36vw, 280px); height: min(42vh, 320px); transition: opacity .2s, transform .2s; opacity: .6; transform: scale(.94); transform-origin: bottom center; }
+.sc-por.talk { opacity: 1; transform: none; }
+.sc-por .slot { width: 100%; height: 100%; }
+.scene:not(.freed) .sc-guard .px-in, .scene:not(.freed) .sc-guard svg { filter: brightness(.18) drop-shadow(0 0 6px #b04dff) drop-shadow(0 0 2px #ff5ec4); }
+.scene-box { margin: 8px auto 14px; width: 94%; max-width: 760px; min-height: 118px; cursor: pointer; }
+.scene-box p { font-size: 1.12rem; margin: 6px 0 10px; }
+.sc-name { font-weight: 800; color: #ffd166; }
+.scene-box.who-n p { font-style: italic; color: #d8d2f0; }
+@media (max-height: 500px) { .sc-por { height: 34vh; } .scene-box { min-height: 0; } .scene-box p { font-size: 1rem; } }
+@media (max-width: 600px) { .sc-por { width: 46vw; height: 36vh; } }

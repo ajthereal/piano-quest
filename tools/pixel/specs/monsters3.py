@@ -1212,6 +1212,125 @@ def pal_mecha():
                     {'P': ['#ff5ec4'], 'R': ['#7fff9a']})
 
 
+# ======================================================================
+# Noise King's Castle
+def knight(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 0, 1, 1)[t % 4]
+    # cape behind
+    part(c, [(28, 22), (46, 22), (54, 58), (40, 54), (32, 60)], 'KLM', sm=1)
+    # legs (armour)
+    for x in (24, 34):
+        c.rect(x, 46, x + 5, 58, 'B'); c.rect(x + 4, 46, x + 5, 58, 'C'); c.rect(x - 1, 58, x + 6, 60, 'D')
+    # torso plate
+    part(c, [(20, 48), (20, 30 + b), (28, 24 + b), (40, 24 + b), (46, 32 + b), (44, 48)], 'ABCD', sm=0)
+    c.line(32, 26 + b, 32, 46, 'C'); c.rect(20, 44, 44, 46, 'D')
+    # helmet with a visor slit glowing
+    part(c, [(22, 22 + b), (22, 10 + b), (28, 4 + b), (36, 4 + b), (42, 10 + b), (42, 22 + b)], 'ABCD', sm=0)
+    c.rect(24, 13 + b, 40, 15 + b, 'Q')
+    if face == 'hurt':
+        c.line(26, 14 + b, 30, 14 + b, 'W')
+    else:
+        c.rect(26, 13 + b, 29, 14 + b, 'P'); c.rect(33, 13 + b, 36, 14 + b, 'P')
+    for y in range(17, 22, 2):
+        c.line(26, y + b, 38, y + b, 'C')
+    # plume
+    part(c, [(32, 4 + b), (40, -2 + b), (50, 2 + b), (44, 8 + b)], 'KLM', sm=1)
+    # shield (purple with a broken-note crest) and a spiky tuning-fork lance
+    part(c, [(8, 30), (20, 28), (22, 40), (14, 50), (6, 40)], 'KLM', sm=0)
+    c.line(12, 34, 12, 42, 'P'); c.rect(10, 42, 12, 43, 'P'); c.line(12, 34, 16, 36, 'P')
+    if face == 'attack':
+        thick_line(c, 44, 34, 2, 22, 'B', 2); c.line(44, 34, 2, 22, 'A')
+        c.line(2, 22, 0, 18, 'P'); c.line(5, 21, 3, 17, 'P')
+        for x, y in ((8, 12), (2, 30), (14, 8)):
+            c.line(x, y, x + 3, y + 2, 'P'); c.line(x + 3, y + 2, x + 1, y + 4, 'P')
+    else:
+        thick_line(c, 48, 56, 48, 8 - b, 'B', 2); c.line(48, 56, 48, 8 - b, 'A')
+        c.line(46, 8 - b, 46, 2 - b, 'P'); c.line(50, 8 - b, 50, 2 - b, 'P'); c.rect(46, 8 - b, 50, 9 - b, 'P')
+    return c
+
+
+def pal_knight():
+    return make_pal('knight', {'ABCDE': '#6a6a8a', 'KLM': '#5a3a7a'}, {'P': ['#c9a0ff']})
+
+
+def wyvern(face, t=0):
+    c = Canvas(64, 64)
+    flap = (0, 5, 9, 5)[t % 4]
+    # big wings (membrane)
+    part(c, [(30, 26), (44, 2 - flap // 2), (62, 6 - flap), (58, 20 - flap // 2), (50, 24), (54, 36), (40, 38)], 'KLM', sm=1)
+    for k in range(3):
+        c.line(32, 28, 46 + k * 6, 4 + k * 8 - flap // 2, 'B')
+    # tail with a speaker-cone tip
+    for k in range(14):
+        x, y = 40 + k * 1.5, 44 + 6 * math.sin(k / 4.0 + t)
+        c.rect(int(x), int(y), int(x) + 1, int(y) + 1, 'C')
+    disc(c, 61, 46, 3, 3, 'PRS')
+    # body
+    part(c, [(18, 44), (22, 32), (34, 28), (44, 36), (44, 46), (30, 50)], 'ABCD')
+    disc(c, 30, 42, 6, 5, 'FGH')
+    # legs
+    for x in (24, 36):
+        c.line(x, 48, x - 2, 56, 'C'); c.line(x - 2, 56, x - 5, 56, 'D'); c.line(x - 2, 56, x, 57, 'D')
+    # long neck + head
+    part(c, [(22, 34), (16, 20), (20, 14), (26, 22), (30, 32)], 'ABCD', sm=1)
+    part(c, [(2, 16), (8, 10), (20, 8), (26, 14), (20, 20), (6, 20)], 'ABCD')
+    part(c, [(16, 9), (22, 0), (21, 10)], 'FGH', sm=0)
+    eye(c, 14, 13, face, r=2, white='P')
+    if face == 'attack':
+        c.poly([(2, 17), (16, 17), (14, 22), (4, 22)], 'Q')
+        for k in range(4):                             # feedback squeal rings
+            for a in range(150, 211, 6):
+                r = math.radians(a)
+                c.set(int(6 + (6 + k * 4) * math.cos(r)), int(19 + (6 + k * 4) * math.sin(r)), 'P')
+    elif face != 'hurt':
+        c.line(3, 18, 14, 18, 'Q')
+    return c
+
+
+def pal_wyvern():
+    return make_pal('wyvern', {'ABCDE': '#7a3a9a', 'FGH': '#e0b8f0', 'KLM': '#3a2a5a'},
+                    {'PRS': ['#ff5ec4', '#c03a8a', '#6a1a4a']})
+
+
+def specter(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 2, 1)[t % 4]
+    # wispy tail
+    for k in range(5):
+        disc(c, 34 + k * 4, 48 + b + k * 2 - (t % 2), 7 - k, 5 - k // 2, 'BCD' if k % 2 else 'ABCD')
+    # hooded body
+    part(c, [(14, 52 + b), (16, 30 + b), (22, 14 + b), (34, 10 + b), (44, 18 + b), (48, 36 + b), (44, 52 + b), (30, 46 + b)], 'ABCD')
+    # face hole
+    disc(c, 28, 26 + b, 8, 9, 'Q', bands=())
+    if face == 'hurt':
+        c.line(22, 24 + b, 26, 28 + b, 'P'); c.line(26, 24 + b, 22, 28 + b, 'P')
+        c.line(30, 24 + b, 34, 28 + b, 'P'); c.line(34, 24 + b, 30, 28 + b, 'P')
+    else:
+        c.rect(23, 24 + b, 25, 26 + b, 'P'); c.rect(31, 24 + b, 33, 26 + b, 'P')
+        if face == 'attack':
+            c.ellipse(28, 31 + b, 3, 2, 'P', under=False)
+    # ghostly arms
+    thick_line(c, 18, 34 + b, 8, 40 + b - (8 if face == 'attack' else 0), 'B', 3)
+    for k in range(3):
+        c.line(8, 40 + b - (8 if face == 'attack' else 0), 3 + k * 2, 44 + b - (8 if face == 'attack' else 0) + k, 'A')
+    # static noise flecks drifting
+    for k in range(8):
+        x, y = (k * 13 + t * 5) % 60 + 2, (k * 29 + t * 3) % 50 + 4
+        if not c.filled(x, y):
+            c.set(x, y, 'P' if k % 2 else 'A')
+    if face == 'attack':
+        for k in range(3):
+            for a in range(150, 211, 5):
+                r = math.radians(a)
+                c.set(int(8 + (6 + k * 5) * math.cos(r)), int(32 + (6 + k * 5) * math.sin(r)), 'A')
+    return c
+
+
+def pal_specter():
+    return make_pal('specter', {'ABCDE': '#8a7ab8'}, {'P': ['#ff5ec4']})
+
+
 DRAWS = {
     'conductor': (conductor, pal_conductor, 96),
     'kappa': (kappa, pal_kappa, 64),
@@ -1238,5 +1357,8 @@ DRAWS = {
     'bitbat': (bitbat, pal_bitbat, 64),
     'robo': (robo, pal_robo, 64),
     'mecha': (mecha, pal_mecha, 96),
+    'knight': (knight, pal_knight, 64),
+    'wyvern': (wyvern, pal_wyvern, 64),
+    'specter': (specter, pal_specter, 64),
 }
-FLYERS = {'dragonfly', 'pigeon', 'parrot', 'jelly', 'icicle', 'frostowl', 'bitbat'}
+FLYERS = {'dragonfly', 'pigeon', 'parrot', 'jelly', 'icicle', 'frostowl', 'bitbat', 'wyvern', 'specter'}
