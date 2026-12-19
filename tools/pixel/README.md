@@ -14,6 +14,7 @@ That rebuilds every game asset, `assets/manifest.json` and
 `assets/preview_all.png`. A spec is a Python file that defines `build(outdir)`:
 
 - `specs/bard_overworld.py`, `specs/bard_battle.py`: Jayden (16x24, 48x48)
+- `specs/girl_overworld.py`, `specs/girl_battle.py`: Jasmine, the girl bard (same frames, own parts and palette)
 - `specs/enemies.py`: the 9 enemies (64x64) and the Noise King (96x96)
 - `specs/world.py`: tiles, props, world map, battle backgrounds, UI, effects
 - `specs/all.py`: all of the above + manifest + preview board

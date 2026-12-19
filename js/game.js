@@ -4,17 +4,46 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [].slice.call((r || document).querySelectorAll(s));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-/* ---- saved progress (never throws) ---- */
+/* ---- saved progress (never throws) ----
+   Each hero has a save of their own (Jayden keeps the original key), and the mic and timing settings belong to the
+   device, so one calibration serves both kids. */
+const HEROES = {
+  jayden: { key: 'pianoQuest.v1', name: 'Jayden', hero: 'boy', tempo: 1, names: false },
+  jasmine: { key: 'pianoQuest.v1.jasmine', name: 'Jasmine', hero: 'girl', tempo: 0.8, names: true }
+};
+const DEVICE_KEYS = ['keys', 'sens', 'lat', 'gateCal'];
 const Store = {
-  ok: true, key: 'pianoQuest.v1',
-  d: { level: 1, xp: 0, beaten: {}, stones: [], name: 'Jayden', tempo: 1, names: false, keys: 'auto', sens: 3, lat: 90, gateCal: null, seenIntro: false, won: false, at: 0 },
-  load() { try { const s = localStorage.getItem(this.key); if (s) Object.assign(this.d, JSON.parse(s)); } catch (e) { this.ok = false; } },
+  ok: true, key: 'pianoQuest.v1', who: 'jayden',
+  d: {},
+  fresh(who) {
+    const h = HEROES[who];
+    return { level: 1, xp: 0, beaten: {}, stones: [], name: h.name, hero: h.hero, tempo: h.tempo, names: h.names, keys: 'auto', sens: 3, lat: 90, gateCal: null, seenIntro: false, won: false, at: 0 };
+  },
+  read(key) { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch (e) { this.ok = false; return null; } },
+  device() {
+    let dev = this.read('pianoQuest.device');
+    if (!dev) { const old = this.read(HEROES.jayden.key) || {}; dev = {}; DEVICE_KEYS.forEach(k => { if (old[k] !== undefined) dev[k] = old[k]; }); }
+    return dev;
+  },
+  load(who) {
+    who = HEROES[who] ? who : 'jayden';
+    this.who = who; this.key = HEROES[who].key;
+    this.d = Object.assign(this.fresh(who), this.read(this.key) || {}, this.device());
+    this.d.hero = HEROES[who].hero;
+    try { localStorage.setItem('pianoQuest.who', who); } catch (e) {}
+  },
+  peek(who) { return Object.assign(this.fresh(who), this.read(HEROES[who].key) || {}); },
   save() {
-    try { localStorage.setItem(this.key, JSON.stringify(this.d)); }
-    catch (e) { if (this.ok) { this.ok = false; UI.toast('Progress cannot be saved in this browser (private mode?), but you can keep playing.'); } }
+    try {
+      localStorage.setItem(this.key, JSON.stringify(this.d));
+      const dev = {}; DEVICE_KEYS.forEach(k => { dev[k] = this.d[k]; });
+      localStorage.setItem('pianoQuest.device', JSON.stringify(dev));
+    } catch (e) { if (this.ok) { this.ok = false; UI.toast('Progress cannot be saved in this browser (private mode?), but you can keep playing.'); } }
   },
   resetProgress() { Object.assign(this.d, { level: 1, xp: 0, beaten: {}, stones: [], seenIntro: false, won: false, at: 0 }); this.save(); }
 };
+const heroBattleId = () => Store.d.hero === 'girl' ? 'hero2_battle' : 'hero_battle';
+const heroMapId = () => Store.d.hero === 'girl' ? 'hero2_map' : 'hero_map';
 
 /* ---- the world ---- */
 const AREAS = [
@@ -41,7 +70,7 @@ const Hero = {
   xpNext: () => 20 + Store.d.level * 15
 };
 /* art slots: <div class="slot" data-spr="id" data-node="i"> get a pixel sprite, or the SVG drawing if there is none */
-function heroSlot(cls) { return `<div class="slot ${cls || ''}" data-spr="hero_battle"></div>`; }
+function heroSlot(cls, id) { return `<div class="slot ${cls || ''}" data-spr="${id || heroBattleId()}"></div>`; }
 function monSlot(i, cls) { return `<div class="slot ${cls || ''}" data-spr="${NODES[i].spr}" data-node="${i}"></div>`; }
 function stoneSlot(name, got, color) { return `<div class="slot stone-slot" data-spr="${got ? 'songstone_' + name.toLowerCase() : 'songstone_empty'}" data-anim="${got ? 'shine' : 'idle'}" data-color="${got ? color : '#556'}"></div>`; }
 function fillSlots(root) {
@@ -241,6 +270,37 @@ const Runner = {
   abort(msg) { if (!this.active) return; this.stop(); if (this.cb.onAbort) this.cb.onAbort(msg); }
 };
 
+/* ---- Character select: who is playing? ---- */
+const Select = {
+  open() {
+    const card = who => {
+      const p = Store.peek(who), started = p.level > 1 || Object.keys(p.beaten || {}).length > 0;
+      const id = HEROES[who].hero === 'girl' ? 'hero2_battle' : 'hero_battle';
+      return `<button class="hero-card win" data-who="${who}">
+        ${heroSlot('hero-art', id)}
+        <span class="hc-name">${esc(p.name)}</span>
+        <span class="hc-info">${started ? `Level ${p.level} · ${(p.stones || []).length} of 3 Songstones${p.won ? ' · quest done' : ''}` : 'New quest'}</span>
+      </button>`;
+    };
+    UI.show(`<div class="screen select-screen">
+      <div class="topbar"><span></span>${UI.micChip()}</div>
+      <div class="select-main">
+        <div class="logo small"><span class="l1">Piano</span><span class="l2">Quest</span></div>
+        <h2>Who is playing?</h2>
+        <div class="hero-cards">${card('jayden')}${card('jasmine')}</div>
+        <p class="hint">Each bard has their own quest and progress.</p>
+      </div></div>`, 'select');
+    // the chosen card plays its bard's cast animation for a moment
+    $$('.hero-card').forEach(b => b.onclick = () => {
+      Snd.fx('tap');
+      const sp = $('.slot', b)._spr; if (sp) sp.play('cast');
+      b.classList.add('chosen');
+      setTimeout(() => { Store.load(b.dataset.who); Title.open(); }, 450);
+    });
+    if (!Music.playing || Music.song !== SONGS.title) Music.play(SONGS.title);
+  }
+};
+
 /* ---- Title ---- */
 const Title = {
   open() {
@@ -255,13 +315,15 @@ const Title = {
           <button class="btn big gold" id="tStart">${cont ? 'Continue the quest' : 'Start the quest'}</button>
           <button class="btn" id="tPractice">Practice Room and mic check</button>
           <button class="btn ghost" id="tSettings">Settings</button>
+          <button class="btn ghost small" id="tSwitch">Switch bard (playing as ${esc(Store.d.name)})</button>
         </div>
         <p class="hint">Put the iPad or iPhone on the piano stand. No sound on iPhone? Turn off silent mode.</p>
       </div></div>`, 'title');
     $('#tStart').onclick = () => { Snd.fx('tap'); if (!Store.d.seenIntro) Story.open(); else MapScreen.open(); };
     $('#tPractice').onclick = () => { Snd.fx('tap'); Practice.open(); };
     $('#tSettings').onclick = () => Settings.open();
-    Music.play(SONGS.title);
+    $('#tSwitch').onclick = () => { Snd.fx('tap'); Select.open(); };
+    if (!Music.playing || Music.song !== SONGS.title) Music.play(SONGS.title);
   }
 };
 
@@ -319,7 +381,7 @@ const MapScreen = {
     $('#mSettings').onclick = () => Settings.open();
     $$('.node').forEach(g => g.addEventListener('click', () => MapScreen.pick(+g.dataset.i)));
     const tk = $('#token');
-    this.tokS = mountSprite(tk, 'hero_map', '<svg viewBox="-20 -26 40 46" class="tok-svg"><circle r="15" fill="#f4c9a3" stroke="#fff" stroke-width="3"/><path d="M-15 -4 L0 -22 L16 -4 Z" fill="#c0392b"/></svg>', { maxScale: 4 });
+    this.tokS = mountSprite(tk, heroMapId(), '<svg viewBox="-20 -26 40 46" class="tok-svg"><circle r="15" fill="#f4c9a3" stroke="#fff" stroke-width="3"/><path d="M-15 -4 L0 -22 L16 -4 Z" fill="#c0392b"/></svg>', { maxScale: 4 });
     this.fit(true); window.onresize = () => { if (UI.screen === 'map') this.fit(false); };
     if (!Music.playing || Music.song !== SONGS.map) Music.play(SONGS.map);
   },
@@ -432,7 +494,7 @@ const Battle = {
       const r = Staff.fit(ph, { names: Store.d.names, beat: staffBeat() });
       $('#staffBox').innerHTML = r.svg; $('#combo').textContent = ''; $('#grade').textContent = '';
       $('#spell').classList.add('live');
-      // the bard plays along: his cast loop steps on the song's half-beat while the spell runs
+      // the bard plays along: the cast loop steps on the song's half-beat while the spell runs
       const castAt = Snd.perfAt(BattleSong.barA(ph.readBar + 2)) - performance.now();
       clearTimeout(this.castT);
       this.castT = setTimeout(() => { if (this.active && this.heroS) this.heroS.play('cast', false, () => (performance.now() - Runner.tPhrase) / Runner.msb); }, Math.max(0, castAt));
@@ -687,7 +749,7 @@ const Settings = {
     $('#seLat', o).oninput = e => { $('#seLatTxt', o).textContent = e.target.value + ' ms'; };
     $('#seReset', o).onclick = () => { if (confirm('Start the quest over from level 1? This cannot be undone.')) { Store.resetProgress(); UI.closeOverlay(); Title.open(); } };
     $('#seOk', o).onclick = () => {
-      d.name = ($('#seName', o).value || '').trim().slice(0, 14) || 'Jayden';
+      d.name = ($('#seName', o).value || '').trim().slice(0, 14) || HEROES[Store.who].name;
       d.tempo = +$('#seTempo', o).value; d.names = $('#seNames', o).checked; d.keys = $('#seKeys', o).value; d.lat = +$('#seLat', o).value;
       Store.save(); UI.closeOverlay();
       if (UI.screen === 'map') MapScreen.open(); else if (UI.screen === 'title') Title.open();
@@ -696,16 +758,16 @@ const Settings = {
 };
 
 /* ---- boot ---- */
-Store.load();
+Store.load((() => { try { return localStorage.getItem('pianoQuest.who'); } catch (e) { return null; } })());
 window.addEventListener('error', e => { try { UI.toast('Something went wrong: ' + (e.message || 'unknown error') + '. Reload the page if the game gets stuck.', 8000); } catch (x) {} });
 (function boot() {
   UI.show(`<div class="screen title-screen gate"><div class="title-main"><div class="logo"><span class="l1">Piano</span><span class="l2">Quest</span></div><div class="sub">The Stolen Songs</div><button class="btn big gold" id="gate">Tap to start</button><p class="hint">Turn the sound up. On iPhone, turn off silent mode.</p></div></div>`, 'gate');
   $('#gate').onclick = () => {
     try { Snd.ensure(); } catch (e) { UI.toast('Sound is not available in this browser. You can still play with the on-screen keys.', 7000); }
     setTimeout(() => { if (Snd.ctx && Snd.ctx.state !== 'running') UI.toast('Sound is blocked right now. Tap the screen once more, and check the volume and silent mode.', 7000); }, 800);
-    Title.open();
+    Select.open();
   };
-  Assets.load().then(ok => { if (ok && UI.screen === 'gate') fillSlots($('#app')); });
+  Assets.load().then(ok => { if (ok && ['gate', 'select', 'title'].indexOf(UI.screen) >= 0) fillSlots($('#app')); });
 })();
 // some browsers suspend sound until a touch: wake it on any tap
 document.addEventListener('pointerdown', () => { if (Snd.ctx && Snd.ctx.state !== 'running') { try { Snd.ctx.resume(); } catch (e) {} } }, true);

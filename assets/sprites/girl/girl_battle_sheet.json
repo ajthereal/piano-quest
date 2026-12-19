@@ -1,0 +1,78 @@
+{
+  "frame_w": 48,
+  "frame_h": 48,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "durations_ms": [
+        450,
+        400,
+        450,
+        110
+      ]
+    },
+    "cast": {
+      "row": 1,
+      "frames": 4,
+      "durations_ms": [
+        120,
+        120,
+        120,
+        120
+      ]
+    },
+    "cast_start": {
+      "row": 2,
+      "frames": 1,
+      "durations_ms": [
+        120
+      ]
+    },
+    "cast_release": {
+      "row": 3,
+      "frames": 2,
+      "durations_ms": [
+        140,
+        160
+      ]
+    },
+    "hurt": {
+      "row": 4,
+      "frames": 4,
+      "durations_ms": [
+        70,
+        200,
+        200,
+        160
+      ]
+    }
+  },
+  "palette": {
+    "O": "#1d1627",
+    "L": "#f8d9b4",
+    "S": "#dc9f7c",
+    "H": "#6b3a2a",
+    "h": "#3a1f1f",
+    "R": "#ff79b0",
+    "r": "#c23f7d",
+    "W": "#fdf8ec",
+    "w": "#b8acc4",
+    "T": "#b993f2",
+    "t": "#7d58c8",
+    "k": "#46348f",
+    "G": "#f7d15f",
+    "P": "#36b3a2",
+    "C": "#ffc2ec"
+  },
+  "lint": {
+    "frames": 14,
+    "colors_used": 15,
+    "colors": "CGHLOPRSTWhkrtw",
+    "off_palette": "",
+    "stray_pixels_per_frame": 17.0,
+    "outline_2x2_blocks": 1,
+    "silhouette_outlined_pct": 99.7,
+    "art_box": "42x47"
+  }
+}

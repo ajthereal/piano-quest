@@ -49,6 +49,11 @@ def build(outdir):
     s2 = add(bt['sheet'](), 'sprites/bard', 6, {'facing': 'right', 'loop_on_beat': 'cast (4 frames), then cast_release'})
     previews.append(s1.preview(6, 'Bard overworld 16x24'))
     previews.append(s2.preview(4, 'Bard battle 48x48'))
+    # Jasmine, the girl bard (character select)
+    g1 = add(_load('girl_overworld.py')['sheet'](), 'sprites/girl', 8, {'facing': 'animations per direction'})
+    g2 = add(_load('girl_battle.py')['sheet'](), 'sprites/girl', 6, {'facing': 'right', 'loop_on_beat': 'cast (4 frames), then cast_release'})
+    previews.append(g1.preview(6, 'Girl bard overworld 16x24'))
+    previews.append(g2.preview(4, 'Girl bard battle 48x48'))
     ids = {key: (mid, name) for mid, key, name, _, _ in en['MONSTERS']}
     mons = []
     for s in en['sheets']():
@@ -72,6 +77,7 @@ def build(outdir):
                     'Crystal Caverns': 'bg_caves', 'Noise Castle': 'bg_castle'}
     # ---- the shape the game loads: sprites by game id with "anims", images by id
     game_ids = {'hero_battle': 'bard_battle', 'hero_map': 'bard_overworld',
+                'hero2_battle': 'girl_battle', 'hero2_map': 'girl_overworld',
                 'slime': 'static_slime', 'beetle': 'buzz_beetle', 'toad': 'grumble_toad',
                 'bat': 'clatter_bat', 'moth': 'mute_moth', 'wolf': 'rattle_wolf',
                 'crab': 'crackle_crab', 'golem': 'echo_golem', 'wyrm': 'feedback_wyrm',
