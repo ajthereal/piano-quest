@@ -225,19 +225,30 @@ const Runner = {
     this.nextExpected();
     if (this.cb.onJudge) this.cb.onJudge(i, grade, r);
   },
+  /* the beat lights above the staff: blue while reading, gold 1-2-3-4 for the count-in, green on each beat while playing */
+  beatbar(beat) {
+    const bb = $('#beatbar'); if (!bb) return;
+    let phase = 'off', lit = -1, label = '';
+    if (beat >= 0 && beat < this.P) { phase = 'read'; lit = Math.floor(beat) % 4; label = 'Read'; }
+    else if (beat >= this.P && beat < this.P + this.CI) { phase = 'count'; lit = Math.floor(beat - this.P); label = String(lit + 1); }
+    else if (this.ph && beat >= this.P + this.CI && beat < this.P + this.CI + this.ph.beats) { phase = 'play'; lit = Math.floor(beat - this.P - this.CI) % 4; label = 'Play'; }
+    const key = phase + lit;
+    if (key === this._bbKey) return;
+    this._bbKey = key;
+    bb.className = 'beatbar ' + phase;
+    $('#bbLabel', bb).textContent = label;
+    bb.querySelectorAll('.pips i').forEach((pip, i) => {
+      pip.className = (phase === 'count' ? i <= lit : i === lit) ? 'on' : '';
+      if (i === lit) { void pip.offsetWidth; pip.classList.add('now'); }
+    });
+  },
   loop() {
     if (!this.active) return;
     const now = performance.now(), beat = (now - this.t0) / this.msb;
-    const ph = $('#playhead'), cd = $('#countdown'), sp = $('#spell');
+    const ph = $('#playhead'), sp = $('#spell');
     if (sp) sp.classList.toggle('waiting', beat < 0);
     if (!this.earReset && beat >= this.P) { this.earReset = true; Mic.resetEar(); }   // fresh ears for the count-in
-    if (cd) {
-      if (beat < this.P) { cd.textContent = 'Read the spell!'; cd.className = 'countdown read'; }
-      else if (beat < this.P + this.CI) { const n = Math.floor(beat - this.P) + 1; cd.textContent = String(n); cd.className = 'countdown count c' + n; }
-      else if (beat < this.P + this.CI + 1.2) { cd.textContent = 'Play!'; cd.className = 'countdown go'; }
-      else if (beat < 0) { cd.textContent = ''; cd.className = 'countdown'; }
-      else { cd.textContent = ''; cd.className = 'countdown'; }
-    }
+    this.beatbar(beat);
     if (this.cb.head) this.cb.head((now - this.tPhrase) / this.msb);
     else if (ph && this.cb.xOf) {
       const pb = (now - this.tPhrase) / this.msb;
@@ -263,7 +274,7 @@ const Runner = {
   },
   finish() {
     this.active = false; cancelAnimationFrame(this.raf); Mic.onNote = null; Mic.setExpected(null);
-    const cd = $('#countdown'); if (cd) { cd.textContent = ''; cd.className = 'countdown'; }
+    this.beatbar(-1);
     if (this.cb.onDone) this.cb.onDone(this.summary());
   },
   stop() { this.active = false; cancelAnimationFrame(this.raf); Mic.onNote = null; Mic.setExpected(null); Music.stop(); },
@@ -440,7 +451,7 @@ const Battle = {
         <div class="fighter enemy-side"><div class="nameplate win"><b>${n.name}</b><div id="eHp">${UI.bar('hp enemy', this.hp, this.maxHp)}</div></div>${monSlot(i, 'spr" id="monSpr')}</div>
       </div>
       <div class="msg win" id="bMsg"></div>
-      <div class="spell win waiting" id="spell"><div class="countdown" id="countdown"></div><div class="grade" id="grade"></div><div class="staff-box" id="staffBox"></div><div class="combo" id="combo"></div></div>
+      <div class="spell win waiting" id="spell"><div class="spell-head"><span class="grade" id="grade"></span><span class="beatbar" id="beatbar"><span class="bb-label" id="bbLabel"></span><span class="pips"><i></i><i></i><i></i><i></i></span></span><span class="combo" id="combo"></span></div><div class="staff-box" id="staffBox"></div></div>
       <div class="keys-box" id="keysBox"></div>
     </div>`, 'battle');
     $('#bRun').onclick = () => { if (confirm('Run away from this battle?')) Battle.leave(); };
@@ -493,7 +504,7 @@ const Battle = {
       this.turn++;
       const r = Staff.fit(ph, { names: Store.d.names, beat: staffBeat() });
       $('#staffBox').innerHTML = r.svg; $('#combo').textContent = ''; $('#grade').textContent = '';
-      $('#spell').classList.add('live');
+      $('#spell').classList.add('casting');
       // the bard plays along: the cast loop steps on the song's half-beat while the spell runs
       const castAt = Snd.perfAt(BattleSong.barA(ph.readBar + 2)) - performance.now();
       clearTimeout(this.castT);
@@ -547,7 +558,7 @@ const Battle = {
   },
   afterSpell(s) {
     if (!this.active) return;
-    $('#spell').classList.remove('live');
+    $('#spell').classList.remove('casting');
     if (this.heroS) this.heroS.play('idle');
     if (s.problem) { this.say(s.problem); UI.toast(s.problem, 7000); }
     let line = `${s.hits} of ${s.n} notes`;
@@ -663,7 +674,7 @@ const Practice = {
           <h3>3. Timing check</h3><p class="small">Play any note right on each click. I count 4 clicks first, then listen to 8.</p>
           <button class="btn small" id="prTime">Start timing check</button><p class="muted small" id="prTimeMsg">Delay now: ${Store.d.lat} ms</p></div>
         <div class="win card wide"><h3>4. Practice spells</h3><p class="small">A spell with no enemy. Pick a level:</p><div class="row wrap" id="prAreas">${opts}</div>
-          <div class="spell" id="spell"><div class="countdown" id="countdown"></div><div class="grade" id="grade"></div><div class="staff-box" id="staffBox"></div></div><p id="prRes" class="small"></p></div>
+          <div class="spell" id="spell"><div class="spell-head"><span class="grade" id="grade"></span><span class="beatbar" id="beatbar"><span class="bb-label" id="bbLabel"></span><span class="pips"><i></i><i></i><i></i><i></i></span></span><span class="combo" id="combo"></span></div><div class="staff-box" id="staffBox"></div></div><p id="prRes" class="small"></p></div>
       </div><div class="keys-box" id="keysBox"></div></div>`, 'practice');
     $('#prBack').onclick = () => { Runner.stop(); Mic.calEnd(); (Store.d.seenIntro ? MapScreen : Title).open(); };
     $('#prMic').onclick = () => { if (Mic.state === 'on') Mic.stop(); else Mic.start(); };
