@@ -206,5 +206,69 @@ def map_bamboo():
     return m.image(P)
 
 
-MAPS = {'map_bamboo': map_bamboo}
+def tower_block(c, x, y, r, ramp='EFG', lit='s'):
+    w, h = r.randrange(3, 6), r.randrange(6, 14)
+    c.rect(x - w, y - h, x + w, y, ramp[1]); c.rect(x + w - 1, y - h, x + w, y, ramp[2]); c.rect(x - w, y - h, x + w, y - h, ramp[0])
+    for yy in range(y - h + 2, y - 1, 2):
+        for xx in range(x - w + 1, x + w - 1, 2):
+            if r.random() < .45:
+                c.set(xx, yy, lit)
+
+
+def lamp(c, x, y, r):
+    c.line(x, y - 6, x, y, 'Q'); c.rect(x - 1, y - 7, x + 1, y - 7, 's'); c.set(x, y - 8, 't')
+
+
+def club(c, x, y, r):
+    col = r.choice('vy')
+    c.rect(x - 5, y - 7, x + 5, y, 'I'); c.rect(x + 4, y - 7, x + 5, y, 'J'); c.rect(x - 5, y - 7, x + 5, y - 7, 'H')
+    c.rect(x - 4, y - 5, x + 4, y - 4, col); c.rect(x - 1, y - 2, x + 1, y, 'Q')
+
+
+def water_tank(c, x, y, r):
+    c.rect(x - 2, y - 6, x + 2, y - 2, 'L'); c.rect(x + 1, y - 6, x + 2, y - 2, 'M')
+    c.poly([(x - 3, y - 6), (x + 3, y - 6), (x, y - 9)], 'K'); c.line(x - 2, y - 1, x - 2, y, 'Q'); c.line(x + 2, y - 1, x + 2, y, 'Q')
+
+
+def moon_tower(c, x, y):
+    c.rect(x - 4, y - 30, x + 4, y, 'E'); c.rect(x + 2, y - 30, x + 4, y, 'G'); c.rect(x - 4, y - 30, x + 4, y - 30, 'H')
+    for yy in range(y - 27, y - 2, 3):
+        c.set(x - 2, yy, 's'); c.set(x, yy, 's')
+    c.line(x, y - 31, x, y - 38, 'Q')
+    c.ellipse(x - 14, y - 22, 6, 6, 'u', under=False)
+    for px in range(x - 21, x - 6):
+        for py in range(y - 29, y - 14):
+            if (px - x + 11) ** 2 + (py - y + 24) ** 2 <= 22 and c.get(px, py) == 'u':
+                c.set(px, py, 'k')
+
+
+def map_neon():
+    P = mkpal('map_neon', {
+        'abcd': '#3a3456',      # asphalt
+        'efgh': '#5a3a7a',      # club plaza
+        'ijkl': '#6a5a8a',      # roof tiles
+        'opqr': ['#1f3a6e', '#2c5698', '#5ec8f0', '#8a86b0'],   # canal
+        'EFGH': '#4a4680',      # towers
+        'IJ': ['#3a2850', '#24183a'], 'H': ['#7a5aa8'],
+        'KLM': '#9a96b8',
+        's': ['#ffd97a'], 't': ['#fff3c0'], 'u': ['#fff6dc'], 'Z': ['#2a2450'],
+        'vy': ['#ff5ec4', '#5ef0ff'],
+    })
+    m = Map(2, 33)
+    m.fill([('a', 'b', 'c', .1, 'd'), ('e', 'f', 'g', .14, 'h'), ('i', 'j', 'k', .14, 'l'), ('i', 'j', 'k', .14, 'l')])
+    m.water([(-5, 112), (60, 118), (120, 132), (150, 155), (-5, 155)], 'o', 'p', 'q', 'r')
+    m.draw_road()
+    m.keep_clear(m.nodes[9][0], m.nodes[9][1] - 20, 14)
+    m.scatter(0, 40, tower_block, rr=4)
+    m.scatter(0, 16, lamp, rr=3)
+    m.scatter(1, 22, club, rr=6)
+    m.scatter(1, 14, lamp, rr=3)
+    m.scatter(2, 30, water_tank, rr=4)
+    m.scatter(2, 14, tower_block, rr=4)
+    bx, by = m.nodes[9]
+    moon_tower(m.c, int(bx) + 2, int(by) - 9)
+    return m.image(P)
+
+
+MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon}
 IMAGES = {k: (f, f'map/{k}.png') for k, f in MAPS.items()}

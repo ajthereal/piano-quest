@@ -13,6 +13,19 @@ with open(os.path.join(_here, 'backgrounds2.py')) as _f:
     exec(compile(_f.read(), 'backgrounds2.py', 'exec'), _ns)
 mkpal, bands, blob, poly, cylinder, grass_blades = (_ns[k] for k in ('mkpal', 'bands', 'blob', 'poly', 'cylinder', 'grass_blades'))
 BW, BH = 256, 144
+_mkpal2 = mkpal
+
+
+def mkpal(name, groups, extra=None):
+    lists = {k: v for k, v in groups.items() if isinstance(v, list)}
+    P = _mkpal2(name, {k: v for k, v in groups.items() if not isinstance(v, list)}, extra)
+    if lists:
+        from pixel import Palette
+        cols, ramps = dict(P.hexes), dict(P.ramps)
+        for k, v in lists.items():
+            cols.update(dict(zip(k, v))); ramps[k] = k
+        P = Palette(cols, ramps=ramps, name=name)
+    return P
 
 
 def cloud(c, x, y, s=1.0, ramp='cdef'):
@@ -234,5 +247,148 @@ def bamboo3():
     return c, P
 
 
-BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3}
+# ======================================================================
+# Neon Alley
+def building(c, x, w, top, base, ramp, lit, r, dark_win=None, every=(4, 5)):
+    c.rect(x, top, x + w - 1, base, ramp[1])
+    c.rect(x + w - 2, top, x + w - 1, base, ramp[2])
+    c.rect(x, top, x + w - 1, top, ramp[0])
+    for y in range(top + 3, base - 3, every[1]):
+        for xx in range(x + 2, x + w - 3, every[0]):
+            col = lit if r.random() < .35 else (dark_win or ramp[2])
+            c.rect(xx, y, xx + 1, y + 2, col)
+
+
+def neon_sign(c, x, y, w, h, col, glow):
+    c.rect(x - 1, y - 1, x + w, y + h, glow)
+    c.rect(x, y, x + w - 1, y + h - 1, 'O')
+    c.rect(x + 1, y + 1, x + w - 2, y + 1, col); c.rect(x + 1, y + h - 2, x + w - 2, y + h - 2, col)
+    c.rect(x + 1, y + 1, x + 1, y + h - 2, col); c.rect(x + w - 2, y + 1, x + w - 2, y + h - 2, col)
+
+
+def note_glyph(c, x, y, col):
+    c.rect(x, y + 4, x + 2, y + 5, col); c.line(x + 2, y, x + 2, y + 4, col); c.line(x + 2, y, x + 5, y + 1, col)
+
+
+def neon1():
+    P = mkpal('bg_neon1', {
+        'ABCD': '#3a3a8a',      # night sky
+        'EFGH': '#2a2550',      # far buildings
+        'IJKL': '#3d3466',      # mid buildings
+        'MNOP': '#2c2a44',      # wet street
+        'stu': '#ffd97a',       # warm windows
+        'vwx': '#ff5ec4',       # pink neon
+        'yz': ['#5ef0ff', '#2a8aa8'],   # cyan neon
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['D', 'C', 'C', 'B', 'B'], wobble=0)
+    r = random.Random(9)
+    for x in range(-4, BW, 18):
+        building(c, x, 16, r.randrange(18, 50), 100, 'EFG', 'H', r)
+    for x, w in ((-2, 34), (40, 26), (150, 30), (186, 22), (214, 44)):
+        building(c, x, w, r.randrange(30, 56), 100, 'IJK', 's', r)
+    neon_sign(c, 48, 54, 18, 10, 'v', 'x')
+    note_glyph(c, 54, 56, 'y')
+    neon_sign(c, 158, 44, 22, 9, 'y', 'z')
+    c.rect(160, 47, 177, 47, 'v')
+    neon_sign(c, 220, 62, 14, 14, 'v', 'x')
+    # street + puddle reflections
+    ground(c, 100, 'M', 'N', edge='O')
+    for x0, col in ((52, 'v'), (166, 'y'), (226, 'v'), (90, 's')):
+        for k in range(10):
+            y = 104 + k * 4
+            c.line(x0 - 3 + (k % 2), y, x0 + 6 - (k % 2), y, col if k % 2 == 0 else 'N')
+    c.rect(0, 120, BW - 1, 120, 'O')
+    # rain
+    for _ in range(140):
+        x, y = r.randrange(BW), r.randrange(0, BH)
+        c.line(x, y, x - 1, y + 3, 'B' if y < 100 else 'O')
+    # lamp posts at the edges
+    for x in (10, 244):
+        c.rect(x, 60, x + 1, 100, 'O'); c.rect(x - 3, 58, x + 4, 60, 'O'); c.rect(x - 2, 61, x + 3, 62, 's')
+    return c, P
+
+
+def neon2():
+    P = mkpal('bg_neon2', {
+        'ABCD': '#b0283f',      # velvet curtain
+        'EFGH': '#2a1a3a',      # back wall
+        'IJK': '#ffd97a',       # stage lights / gold
+        'MNOP': '#3a2a4a',      # floor
+        'QR': ['#f4ecff', '#cfc2e8'],   # spot light
+        'stu': '#6a4a8a',       # tables
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['H', 'G', 'G', 'F'])
+    r = random.Random(4)
+    # curtain folds across the back with a gold valance
+    for x in range(0, BW, 10):
+        cylinder(c, x, x + 9, 6, 98, 'ABCD')
+    c.rect(0, 0, BW - 1, 7, 'J'); c.rect(0, 8, BW - 1, 9, 'K')
+    for x in range(0, BW, 12):
+        c.poly([(x, 9), (x + 12, 9), (x + 6, 15)], 'J')
+    # bandstand with a big drum and a stand-up bass silhouette
+    c.rect(40, 86, 216, 100, 'G'); c.rect(40, 86, 216, 87, 'I')
+    blob(c, 128, 78, 12, 10, 'stu'); c.ellipse(128, 78, 7, 6, 'Q', under=False); c.rect(124, 76, 132, 77, 'B')
+    # grand piano, lid up
+    c.poly([(48, 72), (90, 72), (100, 78), (96, 84), (48, 84)], 'O')
+    c.line(50, 71, 86, 54, 'K'); c.poly([(50, 71), (86, 54), (92, 72)], 'F')
+    c.rect(50, 80, 88, 82, 'Q')
+    for x in range(51, 88, 3):
+        c.set(x, 80, 'O')
+    c.rect(52, 84, 53, 90, 'O'); c.rect(92, 84, 93, 90, 'O')
+    c.rect(176, 60, 177, 86, 'O'); c.rect(170, 58, 183, 60, 'O')                       # mic stand
+    # spotlights from the top
+    for x0, x1 in ((60, 96), (160, 196)):
+        for y in range(10, 100):
+            t = (y - 10) / 90
+            a, b2 = int(x0 + (x1 - x0) / 2 - 3 - t * 16), int(x0 + (x1 - x0) / 2 + 3 + t * 16)
+            for x in range(a, b2 + 1):
+                if (x + y) % 3 == 0:
+                    c.set(x, y, 'R')
+    # checker floor
+    for y in range(100, BH):
+        k = y - 100
+        sz = 4 + k // 8
+        for x in range(BW):
+            c.set(x, y, 'M' if ((x + k * 0) // sz + k // 6) % 2 else 'O')
+    c.rect(0, 100, BW - 1, 101, 'I')
+    # round tables at the edges
+    for x in (16, 240):
+        blob(c, x, 116, 14, 4, 'stu'); c.rect(x - 1, 118, x + 1, 132, 'u'); c.rect(x - 1, 109, x + 1, 112, 'I')
+    return c, P
+
+
+def neon3():
+    P = mkpal('bg_neon3', {
+        'ABCD': '#4a4ab0',      # night sky
+        'EFG': '#24205a',       # deep sky
+        'cdef': '#fff6dc',      # moon
+        'ghij': '#2e2a60',      # skyline
+        'IJKL': '#5a5478',      # roof
+        'stu': '#ffd97a',
+        'vw': ['#ff5ec4', '#5ef0ff'],
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 90, ['G', 'F', 'F', 'E', 'E', 'B', 'B'], wobble=1)
+    r = random.Random(6)
+    stars(c, r, 70, 60, ['c', 'd'])
+    moon(c, 70, 34, 20, 'cdef', glow=['B', 'A'])
+    for x in range(-4, BW, 14):
+        building(c, x, 13, r.randrange(52, 82), 100, 'ghi', 's', r, every=(3, 4))
+    c.rect(118, 40, 119, 56, 'g'); c.rect(116, 40, 121, 41, 'v')                       # radio mast
+    # rooftop: low wall, water tank, antenna
+    ground(c, 100, 'J', 'K', edge='I')
+    c.rect(0, 96, BW - 1, 100, 'K'); c.rect(0, 96, BW - 1, 96, 'I')
+    cylinder(c, 214, 236, 58, 92, 'IJKL'); poly(c, [(212, 58), (225, 48), (238, 58)], 'IJKL', sm=0)
+    for x in (216, 233):
+        c.rect(x, 92, x + 1, 100, 'L')
+    c.rect(20, 70, 21, 96, 'L'); c.line(14, 74, 28, 74, 'L'); c.line(16, 80, 26, 80, 'L')
+    for i, x in enumerate(range(0, 200, 8)):    # string lights
+        y = 66 + int(5 * math.sin(i / 3.0))
+        c.set(x, y, 'O'); c.set(x, y + 1, 'stu'[i % 3] if i % 2 else 'v')
+    return c, P
+
+
+BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3}
 IMAGES = {f'bg_{k}': ((lambda f=f: render(f)), f'backgrounds/bg_{k}.png') for k, f in BGS.items()}

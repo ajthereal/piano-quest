@@ -295,11 +295,203 @@ def pal_kitsune():
                     {'P': ['#e0384f'], 'Y': ['#fff27a']})
 
 
+# ======================================================================
+# Neon Alley
+def sax(c, x, y, s=1, ramp='TUV', up=0):
+    """a gold saxophone: neck at (x, y), bell low and to the left."""
+    thick_line(c, x, y, x - 2, y + 4 * s, ramp[1], 2)
+    thick_line(c, x - 2, y + 4 * s, x - 1, y + 14 * s, ramp[0], 3)
+    part(c, [(x - 2, y + 13 * s), (x + 4, y + 16 * s), (x + 1, y + 20 * s), (x - 7, y + 18 * s - up), (x - 9, y + 12 * s - up)], ramp, sm=1)
+    c.ellipse(x - 7, y + 14 * s - up, 2, 2, 'Q', under=False)
+    for k in range(3):
+        c.set(x, y + 6 * s + k * 3, 'W')
+
+
+def scatcat(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 1, 0)[t % 4]
+    tail = (0, 2, 3, 2)[t % 4]
+    # tail curling up behind
+    pts = [(44 + int(10 * math.sin(a * 2.6)) + int(a * 6), 50 - int(30 * a) - int(tail * math.sin(a * 4))) for a in [i / 12 for i in range(13)]]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        thick_line(c, x0, y0, x1, y1, 'C', 3)
+    c.rect(pts[-1][0] - 1, pts[-1][1] - 1, pts[-1][0] + 2, pts[-1][1] + 1, 'B')
+    # legs + shoes
+    for x in (24, 36):
+        c.rect(x, 50, x + 4, 58, 'B'); c.rect(x - 3, 58, x + 5, 60, 'Q')
+    # body in a vest
+    part(c, [(18, 52), (20, 36), (30, 30), (42, 32), (46, 44), (44, 54)], 'ABCD')
+    part(c, [(24, 52), (26, 38), (32, 34), (38, 38), (40, 52)], 'KLMN', sm=1)
+    c.line(32, 36, 32, 52, 'N'); c.set(31, 42, 'T'); c.set(31, 47, 'T')
+    # head
+    disc(c, 30, 21 + b, 12, 10, 'ABCD')
+    part(c, [(20, 16 + b), (21, 4 + b), (28, 12 + b)], 'ABCD', sm=0); c.poly([(22, 13 + b), (22, 8 + b), (26, 12 + b)], 'P')
+    part(c, [(34, 12 + b), (40, 3 + b), (41, 15 + b)], 'ABCD', sm=0); c.poly([(37, 12 + b), (39, 7 + b), (39, 13 + b)], 'P')
+    # muzzle + whiskers
+    disc(c, 23, 25 + b, 5, 4, 'FGH'); c.rect(20, 23 + b, 22, 24 + b, 'P')
+    for k in (-1, 1):
+        c.line(18, 25 + b + k, 12, 24 + b + 2 * k, 'w')
+    # shades (cool cat) unless hurt
+    if face == 'hurt':
+        eye(c, 25, 18 + b, face, r=3); eye(c, 35, 18 + b, face, r=2)
+    else:
+        c.rect(19, 16 + b, 39, 17 + b, 'Q')
+        c.rect(20, 17 + b, 27, 21 + b, 'Q'); c.rect(30, 17 + b, 37, 21 + b, 'Q')
+        c.rect(21, 18 + b, 22, 18 + b, 'R'); c.rect(31, 18 + b, 32, 18 + b, 'R')
+    if face == 'attack':
+        c.poly([(19, 28 + b), (27, 28 + b), (25, 32 + b), (21, 32 + b)], 'Q')
+        notes_fx(c, [(4, 20), (8, 10), (2, 32)], 'R')
+    else:
+        c.line(20, 29 + b, 25, 29 + b, 'Q')
+    # sax held in front
+    thick_line(c, 22, 38, 16, 44, 'B', 3)
+    sax(c, 18, 30 + b, 1, up=2 if face == 'attack' else 0)
+    return c
+
+
+def pal_scatcat():
+    return make_pal('scatcat', {'ABCDE': '#8f6ae8', 'FGH': '#efe6ff', 'KLMN': '#2a2448', 'TUV': '#ffcf4a'},
+                    {'P': ['#ff8ab8'], 'R': ['#5ef0ff']})
+
+
+def pigeon(face, t=0):
+    c = Canvas(64, 64)
+    flap = (0, 4, 7, 4)[t % 4]
+    # wing behind
+    part(c, [(40, 30), (58, 18 - flap), (60, 26 - flap // 2), (50, 40)], 'BCD', sm=1)
+    # tail
+    part(c, [(44, 40), (60, 44), (58, 50), (44, 46)], 'BCD', sm=0)
+    # body
+    disc(c, 34, 38, 14, 11, 'ABCD')
+    disc(c, 28, 42, 7, 6, 'KLM')                  # iridescent chest
+    # head
+    disc(c, 22, 24, 8, 8, 'ABCD')
+    c.poly([(12, 25), (15, 23), (16, 27)], 'TU'[0]); c.set(12, 25, 'U')
+    eye(c, 20, 23, face, r=2, white='T')
+    # headphones with static
+    c.rect(19, 15, 27, 16, 'Q'); c.rect(26, 17, 29, 24, 'R'); c.rect(18, 16, 19, 18, 'Q')
+    if face == 'attack':
+        for k in range(4):
+            c.line(8 - k, 14 + k * 5, 4 - k, 16 + k * 5, 'R'); c.line(4 - k, 16 + k * 5, 7 - k, 18 + k * 5, 'R')
+    # front wing
+    part(c, [(28, 36), (46, 28 - flap // 2), (48, 34), (38, 44)], 'ABCD', sm=1)
+    for k in range(3):
+        c.line(38 + k * 3, 32 - flap // 4 + k, 42 + k * 3, 38 + k, 'C')
+    # feet
+    for x in (30, 36):
+        c.line(x, 48, x, 52, 'U'); c.line(x - 2, 52, x + 1, 52, 'U')
+    return c
+
+
+def pal_pigeon():
+    return make_pal('pigeon', {'ABCDE': '#a3aec2', 'KLM': '#5fc9a8', 'TU': '#ff9d4a'},
+                    {'R': ['#ff5ec4']})
+
+
+def rat(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 1, 0)[t % 4]
+    wag = (0, 2, 3, 1)[t % 4]
+    # long tail
+    pts = [(48 + i * 2, 54 - int(6 * math.sin(i / 2.0 + wag))) for i in range(8)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        thick_line(c, x0, y0, x1, y1, 'P', 2)
+    # feet
+    for x in (26, 38):
+        c.rect(x - 2, 56, x + 4, 58, 'P')
+    # body (pear)
+    part(c, [(18, 56), (20, 40), (28, 32), (40, 32), (50, 44), (50, 56)], 'ABCD')
+    disc(c, 32, 48, 8, 7, 'FGH')
+    # head
+    part(c, [(8, 30 + b), (16, 22 + b), (30, 18 + b), (38, 26 + b), (34, 36 + b), (16, 36 + b)], 'ABCD')
+    disc(c, 9, 30 + b, 2, 2, 'P')                 # nose
+    for k in (-1, 1):
+        c.line(10, 31 + b + k, 2, 30 + b + 3 * k, 'w')
+    # big round ears
+    disc(c, 30, 14 + b, 7, 7, 'ABCD'); disc(c, 30, 14 + b, 4, 4, 'P')
+    eye(c, 20, 26 + b, face, r=3, lid='C')
+    # trumpet
+    if face == 'attack':
+        c.line(14, 36, 2, 36, 'T'); c.line(14, 37, 2, 37, 'U')
+        part(c, [(2, 32), (6, 35), (6, 38), (2, 41), (-2, 42), (-2, 31)], 'TUV', sm=0)
+        notes_fx(c, [(4, 22), (10, 14)], 'R')
+    else:
+        c.line(20, 40, 12, 48, 'T'); c.line(21, 40, 13, 48, 'U')
+        part(c, [(12, 46), (16, 50), (12, 54), (8, 52), (8, 46)], 'TUV', sm=0)
+    thick_line(c, 24, 40, 18, 42, 'B', 3)
+    if face == 'hurt':
+        c.line(14, 33 + b, 20, 32 + b, 'Q')
+    else:
+        c.rect(13, 33 + b, 14, 34 + b, 'W')
+    return c
+
+
+def pal_rat():
+    return make_pal('rat', {'ABCDE': '#9a7fb8', 'FGH': '#e8dcf4', 'TUV': '#ffd14a'},
+                    {'P': ['#ff6fb8'], 'R': ['#5ef0ff']})
+
+
+def owl(face, t=0):
+    S = 96
+    c = Canvas(S, S)
+    b = (0, 1, 2, 1)[t % 4]
+    # crescent moon behind
+    # wings behind (spread a little)
+    part(c, [(22, 50), (10, 70 - b), (20, 86), (34, 74)], 'BCDE', sm=2)
+    part(c, [(66, 50), (82, 66 - b), (76, 86), (60, 76)], 'BCDE', sm=2)
+    # body
+    part(c, [(28, 88), (24, 60), (30, 40), (46, 34), (62, 40), (68, 60), (64, 88)], 'ABCD')
+    part(c, [(34, 88), (34, 62), (46, 54), (58, 62), (58, 88)], 'FGH')
+    for y in range(64, 86, 5):                     # chest feathers
+        for x in range(38, 56, 6):
+            c.line(x, y, x + 2, y + 2, 'H')
+    # tuxedo bow tie
+    c.poly([(38, 52), (46, 56), (38, 60)], 'P'); c.poly([(54, 52), (46, 56), (54, 60)], 'P'); c.rect(45, 55, 47, 57, 'Q')
+    # head with ear tufts
+    part(c, [(20, 36 + b), (26, 18 + b), (46, 14 + b), (66, 18 + b), (72, 36 + b), (60, 50 + b), (32, 50 + b)], 'ABCD')
+    part(c, [(24, 22 + b), (18, 6 + b), (32, 16 + b)], 'BCD', sm=0)
+    part(c, [(60, 16 + b), (72, 4 + b), (70, 22 + b)], 'BCD', sm=0)
+    # facial discs
+    disc(c, 36, 32 + b, 9, 9, 'FGH'); disc(c, 56, 32 + b, 9, 9, 'FGH')
+    if face == 'hurt':
+        eye(c, 36, 32 + b, face, r=4); eye(c, 56, 32 + b, face, r=4)
+    else:
+        for ex in (36, 56):
+            c.ellipse(ex, 32 + b, 5, 5, 'T', under=False); c.ellipse(ex - 1, 32 + b, 3, 3, 'Q', under=False)
+            c.set(ex - 2, 30 + b, 'W')
+        if face == 'attack':
+            c.line(28, 24 + b, 42, 28 + b, 'Q'); c.line(50, 28 + b, 64, 24 + b, 'Q')
+    c.poly([(43, 38 + b), (49, 38 + b), (46, 45 + b)], 'U')
+    # feet
+    for x in (38, 52):
+        c.rect(x, 88, x + 6, 91, 'U')
+    # the golden trumpet
+    if face == 'attack':
+        thick_line(c, 30, 60, 20, 48, 'B', 3)
+        c.line(42, 44, 8, 44, 'T'); c.line(42, 45, 8, 45, 'U'); c.rect(20, 42, 26, 43, 'U')
+        part(c, [(8, 40), (8, 49), (2, 53), (-2, 53), (-2, 36), (2, 36)], 'TUV', sm=0)
+        notes_fx(c, [(8, 18), (16, 10), (4, 52)], 'R')
+    else:
+        thick_line(c, 30, 62, 18, 68, 'B', 3)
+        c.line(18, 68, 6, 72, 'T'); c.line(18, 69, 6, 73, 'U')
+        part(c, [(6, 66), (8, 70), (8, 75), (4, 79), (0, 79), (0, 66)], 'TUV', sm=0)
+    return c
+
+
+def pal_owl():
+    return make_pal('owl', {'ABCDE': '#3c5bd6', 'FGH': '#c9d6ff', 'TUV': '#ffd166'},
+                    {'P': ['#e0384f'], 'R': ['#fff3b0', '#e0c870'][:1], 'S': ['#e0c870']})
+
+
 DRAWS = {
     'conductor': (conductor, pal_conductor, 96),
     'kappa': (kappa, pal_kappa, 64),
     'dragonfly': (dragonfly, pal_dragonfly, 64),
     'oni': (oni, pal_oni, 64),
     'kitsune': (kitsune, pal_kitsune, 96),
+    'scatcat': (scatcat, pal_scatcat, 64),
+    'pigeon': (pigeon, pal_pigeon, 64),
+    'rat': (rat, pal_rat, 64),
+    'owl': (owl, pal_owl, 96),
 }
-FLYERS = {'dragonfly'}
+FLYERS = {'dragonfly', 'pigeon'}
