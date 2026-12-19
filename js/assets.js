@@ -11,7 +11,7 @@ const Assets = {
   async load() {
     let man;
     try {
-      const r = await fetch('assets/manifest.json', { cache: 'no-cache' });
+      const r = await fetch('assets/manifest.json?v=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return false;           // no pixel art yet: SVG art is used
       man = await r.json();
     } catch (e) { return false; }
