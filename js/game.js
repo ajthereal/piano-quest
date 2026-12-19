@@ -463,7 +463,8 @@ const Battle = {
   bolt(grade, dmg) {
     const fx = $('#fx'); if (!fx) return;
     const b = document.createElement('div'); b.className = 'bolt ' + grade;
-    if (Assets.img('note_bolt')) b.innerHTML = `<img src="${Assets.img('note_bolt')}" class="pximg" alt="">`; else b.textContent = '♪';
+    if (Assets.has('note_bolt')) { const sp = new Sprite('note_bolt', { anim: 'fly', maxScale: 4 }); b.classList.add('pxbolt'); b.appendChild(sp.el); }
+    else b.textContent = '♪';
     fx.appendChild(b); setTimeout(() => b.remove(), 700);
     setTimeout(() => {
       const ms = $('#monSpr'); if (ms) { ms.classList.remove('hit'); void ms.offsetWidth; ms.classList.add('hit'); }

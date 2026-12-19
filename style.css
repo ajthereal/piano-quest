@@ -276,3 +276,5 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 .grade.pop-in { animation: gpop .35s ease-out; }
 @keyframes gpop { from { transform: scale(1.5); } }
 .staff .mark { font-size: 16px; }
+
+.bolt.pxbolt { width: 56px; height: 56px; }

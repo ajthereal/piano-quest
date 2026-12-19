@@ -4,7 +4,8 @@
 const ASSET_ALIAS = {
   hero_battle: 'bard_battle', hero_map: 'bard_overworld', map: 'world_map',
   slime: 'static_slime', beetle: 'buzz_beetle', toad: 'grumble_toad', bat: 'clatter_bat', moth: 'mute_moth',
-  wolf: 'rattle_wolf', crab: 'crackle_crab', golem: 'echo_golem', wyrm: 'feedback_wyrm', king: 'noise_king'
+  wolf: 'rattle_wolf', crab: 'crackle_crab', golem: 'echo_golem', wyrm: 'feedback_wyrm', king: 'noise_king',
+  fx_spell_hit: 'hit_spark', fx_noise_hit: 'noise_hit', world_map: 'map'
 };
 const Assets = {
   ready: false, sprites: {}, images: {}, failed: [],
