@@ -556,5 +556,138 @@ def coast3():
     return c, P
 
 
-BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3, 'coast1': coast1, 'coast2': coast2, 'coast3': coast3}
+# ======================================================================
+# Volcano Stage
+def smoke(c, x, y, r, n=6, ramp='cdef'):
+    for k in range(n):
+        blob(c, x + int(6 * math.sin(k * 1.3)) + k * 3, y - k * 7, 5 + k, 4 + k // 2, ramp)
+
+
+def volcano1():
+    P = mkpal('bg_volcano1', {
+        'ABCD': '#a8443a',      # smoky red sky
+        'EFG': '#5a2a3a',       # high sky
+        'cdef': '#8a7a82',      # smoke
+        'ghij': '#4a3040',      # far volcano
+        'klmn': '#5a4a4a',      # mid rocks
+        'opqr': '#625654',      # ash road
+        'TUV': '#ffb347',       # lava glow
+        'yz': ['#2a1a1a', '#3a2a2a'],
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 100, ['G', 'F', 'F', 'E', 'D', 'C', 'B', 'B'], wobble=1)
+    r = random.Random(17)
+    poly(c, [(80, 90), (136, 30), (150, 30), (210, 90)], 'ghij', sm=0, roundness=0.1)
+    for k in range(6):                               # lava rivulets
+        x = 138 + k * 3 - 8
+        c.line(x, 32, x - 8 + k * 4, 88, 'TU'[k % 2])
+    c.rect(134, 28, 152, 31, 'T')
+    smoke(c, 140, 24, r)
+    ridge(c, 96, 5, 22, 9, 'klmn', ph=2)
+    ground(c, 100, 'o', 'p', edge='q')
+    for _ in range(40):                               # embers in the air
+        x, y = r.randrange(BW), r.randrange(0, 96)
+        c.set(x, y, r.choice('TU'))
+    for x, h in ((18, 30), (236, 26)):                # dead trees
+        c.rect(x, 100 - h, x + 1, 100, 'y')
+        c.line(x, 100 - h + 8, x - 6, 100 - h + 2, 'y'); c.line(x + 1, 100 - h + 12, x + 7, 100 - h + 6, 'y')
+    for x, y, w in ((40, 120, 8), (200, 128, 10), (110, 138, 6)):
+        blob(c, x, y, w, w // 2 + 1, 'klmn')
+    c.rect(0, 104, BW - 1, 104, 'q')
+    return c, P
+
+
+def volcano2():
+    P = mkpal('bg_volcano2', {
+        'ABCD': '#3a2430',      # cave dark
+        'EFGH': '#5a3a40',      # cliffs
+        'TUV': '#ffcf5a',       # lava light
+        'PQR': '#ff6a2a',       # lava deep
+        'opqr': '#3a2a2e',      # black rock floor
+        'yz': ['#2a1a20', '#1a1014'],
+    })
+    c = Canvas(BW, BH)
+    r = random.Random(23)
+    bands(c, 0, 100, ['D', 'C', 'C', 'B', 'B'])
+    # cliffs with lava falls
+    for x, w in ((20, 50), (100, 60), (190, 56)):
+        pts = [(x - w // 2, 100), (x - w // 2 + 4, 60), (x - w // 2 + 9, 34), (x - w // 2 + 6, 12), (x - 4, 2), (x + w // 2 - 6, 8), (x + w // 2 - 2, 40), (x + w // 2 + 3, 70), (x + w // 2, 100)]
+        poly(c, pts, 'EFGH', sm=0, roundness=0.1)
+        for y in range(16, 98, 9):                   # rock strata
+            xs = [xx for xx in range(x - w // 2, x + w // 2 + 4) if c.get(xx, y) in ('E', 'F', 'G', 'H')]
+            if xs:
+                a, b2 = xs[0] + r.randrange(2, 6), xs[-1] - r.randrange(2, 8)
+                c.line(a, y, b2, y + r.randrange(-1, 2), 'H')
+                c.line(a, y - 1, a + (b2 - a) // 3, y - 1, 'E')
+    for x in (58, 150, 228):
+        for y in range(0, 96):
+            for k in range(-3, 4):
+                ch = 'T' if abs(k) < 1 else ('U' if abs(k) < 3 else 'P')
+                if (y + k * 5) % 9 == 0 and abs(k) == 3:
+                    ch = 'Q'
+                c.set(x + k + int(math.sin(y / 9.0)), y, ch)
+    # lava pool at the back with a bright rim
+    bands(c, 88, 99, ['T', 'U', 'P', 'Q'])
+    for _ in range(30):
+        x, y = r.randrange(BW), r.randrange(89, 99)
+        c.ellipse(x, y, 2, 1, 'T', under=False)
+    ground(c, 100, 'o', 'p', edge='T')
+    c.rect(0, 101, BW - 1, 101, 'U')
+    for _ in range(18):
+        x, y = r.randrange(BW), r.randrange(106, BH)
+        c.line(x, y, x + r.randrange(4, 12), y + r.randrange(-1, 2), 'P')
+    return c, P
+
+
+def speaker(c, x, y0, y1, w, ramp, cone):
+    c.rect(x, y0, x + w - 1, y1, ramp[1]); c.rect(x + w - 2, y0, x + w - 1, y1, ramp[2]); c.rect(x, y0, x + w - 1, y0, ramp[0])
+    for cy in range(y0 + 8, y1 - 4, 14):
+        c.ellipse(x + w // 2, cy, w // 2 - 3, w // 2 - 3, cone[1], under=False)
+        c.ellipse(x + w // 2, cy, w // 4, w // 4, cone[2], under=False)
+        c.set(x + w // 2 - 1, cy - 1, cone[0])
+
+
+def volcano3():
+    P = mkpal('bg_volcano3', {
+        'ABCD': '#5a1a2a',      # night red
+        'EFG': '#2a0a1a',
+        'ghij': '#4a2a30',      # crater walls
+        'klmn': '#2a2a32',      # speakers
+        'opq': ['#8a8a96', '#4a4a56', '#1a1a22'],
+        'rst': '#4a3a3a',       # stage floor
+        'TUV': '#ffb347',
+        'W1': ['#fff6c8', '#ffe08a'],
+        'PR': ['#ff5ec4', '#5ef0ff'],
+    })
+    c = Canvas(BW, BH)
+    bands(c, 0, 80, ['F', 'E', 'E', 'D', 'C', 'B'])
+    r = random.Random(29)
+    for _ in range(60):
+        x, y = r.randrange(BW), r.randrange(0, 60)
+        c.set(x, y, 'T' if r.random() < .3 else 'C')
+    ridge(c, 78, 8, 26, 11, 'ghij', ph=4)
+    bands(c, 78, 88, ['T', 'U', 'V'])               # lava glow behind the stage
+    # lighting truss + coloured beams
+    c.rect(20, 14, 236, 16, 'k')
+    for i, x in enumerate(range(36, 230, 32)):
+        c.rect(x - 2, 17, x + 2, 20, 'n')
+        col = 'PRW'[i % 3]
+        for y in range(21, 98):
+            spread = (y - 21) // 5
+            for xx in (x - spread, x + spread):
+                if (y + xx) % 2 == 0:
+                    c.set(xx, y, col)
+    # stage riser
+    c.rect(0, 88, BW - 1, 100, 's'); c.rect(0, 88, BW - 1, 89, 't')
+    speaker(c, 2, 34, 100, 26, 'klmn', 'opq')
+    speaker(c, 228, 34, 100, 26, 'klmn', 'opq')
+    speaker(c, 30, 60, 100, 18, 'klmn', 'opq')
+    speaker(c, 208, 60, 100, 18, 'klmn', 'opq')
+    ground(c, 100, 'r', 's', edge='T')
+    for x in range(0, BW, 16):                       # floor lights along the edge
+        c.rect(x + 6, 101, x + 9, 102, 'TUV'[(x // 16) % 2])
+    return c, P
+
+
+BGS = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3, 'neon1': neon1, 'neon2': neon2, 'neon3': neon3, 'coast1': coast1, 'coast2': coast2, 'coast3': coast3, 'volcano1': volcano1, 'volcano2': volcano2, 'volcano3': volcano3}
 IMAGES = {f'bg_{k}': ((lambda f=f: render(f)), f'backgrounds/bg_{k}.png') for k, f in BGS.items()}

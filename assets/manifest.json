@@ -1770,6 +1770,234 @@
     }
    },
    "source": "monsters3"
+  },
+  "imp": {
+   "file": "sprites/enemies/imp_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "imp",
+   "name": "imp",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      230,
+      230,
+      230,
+      230
+     ],
+     "fps": 4.35
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "snail": {
+   "file": "sprites/enemies/snail_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "snail",
+   "name": "snail",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      230,
+      230,
+      230,
+      230
+     ],
+     "fps": 4.35
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "drake": {
+   "file": "sprites/enemies/drake_sheet.png",
+   "frame_w": 64,
+   "frame_h": 64,
+   "game_id": "drake",
+   "name": "drake",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      230,
+      230,
+      230,
+      230
+     ],
+     "fps": 4.35
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
+  },
+  "titan": {
+   "file": "sprites/enemies/titan_sheet.png",
+   "frame_w": 96,
+   "frame_h": 96,
+   "game_id": "titan",
+   "name": "titan",
+   "facing": "left",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      240,
+      240,
+      240,
+      240
+     ],
+     "fps": 4.17
+    },
+    "attack": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      200,
+      90,
+      170,
+      140
+     ],
+     "fps": 6.67
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 3,
+     "durations_ms": [
+      70,
+      160,
+      160
+     ],
+     "fps": 7.69
+    },
+    "defeat": {
+     "row": 3,
+     "frames": 7,
+     "durations_ms": [
+      80,
+      120,
+      120,
+      120,
+      90,
+      90,
+      90
+     ],
+     "fps": 9.86
+    }
+   },
+   "source": "monsters3"
   }
  },
  "images": {
@@ -1800,7 +2028,11 @@
   "bg_coast1": "backgrounds/bg_coast1.png",
   "bg_coast2": "backgrounds/bg_coast2.png",
   "bg_coast3": "backgrounds/bg_coast3.png",
-  "map_coast": "map/map_coast.png"
+  "map_coast": "map/map_coast.png",
+  "bg_volcano1": "backgrounds/bg_volcano1.png",
+  "bg_volcano2": "backgrounds/bg_volcano2.png",
+  "bg_volcano3": "backgrounds/bg_volcano3.png",
+  "map_volcano": "map/map_volcano.png"
  },
  "areas": {
   "Whispering Meadow": "bg_meadow",

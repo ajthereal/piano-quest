@@ -331,5 +331,67 @@ def map_coast():
     return m.image(P)
 
 
-MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon, 'map_coast': map_coast}
+def rock(c, x, y, r):
+    w = r.randrange(2, 5)
+    c.ellipse(x, y - w + 1, w + 1, w, 'Q', under=False)
+    c.ellipse(x, y - w + 1, w, w - 1, 'F', under=False)
+    c.ellipse(x - 1, y - w, max(1, w - 2), max(1, w - 2), 'E', under=False); c.set(x - w // 2, y - w - 1 + 1, 'G')
+
+
+def dead_tree(c, x, y, r):
+    c.line(x, y, x, y - 6, 'Q'); c.line(x, y - 4, x - 2, y - 6, 'Q'); c.line(x, y - 3, x + 2, y - 5, 'Q')
+
+
+def amp_stack(c, x, y, r):
+    c.rect(x - 2, y - 7, x + 2, y, 'K'); c.rect(x + 1, y - 7, x + 2, y, 'Q')
+    c.set(x - 1, y - 5, 'L'); c.set(x - 1, y - 2, 'L')
+
+
+def vent(c, x, y, r):
+    c.ellipse(x, y - 1, 2, 1, 'Q', under=False); c.set(x, y - 1, 'T'); c.set(x, y - 3, 'g'); c.set(x + 1, y - 5, 'g')
+
+
+def volcano_cone(c, x, y):
+    c.poly([(x - 24, y), (x - 5, y - 30), (x + 5, y - 30), (x + 24, y)], 'E')
+    c.poly([(x, y), (x - 5, y - 30), (x + 5, y - 30), (x + 24, y)], 'F')
+    c.rect(x - 5, y - 31, x + 5, y - 30, 'T')
+    for k in (-3, -1, 1, 3):
+        c.line(x + k, y - 30, x + k * 3, y - 4, 'TU'[k % 2])
+    for k in range(4):
+        c.ellipse(x + k * 2, y - 29 - k * 4, 2 + k // 2, 2, 'g', under=False)
+
+
+def map_volcano():
+    P = mkpal('map_volcano', {
+        'abcd': '#6a5a58',      # ash
+        'efgh': '#3a2c32',      # black rock
+        'ijkl': '#7a3a36',      # crater red earth
+        'opqr': ['#ff6a2a', '#ffb347', '#fff0a0', '#2a1a1a'],   # lava
+        'EFG': ['#5a4a4a', '#3a2e2e', '#8a7a76'],
+        'KL': ['#2a2a32', '#8a8a96'], 'TU': ['#ffcf5a', '#ff8a3a'], 'g': ['#9a8a8e'],
+    })
+    m = Map(1, 55)
+    m.fill([('a', 'b', 'c', .12, 'd'), ('e', 'f', 'g', .12, 'h'), ('i', 'j', 'k', .12, 'l'), ('i', 'j', 'k', .12, 'l')])
+    m.water([(150, 30), (190, 14), (220, 26), (204, 52), (170, 50)], 'o', 'p', 'q', 'r')
+    m.water([(-5, 70), (30, 76), (44, 100), (20, 120), (-5, 118)], 'o', 'p', 'q', 'r')
+    # lava rivers through the black rock
+    for x0 in (112, 140):
+        for y in range(0, MH):
+            x = int(x0 + 6 * math.sin(y / 11.0))
+            if m.road_d(x, y) > 3:
+                m.c.rect(x, y, x + 1, y, 'op'[(y // 4) % 2]); m.taken.update({(x, y), (x + 1, y)})
+    m.draw_road()
+    m.keep_clear(m.nodes[9][0], m.nodes[9][1] - 16, 14)
+    m.scatter(0, 34, rock, rr=5)
+    m.scatter(0, 14, dead_tree, rr=4)
+    m.scatter(1, 22, vent, rr=4)
+    m.scatter(1, 20, rock, rr=5)
+    m.scatter(2, 18, amp_stack, rr=5)
+    m.scatter(2, 10, vent, rr=4)
+    bx, by = m.nodes[9]
+    volcano_cone(m.c, int(bx), int(by) - 8)
+    return m.image(P)
+
+
+MAPS = {'map_bamboo': map_bamboo, 'map_neon': map_neon, 'map_coast': map_coast, 'map_volcano': map_volcano}
 IMAGES = {k: (f, f'map/{k}.png') for k, f in MAPS.items()}

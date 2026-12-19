@@ -657,6 +657,194 @@ def pal_coraldragon():
                     {'P': ['#ff5a5a'], 'R': ['#ffb070'], 'T': ['#fff27a']})
 
 
+# ======================================================================
+# Volcano Stage
+def guitar(c, x, y, ang, s=1, body='PRS', neck='K'):
+    """an electric guitar: body centred at (x, y), neck pointing at angle ang (radians)."""
+    dx, dy = math.cos(ang), math.sin(ang)
+    x1, y1 = int(x + dx * 16 * s), int(y + dy * 16 * s)
+    thick_line(c, x, y, x1, y1, neck, 2)
+    c.rect(x1 - 1, y1 - 1, x1 + 2, y1 + 1, 'Q')
+    part(c, [(x - 6 * s, y - 3 * s), (x - 2 * s, y - 6 * s), (x + 3 * s, y - 4 * s), (x + 5 * s, y + 2 * s), (x + 1 * s, y + 6 * s), (x - 5 * s, y + 4 * s)], body, sm=1)
+    c.rect(x - 1, y - 1, x + 1, y + 1, 'Q'); c.line(x - 3, y + 2, x + 2, y - 3, 'W')
+
+
+def flame(c, x, y, h, ramp, t=0):
+    w = h // 2
+    pts = [(x - w, y), (x - w + 1, y - h // 2), (x - w // 2, y - h + (t % 2) * 2), (x, y - h // 2 - 2), (x + w // 3, y - h - 2 + (t % 2) * -2), (x + w, y - h // 2), (x + w, y)]
+    part(c, pts, ramp, sm=2)
+
+
+def imp(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 2, 1)[t % 4]
+    # flame hair
+    flame(c, 32, 22 + b, 18, 'TUV', t)
+    # legs + tail
+    for x in (26, 36):
+        c.rect(x, 50, x + 3, 58, 'C'); c.rect(x - 2, 58, x + 4, 60, 'D')
+    for k in range(10):
+        c.set(46 + k, 52 - int(6 * math.sin(k / 3.0 + t)), 'C'); c.set(46 + k, 53 - int(6 * math.sin(k / 3.0 + t)), 'D')
+    c.poly([(55, 44 + (t % 2)), (60, 46), (56, 49)], 'C')
+    # body + head (round)
+    disc(c, 32, 44, 10, 9, 'ABCD')
+    disc(c, 30, 28 + b, 12, 10, 'ABCD')
+    # horns
+    part(c, [(20, 22 + b), (16, 12 + b), (24, 18 + b)], 'FGH', sm=0)
+    part(c, [(38, 18 + b), (44, 10 + b), (42, 22 + b)], 'FGH', sm=0)
+    eye(c, 25, 27 + b, face, r=3, lid='C', white='T')
+    eye(c, 35, 27 + b, face, r=3, lid='C', white='T')
+    if face == 'attack':
+        c.poly([(22, 33 + b), (36, 33 + b), (33, 37 + b), (25, 37 + b)], 'Q')
+        c.poly([(23, 33 + b), (25, 33 + b), (24, 35 + b)], 'W'); c.poly([(33, 33 + b), (35, 33 + b), (34, 35 + b)], 'W')
+        for x, y in ((6, 30), (4, 44), (10, 16)):
+            flame(c, x, y, 7, 'TUV', t)
+    elif face == 'hurt':
+        c.line(24, 34 + b, 34, 33 + b, 'Q')
+    else:
+        c.line(24, 34 + b, 34, 34 + b, 'Q'); c.set(23, 33 + b, 'Q'); c.set(35, 33 + b, 'Q')
+        c.poly([(30, 35 + b), (32, 35 + b), (31, 37 + b)], 'W')
+    # tiny guitar
+    guitar(c, 22, 46, math.radians(-150 if face == 'attack' else -160), 1)
+    thick_line(c, 24, 42, 18, 46, 'B', 3)
+    return c
+
+
+def pal_imp():
+    return make_pal('imp', {'ABCDE': '#ff6b2c', 'FGH': '#3a2a2a', 'TUV': '#ffd84a', 'K': '#5a3a2a'},
+                    {'PRS': ['#5ef0ff', '#2fa8d8', '#1a5a8a']})
+
+
+def snail(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 1, 0)[t % 4]
+    pulse = (0, 1, 2, 1)[t % 4] if face != 'attack' else 3
+    # foot / body
+    part(c, [(6, 56), (8, 48), (16, 40 + b), (22, 30 + b), (28, 34 + b), (26, 48), (58, 50), (60, 58)], 'ABCD')
+    # eye stalks
+    for x0, x1 in ((18, 14), (24, 24)):
+        c.line(x0, 32 + b, x1, 20 + b, 'C'); c.line(x0 + 1, 32 + b, x1 + 1, 20 + b, 'B')
+    eye(c, 14, 18 + b, face, r=3, lid='C')
+    eye(c, 25, 18 + b, face, r=3, lid='C')
+    if face == 'hurt':
+        c.line(12, 44, 18, 42, 'Q')
+    else:
+        c.line(12, 44, 18, 44, 'Q')
+    # shell = a loudspeaker cabinet with a round cone
+    part(c, [(28, 52), (28, 26), (34, 20), (56, 20), (60, 26), (60, 52)], 'KLMN', sm=1)
+    disc(c, 44, 34, 11 + pulse // 2, 11 + pulse // 2, 'FGH')
+    disc(c, 44, 34, 6, 6, 'KLMN')
+    c.ellipse(44, 34, 2, 2, 'Q', under=False); c.set(41, 31, 'W')
+    disc(c, 54, 47, 2, 2, 'FGH'); disc(c, 34, 47, 2, 2, 'FGH')
+    if face == 'attack' or t % 2:
+        for k in range(1, 3 if face != 'attack' else 4):         # sound rings
+            for a in range(0, 360, 2):
+                r = math.radians(a)
+                px, py = int(44 + (16 + k * 4) * math.cos(r)), int(34 + (16 + k * 4) * math.sin(r))
+                if (a // 15) % 3 != 2 and not c.filled(px, py) and py < 50:
+                    c.set(px, py, 'T')
+    return c
+
+
+def pal_snail():
+    return make_pal('snail', {'ABCDE': '#a690c8', 'FGH': '#c8c0d8', 'KLMN': '#3a2f45'},
+                    {'T': ['#ff9a3a']})
+
+
+def drake(face, t=0):
+    c = Canvas(64, 64)
+    b = (0, 1, 2, 1)[t % 4]
+    flap = (0, 3, 5, 3)[t % 4]
+    # wing behind
+    part(c, [(36, 26), (58, 4 - flap), (62, 20 - flap), (52, 24), (58, 34), (44, 36)], 'KLM', sm=1)
+    for k in range(3):
+        c.line(38, 26, 52 + k * 3, 8 + k * 8 - flap, 'B')
+    # tail
+    for k in range(12):
+        c.rect(42 + k, 50 - int(4 * math.sin(k / 3.0)), 43 + k, 52 - int(4 * math.sin(k / 3.0)), 'C')
+    c.poly([(54, 44), (62, 48), (54, 52)], 'P')
+    # legs
+    for x in (26, 38):
+        c.rect(x, 50, x + 4, 58, 'B'); c.rect(x - 2, 58, x + 5, 60, 'D')
+    # body
+    part(c, [(20, 52), (22, 36), (32, 28), (44, 32), (48, 46), (44, 54)], 'ABCD')
+    disc(c, 32, 44, 6, 7, 'FGH')
+    for y in range(38, 52, 3):
+        c.line(28, y, 36, y, 'H')
+    # neck + head
+    part(c, [(22, 36), (20, 22 + b), (28, 18 + b), (32, 30)], 'ABCD', sm=1)
+    part(c, [(4, 20 + b), (10, 14 + b), (24, 12 + b), (30, 18 + b), (26, 26 + b), (8, 26 + b)], 'ABCD')
+    part(c, [(22, 12 + b), (30, 2 + b), (28, 14 + b)], 'FGH', sm=0)
+    part(c, [(16, 13 + b), (20, 4 + b), (21, 13 + b)], 'FGH', sm=0)
+    for x in range(30, 42, 4):                    # spikes down the back
+        c.poly([(x, 28 + (x - 30) // 3), (x + 3, 24 + (x - 30) // 3), (x + 4, 30 + (x - 30) // 3)], 'P')
+    eye(c, 16, 18 + b, face, r=3, lid='C', white='T')
+    c.rect(6, 19 + b, 7, 20 + b, 'Q')
+    if face == 'attack':
+        c.poly([(4, 22 + b), (20, 22 + b), (18, 28 + b), (6, 28 + b)], 'Q')
+        for k in range(5):                         # distortion zig-zag blast
+            c.line(2 - k * 0, 24 + b, -4, 20 + b + k * 3, 'T')
+        for x in range(0, 6, 2):
+            c.line(x, 14 + x * 2, x + 3, 18 + x * 2, 'T')
+    elif face != 'hurt':
+        c.line(5, 23 + b, 18, 23 + b, 'Q')
+    return c
+
+
+def pal_drake():
+    return make_pal('drake', {'ABCDE': '#d6333a', 'FGH': '#ffd08a', 'KLM': '#5a2a4a'},
+                    {'P': ['#ffb347'], 'T': ['#fff27a']})
+
+
+def titan(face, t=0):
+    S = 96
+    c = Canvas(S, S)
+    b = (0, 1, 2, 1)[t % 4]
+    glow = 'TU'[t % 2]
+    # legs (boulders)
+    for x in (32, 54):
+        part(c, [(x - 6, 74), (x + 8, 74), (x + 10, 90), (x - 8, 90)], 'ABCD', sm=1)
+        c.rect(x - 9, 90, x + 11, 93, 'C')
+    # torso: huge rock chest
+    part(c, [(20, 74), (16, 50), (24, 34 + b), (46, 28 + b), (70, 34 + b), (78, 52), (72, 74)], 'ABCD')
+    # lava cracks
+    for pts in (((30, 40), (36, 50), (32, 60), (38, 70)), ((60, 38), (54, 48), (62, 58)), ((46, 52), (48, 62))):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            c.line(x0, y0 + b, x1, y1 + b, glow); c.line(x0 + 1, y0 + b, x1 + 1, y1 + b, 'V')
+    # head (small for his bulk), sunk between shoulders
+    part(c, [(34, 32 + b), (36, 18 + b), (46, 14 + b), (58, 18 + b), (60, 32 + b)], 'ABCD')
+    flame(c, 47, 16 + b, 14, 'TUV', t)                 # flaming crown
+    for ex in (42, 52):
+        c.rect(ex - 2, 23 + b, ex + 2, 26 + b, 'T' if face != 'hurt' else 'Q')
+        if face == 'attack':
+            c.line(ex - 3, 21 + b, ex + 3, 23 + b if ex < 47 else 21 + b, 'Q')
+    c.rect(42, 29 + b, 52, 30 + b, 'V' if face == 'attack' else 'D')
+    # arms with a flying-V guitar
+    part(c, [(24, 38), (10, 50), (4, 66), (14, 72), (26, 56)], 'ABCD', sm=1)
+    disc(c, 10, 70, 7, 6, 'ABCD')
+    part(c, [(70, 38), (84, 50), (90, 66), (80, 72), (68, 56)], 'ABCD', sm=1)
+    disc(c, 84, 70, 7, 6, 'ABCD')
+    for x, y in ((12, 56), (80, 56)):
+        c.line(x, y, x + 3, y + 4, 'U'); c.line(x + 1, y, x + 4, y + 4, 'V')
+    if face == 'attack':
+        # guitar raised over the head
+        thick_line(c, 10, 40, 40, 6, 'K', 3)
+        c.poly([(4, 46), (16, 34), (14, 52)], 'P'); c.poly([(4, 46), (0, 38), (12, 36)], 'R')
+        for x, y in ((60, 4), (72, 10), (80, 2)):
+            flame(c, x, y + 6, 8, 'TUV', t)
+    else:
+        thick_line(c, 14, 64, 44, 50 - b, 'K', 3)
+        c.poly([(6, 70), (20, 58), (18, 74)], 'P'); c.poly([(6, 70), (2, 62), (14, 60)], 'R')
+        for k in range(4):
+            c.line(18, 64 + k, 44, 50 + k - b, 'W' if k == 1 else 'K')
+    return c
+
+
+def pal_titan():
+    return make_pal('titan', {'ABCDE': '#7a5a4e', 'TUV': '#ffb347', 'K': '#2a1a1a'},
+                    {'P': ['#e5383b'], 'R': ['#a01a2a']})
+
+
 DRAWS = {
     'conductor': (conductor, pal_conductor, 96),
     'kappa': (kappa, pal_kappa, 64),
@@ -671,5 +859,9 @@ DRAWS = {
     'jelly': (jelly, pal_jelly, 64),
     'maracacrab': (maracacrab, pal_maracacrab, 64),
     'coraldragon': (coraldragon, pal_coraldragon, 96),
+    'imp': (imp, pal_imp, 64),
+    'snail': (snail, pal_snail, 64),
+    'drake': (drake, pal_drake, 64),
+    'titan': (titan, pal_titan, 96),
 }
 FLYERS = {'dragonfly', 'pigeon', 'parrot', 'jelly'}
