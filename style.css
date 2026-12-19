@@ -86,7 +86,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 .node text { fill: #fff; font-weight: 900; font-size: 20px; pointer-events: none; }
 .node .star { fill: #ffd166; }
 .node .lock { fill: #ccc; } .node .lockarc { fill: none; stroke: #ccc; stroke-width: 2; }
-.area-label { fill: rgba(255,255,255,.85); font-weight: 800; font-size: 20px; paint-order: stroke; stroke: rgba(0,0,0,.4); stroke-width: 4px; }
+.area-label { fill: rgba(255,255,255,.85); font-weight: 800; font-size: 20px; paint-order: stroke; stroke: rgba(0,0,0,.65); stroke-width: 5px; }
 @keyframes pulse { 0%,100% { stroke-width: 4; } 50% { stroke-width: 9; } }
 .map-foot { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex: 0 0 auto; }
 .map-foot .hint { text-align: left; flex: 1; }

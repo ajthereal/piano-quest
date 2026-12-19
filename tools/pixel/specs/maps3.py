@@ -1,0 +1,210 @@
+"""World maps for worlds 2-8: 250x150 pixel art, shown at 1000x600.
+
+Each map follows its world's node layout (the same LAYOUTS as js/worlds.js):
+the ground is split into the world's three areas (each pixel belongs to the
+nearest battle node's area), every area gets its own ground and props, the
+guardian gets a landmark, and a sandy road joins the nodes in order. Props
+keep clear of the road and the nodes so the game's circles stay readable."""
+import math
+import random
+
+from pixel import Palette, Canvas, hue_ramp, shape
+
+MW, MH = 250, 150
+LAYOUTS = [
+    [[90, 500], [210, 430], [300, 330], [420, 420], [520, 330], [600, 220], [700, 300], [800, 380], [890, 280], [860, 110]],
+    [[80, 150], [200, 230], [310, 160], [420, 260], [520, 360], [450, 480], [600, 520], [720, 430], [840, 500], [910, 320]],
+    [[100, 320], [220, 420], [330, 330], [430, 200], [540, 130], [650, 220], [720, 360], [820, 450], [910, 370], [870, 170]],
+]
+
+
+def mkpal(name, groups):
+    cols, ramps = {'O': '#1d1627', 'W': '#ffffff', 'Q': '#2a1f38'}, {}
+    for letters, base in groups.items():
+        if isinstance(base, list):
+            cols.update(dict(zip(letters, base)))
+        else:
+            cols.update(dict(zip(letters, hue_ramp(base, 1, len(letters) - 2, 16))))
+        ramps[letters] = letters
+    # road
+    cols.update({'1': '#f5deb3', '2': '#d9b77e', '3': '#a07a4a'})
+    return Palette(cols, ramps=ramps, name=name)
+
+
+def seg_dist(px, py, a, b):
+    ax, ay = a; bx, by = b
+    dx, dy = bx - ax, by - ay
+    L = dx * dx + dy * dy or 1
+    t = max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / L))
+    return math.hypot(px - ax - t * dx, py - ay - t * dy)
+
+
+class Map:
+    def __init__(self, layout, seed):
+        self.c = Canvas(MW, MH)
+        self.r = random.Random(seed)
+        self.nodes = [(x / 4, y / 4) for x, y in LAYOUTS[layout]]
+        self.road = list(zip(self.nodes, self.nodes[1:]))
+        self.taken = set()
+
+    def area_of(self, x, y):
+        """0-2 for the areas, 3 for the guardian's lair."""
+        wob = 5 * math.sin(x / 9.0 + y / 13.0) + 3 * math.sin(y / 5.0 - x / 17.0)
+        best, bi = 1e9, 0
+        for i, (nx, ny) in enumerate(self.nodes):
+            d = math.hypot(x - nx, y - ny) - (8 if i == 9 else 0)
+            if d < best:
+                best, bi = d + 0, i
+        d2 = math.hypot(x + wob - self.nodes[bi][0], y - wob - self.nodes[bi][1])
+        return 3 if bi == 9 and d2 < 26 else min(2, bi // 3) if bi < 9 else 2
+
+    def road_d(self, x, y):
+        return min(seg_dist(x, y, a, b) for a, b in self.road)
+
+    def free(self, x, y, rr=4, road=5):
+        if self.road_d(x, y) < road:
+            return False
+        if any(math.hypot(x - nx, y - ny) < 9 for nx, ny in self.nodes):
+            return False
+        return not any((x + dx, y + dy) in self.taken for dx in range(-rr, rr + 1) for dy in range(-rr, rr + 1))
+
+    def claim(self, x, y, rr=3):
+        for dx in range(-rr, rr + 1):
+            for dy in range(-rr, rr + 1):
+                self.taken.add((x + dx, y + dy))
+
+    def fill(self, grounds):
+        """grounds[area] = (base, speck1, speck2, density)."""
+        r, c = self.r, self.c
+        self.area = [[self.area_of(x, y) for x in range(MW)] for y in range(MH)]
+        for y in range(MH):
+            for x in range(MW):
+                a = self.area[y][x]
+                base, s1, s2, dens = grounds[a][:4]
+                v = r.random()
+                c.set(x, y, s1 if v < dens else s2 if v < dens * 1.6 else base)
+        # area borders: a dark 1px line where areas meet
+        for y in range(1, MH - 1):
+            for x in range(1, MW - 1):
+                a = min(2, self.area[y][x])
+                if min(2, self.area[y + 1][x]) != a or min(2, self.area[y][x + 1]) != a:
+                    c.set(x, y, grounds[a][4] if len(grounds[a]) > 4 else 'Q')
+
+    def water(self, pts, deep='k', mid='l', light='m', shore='n'):
+        m = shape(MW, MH, pts=pts, smooth_n=2).mask()
+        c, r = self.c, self.r
+        for (x, y) in m:
+            edge = any((x + dx, y + dy) not in m for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)))
+            c.set(x, y, light if edge else (mid if (x // 3 + y // 2) % 7 == 0 else deep))
+            self.taken.add((x, y))
+        for (x, y) in m:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if (x + dx, y + dy) not in m:
+                    c.set(x + dx, y + dy, shore)
+        for _ in range(len(m) // 40):
+            x, y = r.choice(list(m))
+            if all((x + k, y) in m for k in range(4)):
+                c.line(x, y, x + 3, y, light)
+
+    def draw_road(self):
+        c = self.c
+        for y in range(MH):
+            for x in range(MW):
+                d = self.road_d(x, y)
+                if d < 1.6:
+                    c.set(x, y, '1' if (x + y) % 5 else '2')
+                elif d < 2.6:
+                    c.set(x, y, '3')
+
+    def scatter(self, area, n, fn, rr=4, tries=4000):
+        r, placed = self.r, 0
+        for _ in range(tries):
+            if placed >= n:
+                break
+            x, y = r.randrange(4, MW - 4), r.randrange(6, MH - 3)
+            if self.area[y][x] != area or not self.free(x, y, rr):
+                continue
+            fn(self.c, x, y, r)
+            self.claim(x, y, rr)
+            placed += 1
+
+    def image(self, pal):
+        return self.c.to_image(pal).resize((MW * 4, MH * 4), 0)
+
+    def keep_clear(self, x, y, rr):
+        self.claim(int(x), int(y), rr)
+
+
+# ---------------------------------------------------------------- props
+def pine(c, x, y, r, ramp='EFGH'):
+    for k, w in enumerate((1, 2, 3, 4)):
+        c.rect(x - w, y - 8 + k * 2, x + w, y - 7 + k * 2, ramp[min(3, k)])
+    c.set(x - 1, y - 8, ramp[0]); c.rect(x, y - 1, x, y, 'Q')
+
+
+def bamboo_tuft(c, x, y, r):
+    for k in range(-2, 3):
+        h = 8 + r.randrange(4)
+        col = 'EFG'[(k + 2) % 3]
+        c.line(x + k * 2, y, x + k * 2, y - h, col)
+        c.set(x + k * 2, y - h // 2, 'H')
+        c.set(x + k * 2 + 1, y - h + 1, 'F'); c.set(x + k * 2 - 1, y - h + 2, 'F')
+
+
+def mini_torii(c, x, y, r):
+    c.rect(x - 3, y - 6, x + 3, y - 6, 'T'); c.rect(x - 4, y - 7, x + 4, y - 7, 'O')
+    c.line(x - 2, y - 5, x - 2, y, 'U'); c.line(x + 2, y - 5, x + 2, y, 'U'); c.rect(x - 2, y - 4, x + 2, y - 4, 'V')
+
+
+def stone_lantern(c, x, y, r):
+    c.rect(x - 1, y - 2, x + 1, y, 'w'); c.rect(x - 2, y - 5, x + 2, y - 3, 'v'); c.set(x, y - 4, 's')
+    c.poly([(x - 3, y - 5), (x + 3, y - 5), (x, y - 8)], 'v')
+
+
+def pagoda(c, x, y):
+    for t in range(4):
+        w = 9 - t * 2
+        yy = y - t * 7
+        c.rect(x - w + 2, yy - 4, x + w - 2, yy, 'Y')
+        c.rect(x - w + 3, yy - 3, x - w + 3, yy - 2, 's'); c.rect(x + w - 3, yy - 3, x + w - 3, yy - 2, 's')
+        c.poly([(x - w - 2, yy - 4), (x + w + 2, yy - 4), (x + w - 1, yy - 7), (x - w + 1, yy - 7)], 'T')
+        c.set(x - w - 3, yy - 5, 'T'); c.set(x + w + 3, yy - 5, 'T')
+    c.line(x, y - 28, x, y - 33, 'O')
+
+
+def sakura(c, x, y, r):
+    c.rect(x, y - 2, x, y, 'Q')
+    c.ellipse(x, y - 5, 3, 3, 'p', under=False); c.set(x - 1, y - 6, 'q'); c.set(x + 1, y - 4, 'r')
+
+
+# ---------------------------------------------------------------- worlds
+def map_bamboo():
+    P = mkpal('map_bamboo', {
+        'abcd': '#f0d39a',      # sand
+        'efgh': '#6cc06a',      # grove grass
+        'ijj': '#2f6a5a',       # shrine moss
+        'klmn': ['#2f5f9e', '#3d78b8', '#7cc0e8', '#f7e7b8'],   # sea
+        'EFGH': '#4aa65a',      # bamboo / pines
+        'TUV': ['#e0453a', '#c0392b', '#8a2a22'],
+        'Y': ['#2a2440'], 's': ['#ffd97a'], 'vw': ['#d8d2f0', '#9a96b8'],
+        'pqr': ['#ffb7d0', '#ffffff', '#e889aa'],
+    })
+    m = Map(1, 21)
+    m.fill([('a', 'b', 'c', .12, 'd'), ('e', 'f', 'g', .16, 'h'), ('i', 'j', 'h', .14, 'Q'), ('i', 'j', 'j', .14, 'Q')])
+    # the sea along the top-left and bottom edges
+    m.water([(-5, -5), (70, -5), (58, 14), (30, 22), (-5, 30)])
+    m.water([(-5, 150), (-5, 112), (40, 104), (80, 118), (96, 155)])
+    m.draw_road()
+    m.keep_clear(m.nodes[9][0], m.nodes[9][1] - 20, 14)
+    m.scatter(0, 18, pine, rr=4)
+    m.scatter(0, 4, mini_torii, rr=5)
+    m.scatter(1, 70, bamboo_tuft, rr=3)
+    m.scatter(2, 14, stone_lantern, rr=4)
+    m.scatter(2, 10, sakura, rr=4)
+    bx, by = m.nodes[9]
+    pagoda(m.c, int(bx), int(by) - 9)
+    return m.image(P)
+
+
+MAPS = {'map_bamboo': map_bamboo}
+IMAGES = {k: (f, f'map/{k}.png') for k, f in MAPS.items()}

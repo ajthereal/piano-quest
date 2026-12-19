@@ -440,7 +440,7 @@ const MapScreen = {
         <defs><linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f77"/><stop offset="1" stop-color="${w.color}"/></linearGradient></defs>
         <rect width="1000" height="600" fill="url(#gSky)"/>
         ${mapImg ? `<image href="${mapImg}" x="0" y="0" width="1000" height="600" preserveAspectRatio="none" class="pximg"/>` : `<polyline points="${path}" class="road"/>`}
-        ${nodes}${mapImg ? '' : labels}
+        ${nodes}${mapImg && w.id === 'meadow' ? '' : labels}
       </svg><div class="token" id="token" style="left:${at.x / 10}%;top:${at.y / 6}%"></div></div></div>
       <div class="map-foot"><span class="hint">${w.name} · ${w.genre}: ${w.lesson}. Tap the glowing circle to travel and fight.</span><button class="btn small" id="mPractice">Practice Room</button><button class="btn small ghost" id="mSettings">Settings</button></div>
     </div>`, 'map');
