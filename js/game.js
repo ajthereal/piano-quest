@@ -43,11 +43,14 @@ const Hero = {
 /* art slots: <div class="slot" data-spr="id" data-node="i"> get a pixel sprite, or the SVG drawing if there is none */
 function heroSlot(cls) { return `<div class="slot ${cls || ''}" data-spr="hero_battle"></div>`; }
 function monSlot(i, cls) { return `<div class="slot ${cls || ''}" data-spr="${NODES[i].spr}" data-node="${i}"></div>`; }
+function stoneSlot(name, got, color) { return `<div class="slot stone-slot" data-spr="${got ? 'songstone_' + name.toLowerCase() : 'songstone_empty'}" data-anim="${got ? 'shine' : 'idle'}" data-color="${got ? color : '#556'}"></div>`; }
 function fillSlots(root) {
   $$('.slot', root).forEach(el => {
     const id = el.dataset.spr, ni = el.dataset.node;
-    const fb = ni !== undefined ? Art.monster(NODES[ni].kind, NODES[ni].c1, NODES[ni].c2) : Art.hero();
-    el._spr = mountSprite(el, id, fb);
+    const fb = el.dataset.color ? Art.songstone(el.dataset.color) : ni !== undefined ? Art.monster(NODES[ni].kind, NODES[ni].c1, NODES[ni].c2) : Art.hero();
+    const opts = { anim: el.dataset.anim };
+    if (el.closest('.battle')) opts.scale = () => Battle.pxScale || 8;
+    el._spr = mountSprite(el, id, fb, opts);
   });
 }
 function unlocked(i) { return i === 0 || !!Store.d.beaten[NODES[i - 1].id]; }
@@ -184,8 +187,11 @@ const Runner = {
     const el = $('#nt' + i);
     if (el) {
       el.classList.add(grade === 'miss' || grade === 'wrong' ? 'bad' : 'good', 'g-' + grade);
+      const word = { perfect: 'Perfect!', great: 'Great', ok: dt < 0 ? 'Early' : 'Late', miss: 'Miss', wrong: 'Wrong note' }[grade];
       const mk = $('.mark', el);
-      if (mk) mk.textContent = { perfect: 'Perfect', great: 'Great', ok: dt < 0 ? 'Early' : 'Late', miss: 'Miss', wrong: 'Oops' }[grade];
+      if (mk && (grade === 'miss' || grade === 'wrong')) mk.textContent = '✕';
+      const gl = $('#grade');
+      if (gl) { gl.textContent = word; gl.className = 'grade g-' + grade; void gl.offsetWidth; gl.classList.add('pop-in'); }
     }
     this.nextExpected();
     if (this.cb.onJudge) this.cb.onJudge(i, grade, r);
@@ -203,7 +209,8 @@ const Runner = {
       else if (beat < 0) { cd.textContent = ''; cd.className = 'countdown'; }
       else { cd.textContent = ''; cd.className = 'countdown'; }
     }
-    if (ph && this.cb.xOf) {
+    if (this.cb.head) this.cb.head((now - this.tPhrase) / this.msb);
+    else if (ph && this.cb.xOf) {
       const pb = (now - this.tPhrase) / this.msb;
       if (pb >= -0.3) { ph.style.opacity = 1; ph.setAttribute('x1', this.cb.xOf(pb)); ph.setAttribute('x2', this.cb.xOf(pb)); }
       else ph.style.opacity = 0;
@@ -286,7 +293,7 @@ const MapScreen = {
       const st = d.beaten[n.id] ? 'done' : unlocked(i) ? 'open' : 'locked';
       nodes += `<g class="node ${st}${n.boss ? ' boss' : ''}" data-i="${i}" transform="translate(${n.x} ${n.y})"><circle class="hit" r="44"/><circle r="${n.boss ? 30 : 22}"/>${st === 'done' ? '<path class="star" d="M0 -11 L3 -3 L11 -3 L5 2 L7 10 L0 5 L-7 10 L-5 2 L-11 -3 L-3 -3 Z"/>' : st === 'locked' ? '<rect x="-6" y="-3" width="12" height="9" rx="2" class="lock"/><path d="M-4 -3 v-3 a4 4 0 0 1 8 0 v3" class="lockarc"/>' : `<text y="6" text-anchor="middle">${n.boss ? '♛' : '!'}</text>`}</g>`;
     });
-    const stones = ['Melody', 'Rhythm', 'Harmony'].map(s => { const n = NODES.find(x => x.stone === s), got = d.stones.indexOf(s) >= 0; return `<span class="st ${got ? 'got' : ''}" title="Songstone of ${s}">${Art.songstone(got ? n.color : '#556')}</span>`; }).join('');
+    const stones = ['Melody', 'Rhythm', 'Harmony'].map(s => { const n = NODES.find(x => x.stone === s), got = d.stones.indexOf(s) >= 0; return `<span class="st ${got ? 'got' : ''}" title="Songstone of ${s}">${stoneSlot(s, got, n.color)}</span>`; }).join('');
     UI.show(`<div class="screen map-screen">
       <div class="topbar"><button class="btn small ghost" id="mBack">Title</button>
         <div class="stats win"><b>${esc(d.name)}</b> Lv ${d.level} ${UI.bar('xp', d.xp, Hero.xpNext())}<span class="stones">${stones}</span></div>${UI.micChip()}</div>
@@ -301,7 +308,7 @@ const MapScreen = {
         <g fill="#8fd3fe" opacity=".8">${[[700, 330], [760, 380], [900, 300], [850, 420], [950, 380]].map(p => `<path d="M${p[0]} ${p[1]} l10 -26 l10 26 Z"/>`).join('')}</g>
         <path d="M700 120 L720 40 L740 120 Z M860 120 L880 40 L900 120 Z M720 120 H880 V140 H720 Z M770 120 V60 H830 V120 Z" fill="#2b1b3d"/>
         <path d="M785 60 l15 -24 l15 24 Z" fill="#ff006e"/>`}
-        <polyline points="${path}" class="road"/>
+        ${Assets.img('map') ? '' : `<polyline points="${path}" class="road"/>`}
         ${nodes}
         <text x="110" y="590" class="area-label">Whispering Meadow</text><text x="420" y="590" class="area-label">Echo Woods</text><text x="760" y="590" class="area-label">Crystal Caverns</text><text x="800" y="24" class="area-label" text-anchor="middle">Noise Castle</text>
       </svg><div class="token" id="token" style="left:${at.x / 10}%;top:${at.y / 6}%"></div></div></div>
@@ -371,11 +378,13 @@ const Battle = {
         <div class="fighter enemy-side"><div class="nameplate win"><b>${n.name}</b><div id="eHp">${UI.bar('hp enemy', this.hp, this.maxHp)}</div></div>${monSlot(i, 'spr" id="monSpr')}</div>
       </div>
       <div class="msg win" id="bMsg"></div>
-      <div class="spell win waiting" id="spell"><div class="countdown" id="countdown"></div><div class="staff-box" id="staffBox"></div><div class="combo" id="combo"></div></div>
+      <div class="spell win waiting" id="spell"><div class="countdown" id="countdown"></div><div class="grade" id="grade"></div><div class="staff-box" id="staffBox"></div><div class="combo" id="combo"></div></div>
       <div class="keys-box" id="keysBox"></div>
     </div>`, 'battle');
     $('#bRun').onclick = () => { if (confirm('Run away from this battle?')) Battle.leave(); };
     this.heroS = $('#heroSpr')._spr; this.monS = $('#monSpr')._spr;
+    if (n.boss) $('.battle').classList.add('boss-fight');
+    this.sizePx(); window.onresize = () => { if (UI.screen === 'battle') this.sizePx(); };
     const bg = Assets.img('bg_' + AREAS[n.area].bg);
     if (bg) { const sc = $('.battle'); sc.classList.add('has-bg'); sc.style.setProperty('--bg', `url("${bg}")`); }
     this.keysVisible();
@@ -387,6 +396,13 @@ const Battle = {
     const intro = keep ? 'The song plays on. Get ready!' : n.boss ? 'The Noise King laughs: "No one plays music in MY kingdom!"' : `${n.name} blocks the path!`;
     this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
     this.arm(ph);
+  },
+  /* sprites use the same pixel size as the backdrop (256x144 drawn to cover the arena), rounded to whole pixels */
+  sizePx() {
+    const a = $('.arena'); if (!a) return;
+    const r = a.getBoundingClientRect();
+    this.pxScale = Math.max(1, Math.round(Math.max(r.width / 256, r.height / 144)));
+    Sprite.live.forEach(sp => { sp.scale = 0; });
   },
   makeSpell() {
     const t = tierFor(this.n.area, Store.d.level, this.enraged ? 2 : 0);
@@ -410,8 +426,8 @@ const Battle = {
     this.armT = setTimeout(() => {
       if (!this.active) return;
       this.turn++;
-      const r = Staff.render(ph, { names: Store.d.names, beat: staffBeat() });
-      $('#staffBox').innerHTML = r.svg; $('#combo').textContent = '';
+      const r = Staff.fit(ph, { names: Store.d.names, beat: staffBeat() });
+      $('#staffBox').innerHTML = r.svg; $('#combo').textContent = ''; $('#grade').textContent = '';
       $('#spell').classList.add('live');
       // the bard plays along: his cast loop steps on the song's half-beat while the spell runs
       const castAt = Snd.perfAt(BattleSong.barA(ph.readBar + 2)) - performance.now();
@@ -420,7 +436,7 @@ const Battle = {
       this.say(`Your turn! A ${ph.notes.length}-note spell in ${ph.key === 'C' ? 'C major' : ph.key.replace('b', '♭') + ' major'}.`);
       this.combo = 0; this.dealt = 0; Runner.usedTap = false;
       Runner.run(ph, ph.tier, {
-        xOf: r.xOf,
+        xOf: r.xOf, head: r.head,
         onJudge: (i, grade) => this.onNote(grade),
         onDone: s => this.afterSpell(s),
         onAbort: msg => this.pause(msg)
@@ -452,6 +468,7 @@ const Battle = {
     setTimeout(() => {
       const ms = $('#monSpr'); if (ms) { ms.classList.remove('hit'); void ms.offsetWidth; ms.classList.add('hit'); }
       if (this.monS) this.monS.play('hurt', true);
+      fxBurst($('#fx'), 'fx_spell_hit', $('#monSpr'), 'burst');
       this.popup(dmg, grade, 'enemy');
       const eh = $('#eHp'); if (eh) eh.innerHTML = UI.bar('hp enemy', this.hp, this.maxHp);
     }, 380);
@@ -502,6 +519,7 @@ const Battle = {
       this.php = Math.max(0, this.php - dmg);
       const hs = $('#heroSpr'); if (hs) { hs.classList.remove('hit'); void hs.offsetWidth; hs.classList.add('hit'); }
       if (this.heroS) this.heroS.play('hurt', true);
+      fxBurst($('#fx'), 'fx_noise_hit', $('#heroSpr'), 'slash');
       this.popup('-' + dmg, 'hurt', 'hero');
       const ph = $('#pHp'); if (ph) ph.innerHTML = UI.bar('hp', this.php, this.pMax);
       const pt = $('#pHpTxt'); if (pt) pt.textContent = this.php + ' / ' + this.pMax;
@@ -520,14 +538,16 @@ const Battle = {
     if (!this.active) return;
     this.halt();
     const n = this.n, d = Store.d, first = !d.beaten[n.id];
-    const ms = $('#monSpr'); if (ms) ms.classList.add('gone');
+    const ms = $('#monSpr');
+    if (this.monS && Assets.anim(this.monS.sp, 'defeat') && (this.monS.sp.anims || this.monS.sp.animations).defeat) this.monS.play('defeat', false, null, true);
+    else if (ms) ms.classList.add('gone');
     Music.play(SONGS.win);
     let xp = Math.round((n.boss ? 120 : n.stone ? 30 : 18) * (n.area + 1) * (first ? 1 : 0.6));
     d.beaten[n.id] = true; d.xp += xp;
     let lv = '';
     while (d.xp >= Hero.xpNext()) { d.xp -= Hero.xpNext(); d.level++; lv = `<p class="lvup">Level up! ${esc(d.name)} is now level ${d.level}. More HP, stronger spells, and the spells get a little longer.</p>`; }
     let stone = '';
-    if (n.stone && d.stones.indexOf(n.stone) < 0) { d.stones.push(n.stone); stone = `<div class="stone-get">${Art.songstone(n.color)}<p>You found the <b>Songstone of ${n.stone}</b>!${d.stones.length === 3 ? ' All three are back. The castle gate opens!' : ''}</p></div>`; }
+    if (n.stone && d.stones.indexOf(n.stone) < 0) { d.stones.push(n.stone); stone = `<div class="stone-get">${stoneSlot(n.stone, true, n.color)}<p>You found the <b>Songstone of ${n.stone}</b>!${d.stones.length === 3 ? ' All three are back. The castle gate opens!' : ''}</p></div>`; }
     Store.save();
     if (lv) setTimeout(() => Music.play(SONGS.levelup), 1600);
     setTimeout(() => {
@@ -577,7 +597,7 @@ const Practice = {
           <h3>3. Timing check</h3><p class="small">Play any note right on each click. I count 4 clicks first, then listen to 8.</p>
           <button class="btn small" id="prTime">Start timing check</button><p class="muted small" id="prTimeMsg">Delay now: ${Store.d.lat} ms</p></div>
         <div class="win card wide"><h3>4. Practice spells</h3><p class="small">A spell with no enemy. Pick a level:</p><div class="row wrap" id="prAreas">${opts}</div>
-          <div class="spell" id="spell"><div class="countdown" id="countdown"></div><div class="staff-box" id="staffBox"></div></div><p id="prRes" class="small"></p></div>
+          <div class="spell" id="spell"><div class="countdown" id="countdown"></div><div class="grade" id="grade"></div><div class="staff-box" id="staffBox"></div></div><p id="prRes" class="small"></p></div>
       </div><div class="keys-box" id="keysBox"></div></div>`, 'practice');
     $('#prBack').onclick = () => { Runner.stop(); Mic.calEnd(); (Store.d.seenIntro ? MapScreen : Title).open(); };
     $('#prMic').onclick = () => { if (Mic.state === 'on') Mic.stop(); else Mic.start(); };
@@ -631,11 +651,11 @@ const Practice = {
   },
   spell(area) {
     Mic.calEnd();
-    const tier = tierFor(area, Store.d.level, 0), ph = makePhrase(tier), r = Staff.render(ph, { names: Store.d.names, beat: staffBeat() });
+    const tier = tierFor(area, Store.d.level, 0), ph = makePhrase(tier), r = Staff.fit(ph, { names: Store.d.names, beat: staffBeat() });
     $('#staffBox').innerHTML = r.svg; $('#prRes').textContent = '';
     Runner.usedTap = false;
     Runner.run(ph, tier, {
-      xOf: r.xOf,
+      xOf: r.xOf, head: r.head,
       onDone: s => {
         const el = $('#prRes'); if (!el) return;
         el.textContent = s.problem || `${s.hits} of ${s.n} notes: ${s.g.perfect} perfect, ${s.g.great} great, ${s.g.ok} early or late, ${s.g.wrong} wrong, ${s.g.miss} missed.${s.full ? ' Full combo!' : ''} Tap a level for another spell.`;

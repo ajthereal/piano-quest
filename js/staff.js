@@ -31,11 +31,11 @@ const Staff = {
       const d = k.sig > 0 ? SHARP_STEPS[i] : FLAT_STEPS[i];
       s += accPath(k.sig > 0 ? '#' : 'b', 70 + i * 14, sy(d));
     }
-    s += `<text class="ts" x="${tx}" y="${yTop + 26}" text-anchor="middle">4</text><text class="ts" x="${tx}" y="${yTop + 54}" text-anchor="middle">4</text>`;
+    if (!opts.noTS) s += `<text class="ts" x="${tx}" y="${yTop + 26}" text-anchor="middle">4</text><text class="ts" x="${tx}" y="${yTop + 54}" text-anchor="middle">4</text>`;
     for (let b = 1; b <= ph.bars; b++) {
       const bx = b === ph.bars ? width - 6 : xOf(b * 4) - 22;
       s += `<line class="sl bar" x1="${bx}" x2="${bx}" y1="${yTop}" y2="${yBot}"/>`;
-      if (b === ph.bars) s += `<line class="sl bar thick" x1="${bx - 5}" x2="${bx - 5}" y1="${yTop}" y2="${yBot}"/>`;
+      if (b === ph.bars && opts.endBar !== false) s += `<line class="sl bar thick" x1="${bx - 5}" x2="${bx - 5}" y1="${yTop}" y2="${yBot}"/>`;
     }
     // notes
     const notes = ph.notes;
@@ -46,7 +46,7 @@ const Staff = {
     }
     notes.forEach((nt, i) => {
       const x = xOf(nt.beat), y = sy(nt.d);
-      let g = `<g class="note" id="nt${i}">`;
+      let g = `<g class="note" id="nt${(opts.idBase || 0) + i}">`;
       g += `<circle class="halo" cx="${x}" cy="${y}" r="17"/>`;
       // ledger lines
       for (let ld = 28; ld >= nt.d; ld -= 2) { const ly = sy(ld); g += `<line class="ledger" x1="${x - 13}" x2="${x + 13}" y1="${ly}" y2="${ly}"/>`; }
@@ -77,10 +77,32 @@ const Staff = {
       g += '</g>';
       s += g;
     });
-    s += `<line class="playhead" id="playhead" x1="0" x2="0" y1="${yTop - 26}" y2="${yBot + 26}"/>`;
+    s += `<line class="playhead" id="playhead${opts.row === undefined ? '' : opts.row}" x1="0" x2="0" y1="${yTop - 26}" y2="${yBot + 26}"/>`;
     const h = opts.names ? 170 : 150;
-    return { svg: `<svg class="staff" viewBox="0 0 ${width} ${h}" preserveAspectRatio="xMidYMid meet">${s}</svg>`, xOf, width };
+    return { svg: `<svg class="staff" viewBox="0 0 ${width} ${h}" preserveAspectRatio="xMidYMid meet">${s}</svg>`, inner: s, xOf, width, h };
   },
+  /* a 2-bar spell on two lines (one bar each), for narrow portrait screens: bigger notes */
+  render2(ph, opts) {
+    opts = opts || {};
+    let body = '', W = 0, H = 0, idBase = 0, xOf0 = null;
+    for (let r = 0; r < ph.bars; r++) {
+      const notes = ph.notes.filter(n => n.bar === r).map(n => Object.assign({}, n, { beat: n.beat - 4 * r, bar: 0 }));
+      const part = Staff.render({ key: ph.key, notes, beats: 4, bars: 1 }, Object.assign({}, opts, { idBase, row: r, noTS: r > 0, endBar: r === ph.bars - 1 }));
+      body += `<g transform="translate(0 ${H})">${part.inner}</g>`;
+      idBase += notes.length; W = Math.max(W, part.width); H += part.h - 18; if (!xOf0) xOf0 = part.xOf;
+    }
+    const xOf = b => xOf0(b - 4 * Math.min(ph.bars - 1, Math.max(0, Math.floor(b / 4))));
+    const head = pb => {
+      for (let r = 0; r < ph.bars; r++) {
+        const el = document.getElementById('playhead' + r); if (!el) continue;
+        const on = pb >= -0.3 && Math.min(ph.bars - 1, Math.max(0, Math.floor(pb / 4))) === r;
+        el.style.opacity = on ? 1 : 0; if (on) { const x = xOf0(pb - 4 * r); el.setAttribute('x1', x); el.setAttribute('x2', x); }
+      }
+    };
+    return { svg: `<svg class="staff two" viewBox="0 0 ${W} ${H + 18}" preserveAspectRatio="xMidYMid meet">${body}</svg>`, xOf, head, width: W };
+  },
+  /* pick one line or two to fit the screen */
+  fit(ph, opts) { return ph.bars === 2 && innerWidth < 560 && innerHeight > innerWidth ? Staff.render2(ph, opts) : Staff.render(ph, opts); },
   /* a single note on a small staff (practice screen) */
   single(midi) {
     if (midi === null || midi === undefined) return Staff.render({ key: 'C', notes: [], beats: 1, bars: 1 }).svg;

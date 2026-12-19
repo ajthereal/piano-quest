@@ -232,6 +232,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 .battle .fighter { min-height: 0; }
 .spell { margin-top: 30px; }
 @media (max-width: 520px) {
+  .staff.two { max-height: 40vh; }
   .screen { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
   .battle { gap: 6px; }
   .battle .fighter { width: 46%; }
@@ -262,3 +263,16 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
   .logo .l1 { font-size: 2rem; } .logo .l2 { font-size: 2.6rem; }
   .story-art { display: none; }
 }
+
+.fxbox { position: absolute; pointer-events: none; }
+.stones .stone-slot { width: 22px; height: 22px; }
+.stone-get .stone-slot { width: 48px; height: 48px; flex: 0 0 auto; }
+.battle.boss-fight .enemy-side .spr { max-height: 380px; }
+.battle.boss-fight .enemy-side { width: 58%; max-width: 420px; }
+.battle.boss-fight .hero-side { width: 38%; }
+
+.grade { position: absolute; left: 14px; top: 6px; font-weight: 900; text-shadow: 0 2px 0 #0c1033; color: #8ef0a8; z-index: 2; }
+.grade.g-perfect { color: #ffd166; } .grade.g-miss, .grade.g-wrong { color: #ff9b9b; } .grade.g-ok { color: #c9c6f0; }
+.grade.pop-in { animation: gpop .35s ease-out; }
+@keyframes gpop { from { transform: scale(1.5); } }
+.staff .mark { font-size: 16px; }

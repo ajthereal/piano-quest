@@ -1,6 +1,11 @@
 /* ==== PIXEL ASSETS: loads assets/manifest.json and draws sprite-sheet animations ====
    Anything missing falls back to the SVG art in art.js, so the game always has something to show. */
 'use strict';
+const ASSET_ALIAS = {
+  hero_battle: 'bard_battle', hero_map: 'bard_overworld', map: 'world_map',
+  slime: 'static_slime', beetle: 'buzz_beetle', toad: 'grumble_toad', bat: 'clatter_bat', moth: 'mute_moth',
+  wolf: 'rattle_wolf', crab: 'crackle_crab', golem: 'echo_golem', wyrm: 'feedback_wyrm', king: 'noise_king'
+};
 const Assets = {
   ready: false, sprites: {}, images: {}, failed: [],
   async load() {
@@ -20,11 +25,16 @@ const Assets = {
     Object.entries(man.sprites || {}).forEach(([id, s]) => {
       jobs.push(img(s.file, im => { this.sprites[id] = Object.assign({}, s, { img: im, src: 'assets/' + s.file }); }));
     });
-    Object.entries(man.images || {}).forEach(([id, p]) => {
+    Object.entries(Object.assign({}, man.stills || {}, man.images || {})).forEach(([id, p]) => {
       const path = typeof p === 'string' ? p : p.file;
       jobs.push(img(path, im => { this.images[id] = { img: im, src: 'assets/' + path }; }));
     });
     await Promise.all(jobs);
+    // the art session's names -> the names the game asks for
+    Object.entries(ASSET_ALIAS).forEach(([want, have]) => {
+      if (!this.sprites[want] && this.sprites[have]) this.sprites[want] = this.sprites[have];
+      if (!this.images[want] && this.images[have]) this.images[want] = this.images[have];
+    });
     this.ready = true;
     if (this.failed.length && window.UI) UI.toast(`${this.failed.length} pixel art file(s) could not load, so simple drawings are shown for those.`, 6000);
     return true;
@@ -45,13 +55,13 @@ class Sprite {
     this.el = document.createElement('div'); this.el.className = 'px ' + (opts.cls || '');
     this.inner = document.createElement('div'); this.inner.className = 'px-in';
     this.el.appendChild(this.inner);
-    this.flip = !!opts.flip; this.maxScale = opts.maxScale || 8;
-    this.play('idle'); Sprite.live.add(this);
+    this.flip = !!opts.flip; this.maxScale = opts.maxScale || 8; this.want = opts.scale || null;
+    this.play(opts.anim || 'idle'); Sprite.live.add(this);
   }
   /* name: animation; once: play one time then go back to idle; beatSync: a function giving the song's beat (frames step on half-beats) */
-  play(name, once, beatSync) {
+  play(name, once, beatSync, hold) {
     const a = Assets.anim(this.sp, name); if (!a) return this;
-    this.name = name; this.a = a; this.once = !!once; this.beatSync = beatSync || null;
+    this.name = name; this.a = a; this.once = !!once; this.hold = !!hold; this.beatSync = beatSync || null; this.onEnd = null;
     this.t0 = performance.now(); this.frame = -1; this.draw(true);
     return this;
   }
@@ -61,7 +71,8 @@ class Sprite {
     const durs = a.durations_ms || Array.from({ length: n }, () => 1000 / (a.fps || 8));
     const total = durs.reduce((x, y) => x + y, 0);
     let t = now - this.t0;
-    if (this.once && t >= total) { this.play('idle'); return 0; }
+    if (this.hold && t >= total) return n - 1;
+    if (this.once && t >= total) { const cb = this.onEnd; this.play('idle'); if (cb) cb(); return this.frameAt(now); }
     t = t % total;
     for (let i = 0; i < n; i++) { if (t < durs[i]) return i; t -= durs[i]; }
     return n - 1;
@@ -69,7 +80,8 @@ class Sprite {
   fit() {
     const box = this.el.getBoundingClientRect(), sp = this.sp;
     if (!box.width || !box.height) return;
-    const s = Math.max(1, Math.min(this.maxScale, Math.floor(Math.min(box.width / sp.frame_w, box.height / sp.frame_h))));
+    let s = Math.max(1, Math.min(this.maxScale, Math.floor(Math.min(box.width / sp.frame_w, box.height / sp.frame_h))));
+    if (this.want) s = Math.max(1, Math.min(s, this.want()));
     if (s === this.scale) return;
     this.scale = s;
     const st = this.inner.style;
@@ -94,6 +106,18 @@ Sprite.live = new Set();
 window.addEventListener('resize', () => Sprite.live.forEach(s => { s.scale = 0; }));
 
 /* put a sprite (or the SVG fallback) into a container; returns the Sprite or null */
+/* a one-shot effect (spark, slash) centred on an element; removed when it ends */
+function fxBurst(layer, id, target, anim) {
+  if (!layer || !target || !Assets.has(id)) return false;
+  const lr = layer.getBoundingClientRect(), tr = target.getBoundingClientRect();
+  const box = document.createElement('div'); box.className = 'fxbox';
+  const sz = Math.min(tr.width, tr.height) * 0.7;
+  Object.assign(box.style, { left: (tr.left - lr.left + tr.width / 2 - sz / 2) + 'px', top: (tr.top - lr.top + tr.height * 0.55 - sz / 2) + 'px', width: sz + 'px', height: sz + 'px' });
+  layer.appendChild(box);
+  const s = new Sprite(id, { anim, maxScale: 8 }); box.appendChild(s.el); s.play(anim, true); s.onEnd = () => box.remove();
+  setTimeout(() => box.remove(), 1500);
+  return true;
+}
 function mountSprite(container, id, fallbackHtml, opts) {
   container.innerHTML = '';
   if (Assets.has(id)) { const s = new Sprite(id, opts); container.appendChild(s.el); return s; }
