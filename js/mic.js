@@ -34,7 +34,7 @@ const Mic = {
         this.nodes = [src, hp, gn, lim];
         this.buf = new Float32Array(this.an.fftSize);
         this.L = new Det.Listener(c.sampleRate, { adaptive: true, factor: sensFactor(), loud: sensLoud(), gateCal: Store.d.gateCal, log: this.ear });
-        this.L.setExpected(this.expected);
+        this.setExpected(this.expected);
         stream.getTracks().forEach(t => { t.onended = () => this.fail('The microphone stopped. Tap the mic button to turn it on again.'); });
         try { c.resume(); } catch (e) {}
         clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 25);
@@ -56,9 +56,14 @@ const Mic = {
     this.stream = null; this.an = null; this.L = null; this.cal = null;
     if (!keepErr) this.setState('off');
   },
-  setExpected(midi) {
-    this.expected = midi === null || midi === undefined ? null : [midi];
-    if (this.L && !this.cal) this.L.setExpected(this.expected);
+  /* null, one note or two notes (both hands): two notes use Cat-Piano's two-note listener */
+  setExpected(midis) {
+    const arr = midis === null || midis === undefined ? null : Array.isArray(midis) ? midis.slice(0, 2) : [midis];
+    this.expected = arr;
+    if (this.L && !this.cal) {
+      if (arr && arr.length === 2) { this.L.setExpected(null); this.L.setTargets(arr); }
+      else { this.L.setTargets(null); this.L.setExpected(arr); }
+    }
   },
   applySens() { if (this.L) { this.L.setSens(sensFactor(), sensLoud()); this.L.setCal(Store.d.gateCal); } },
   resetEar() { if (this.L) this.L.reset(); this.heard = { loud: 0, pitched: 0 }; },
@@ -66,9 +71,9 @@ const Mic = {
   calStart(cb) {
     if (this.state !== 'on' || !this.L) { cb('The mic is off. Turn it on first, then try again.', 'err'); return; }
     this.cal = { cb, peaks: [], cur: null, until: performance.now() + 45000 };
-    this.L.setCalMode(true); this.L.setExpected(null); cb('Play your softest note 5 times. Heard 0 of 5', '');
+    this.L.setCalMode(true); this.L.setExpected(null); this.L.setTargets(null); cb('Play your softest note 5 times. Heard 0 of 5', '');
   },
-  calEnd() { if (this.L) { this.L.setCalMode(false); this.L.setExpected(this.expected); } this.cal = null; },
+  calEnd() { this.cal = null; if (this.L) { this.L.setCalMode(false); this.setExpected(this.expected); } },
   calTick(out, now) {
     const c = this.cal; if (!c) return;
     if (c.cur) { if (out.rms > c.cur.max) c.cur.max = out.rms; if (now - c.cur.t > 260) { c.peaks.push(c.cur.max); c.cur = null; c.cb('Play your softest note 5 times. Heard ' + c.peaks.length + ' of 5', ''); } }
@@ -95,12 +100,14 @@ const Mic = {
     if (out.rms > (out.gate || 0.01) * 1.5) this.heard.loud++;
     if (out.live) this.heard.pitched++;
     if (this.cal) { this.calTick(out, now); return; }
+    const exp = this.expected ? this.expected.map(m => m % 12) : [];
     for (const ev of out.events) {
+      // both hands: the two-note listener heard both notes of the chord
+      if (ev.type === 'dyad' && ev.found.every(Boolean) && this.onChord && this.expected && this.expected.length === 2) { this.onChord(this.expected.slice(), ev.t - ev.age - (Store.d.lat || 0)); continue; }
       if (ev.type !== 'note' || !this.onNote) continue;
-      // the battle song's own notes (bass and melody) are not the player: skip a note the song was sounding then,
-      // unless it is the note the spell expects right now
-      const exp = this.expected ? this.expected[0] % 12 : -1, pc = ev.midi % 12;
-      if (pc !== exp && Snd.songNotes.some(n => n.pc === pc && ev.t0 >= n.t - 150 && ev.t0 <= n.end + 100)) continue;
+      // the band's own notes are not the player: skip a note the band was sounding then, unless it is a note the phrase expects now
+      const pc = ev.midi % 12;
+      if (exp.indexOf(pc) < 0 && Snd.songNotes.some(n => n.pc === pc && ev.t0 >= n.t - 150 && ev.t0 <= n.end + 100)) continue;
       this.onNote(ev.midi, ev.t0 - (Store.d.lat || 0), 'mic');
     }
   }

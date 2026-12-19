@@ -127,6 +127,7 @@ const Music = {
   song: null, startA: 0, nextBeat: 0, timer: null, spb: 0.5, len: 0, onEnd: null, parsed: null, playing: false,
   play(song, opts) {
     opts = opts || {};
+    if (typeof Band !== 'undefined' && Band.playing) Band.stop();
     this.stop();
     const c = Snd.safe(x => x); if (!c) return;
     this.song = song; this.spb = 60 / song.bpm;
@@ -178,100 +179,6 @@ const Music = {
   }
 };
 
-/* ---- original compositions for Piano Quest ---- */
-/* ---- the battle song: one clock for the whole fight ----
-   The fight is a plan of sections on the song's bar grid:
-     intro / battle: the full band (melody, bass, kick and snare)
-     read:  the melody drops out, soft hats and a low bass pulse while the spell is read
-     count: four loud snaps on the beats (the count-in), bass pulse
-     spell: hats and snaps on the beat with a low bass pulse; the player is the melody
-   The song never stops between spells. The low bass sits below what the pitch detector hears (E1 to D#2),
-   and the drums are noise above 2 kHz, so the mic only hears the piano. */
-const BattleSong = {
-  playing: false, timer: null,
-  start(theme, bpm, plan) {
-    Music.stop(); this.stop();
-    const c = Snd.safe(x => x); if (!c) return false;
-    this.theme = { lead: parseTrack(theme.lead).notes, bass: parseTrack(theme.bass).notes, bars: theme.bars, tonic: theme.tonic };
-    this.mean = this.theme.lead.reduce((a, n) => a + n.midi, 0) / this.theme.lead.length;
-    this.bmean = this.theme.bass.reduce((a, n) => a + n.midi, 0) / this.theme.bass.length;
-    this.spb = 60 / bpm; this.bar = 4 * this.spb;
-    this.startA = c.currentTime + 0.12; this.slice = 0; this.plan = plan; this.tb = {}; this.themeCount = 0;
-    this.playing = true; clearInterval(this.timer); this.timer = setInterval(() => this.pump(), 30); this.pump();
-    return true;
-  },
-  barA(bar) { return this.startA + bar * this.bar; },
-  section(bar) {
-    let last = null;
-    for (const p of this.plan) { if (bar >= p.start && bar < p.start + p.bars) return p; if (p.start <= bar) last = p; }
-    return { type: 'battle', start: bar, bars: 1, minor: last ? last.minor : this.theme.tonic };
-  },
-  shifts(minorPc) {
-    let sh = ((minorPc - this.theme.tonic) % 12 + 12) % 12; if (sh > 6) sh -= 12;
-    let lead = sh; while (this.mean + lead > 80) lead -= 12; while (this.mean + lead < 70) lead += 12;
-    let bass = sh; while (this.bmean + bass > 52) bass -= 12; while (this.bmean + bass < 40) bass += 12;
-    return { lead, bass };
-  },
-  pump() {
-    const c = Snd.ctx; if (!c || !this.playing) return;
-    const until = c.currentTime + 0.3, q = this.spb / 4;
-    while (this.startA + this.slice * q < until) { this.scheduleSlice(this.slice, this.startA + this.slice * q); this.slice++; }
-  },
-  scheduleSlice(s, t) {
-    const bar = Math.floor(s / 16), pos = s % 16, sec = this.section(bar), q = this.spb / 4;
-    if (sec.type === 'intro' || sec.type === 'battle') {
-      if (pos === 0) this.tb[bar] = (this.themeCount++) % this.theme.bars;
-      const tb = this.tb[bar], b0 = tb * 4 + pos / 4, b1 = b0 + 0.25, sh = this.shifts(sec.minor);
-      this.theme.lead.forEach(n => { if (n.beat >= b0 - 1e-9 && n.beat < b1 - 1e-9) Snd.songNote('square', n.midi + sh.lead, t, Math.max(0.06, n.dur * this.spb * 0.9), 0.065); });
-      this.theme.bass.forEach(n => { if (n.beat >= b0 - 1e-9 && n.beat < b1 - 1e-9) Snd.songNote('triangle', n.midi + sh.bass, t, Math.max(0.06, n.dur * this.spb * 0.8), 0.24); });
-      if (pos === 0 || pos === 8 || pos === 10) Snd.kick(t, 0.85);
-      if (pos === 4 || pos === 12) Snd.noise(t, 0.09, 1200, 2600, 0.9);
-      Snd.noise(t, 0.018, 6000, 9000, pos % 2 ? 0.18 : 0.35);
-      return;
-    }
-    // listening sections: mic-safe drums only, plus the low bass pulse
-    const inBar = bar - sec.start;
-    if (sec.type === 'count') { if (pos % 4 === 0) Snd.snap(t, 1); else if (pos % 2 === 0) Snd.hat(t, false, 0.35); }
-    else if (sec.type === 'read') { if (pos % 2 === 0) Snd.hat(t, pos === 0, 0.5); }
-    else { if (pos === 4 || pos === 12) Snd.snap(t, 0.8); if (pos % 2 === 0) Snd.hat(t, pos % 4 === 0, 0.7); }
-    if (pos % 4 === 0 && sec.bass) {
-      const row = sec.bass[Math.min(inBar, sec.bass.length - 1)], root = row[pos < 8 ? 0 : 1];
-      Snd.tone('square', root, t, q * 1.6, 0.11, Snd.music, { a: 0.004, r: 0.05 }, true);
-    }
-  },
-  stop() { clearInterval(this.timer); this.timer = null; if (this.playing) { this.playing = false; Music.stop(); } }
-};
-
-/* battle themes: original, written in A minor / D minor and moved to the relative minor of each spell's key */
-const THEMES = {
-  battle: { tonic: 9, bars: 8,
-    lead: 'A4/0.25 C5/0.25 E5/0.25 A5/0.25 G5/0.5 E5/0.5 A5/0.25 G5/0.25 E5/0.25 C5/0.25 D5/0.5 E5/0.5 ' +
-      'F5/0.25 E5/0.25 D5/0.25 C5/0.25 A4/0.5 C5/0.5 F5/0.5 E5/0.25 F5/0.25 G5/1 ' +
-      'G5/0.25 F5/0.25 E5/0.25 D5/0.25 B4/0.5 D5/0.5 G5/0.5 A5/0.25 B5/0.25 C6/0.5 B5/0.5 ' +
-      'A5/0.25 G#5/0.25 F5/0.25 E5/0.25 D5/0.25 C5/0.25 B4/0.25 G#4/0.25 B4/0.5 E5/0.5 E5/1 ' +
-      'E5/0.5 A5/0.5 C6/0.5 B5/0.25 A5/0.25 G5/0.5 A5/0.5 E5/1 ' +
-      'D5/0.25 E5/0.25 F5/0.25 A5/0.25 D6/0.5 C6/0.5 A5/0.5 F5/0.5 D5/1 ' +
-      'C5/0.25 D5/0.25 E5/0.25 F5/0.25 G5/0.5 F5/0.5 E5/0.25 F5/0.25 G5/0.25 A5/0.25 B5/1 ' +
-      'G#5/0.5 B5/0.5 E6/0.5 D6/0.25 B5/0.25 G#5/0.5 E5/0.5 r/1',
-    bass: 'A2/0.5 A3/0.5 A2/0.5 A3/0.5 A2/0.5 A3/0.5 A2/0.5 A3/0.5 F2/0.5 F3/0.5 F2/0.5 F3/0.5 F2/0.5 F3/0.5 F2/0.5 F3/0.5 ' +
-      'G2/0.5 G3/0.5 G2/0.5 G3/0.5 G2/0.5 G3/0.5 G2/0.5 G3/0.5 E2/0.5 E3/0.5 E2/0.5 E3/0.5 E2/0.5 E3/0.5 G#2/0.5 B2/0.5 ' +
-      'A2/0.5 A3/0.5 A2/0.5 A3/0.5 A2/0.5 A3/0.5 A2/0.5 A3/0.5 D2/0.5 D3/0.5 D2/0.5 D3/0.5 D2/0.5 D3/0.5 D2/0.5 D3/0.5 ' +
-      'F2/0.5 F3/0.5 F2/0.5 F3/0.5 G2/0.5 G3/0.5 G2/0.5 G3/0.5 E2/0.5 E3/0.5 E2/0.5 E3/0.5 E2/0.5 E3/0.5 E2/1' },
-  boss: { tonic: 2, bars: 8,
-    lead: 'D5/0.25 D5/0.25 F5/0.25 D5/0.25 A5/0.5 G#5/0.5 A5/0.25 Bb5/0.25 A5/0.25 G5/0.25 F5/0.5 E5/0.5 ' +
-      'F5/0.25 F5/0.25 Bb5/0.25 F5/0.25 D6/0.5 C#6/0.5 D6/0.25 E6/0.25 D6/0.25 C6/0.25 Bb5/1 ' +
-      'G5/0.25 Bb5/0.25 D6/0.25 G6/0.25 F6/0.5 E6/0.5 D6/0.5 Bb5/0.5 G5/1 ' +
-      'A5/0.25 G5/0.25 F5/0.25 E5/0.25 C#5/0.5 E5/0.5 A5/0.5 C#6/0.5 E6/1 ' +
-      'D6/0.5 A5/0.5 F5/0.5 D5/0.5 C#5/0.25 D5/0.25 E5/0.25 F5/0.25 G5/0.5 A5/0.5 ' +
-      'Eb5/0.25 G5/0.25 Bb5/0.25 Eb6/0.25 D6/0.5 Bb5/0.5 G5/0.25 Bb5/0.25 Eb6/0.25 G6/0.25 F6/1 ' +
-      'G6/0.5 F6/0.25 E6/0.25 D6/0.5 C#6/0.5 Bb5/0.25 A5/0.25 G5/0.25 F5/0.25 E5/1 ' +
-      'A5/0.25 A5/0.25 A5/0.5 C#6/0.25 C#6/0.25 C#6/0.5 E6/0.5 G6/0.5 A6/0.5 r/0.5',
-    bass: 'D2/0.5 D3/0.5 D2/0.5 D3/0.5 D2/0.5 D3/0.5 D2/0.5 D3/0.5 Bb1/0.5 Bb2/0.5 Bb1/0.5 Bb2/0.5 Bb1/0.5 Bb2/0.5 Bb1/0.5 Bb2/0.5 ' +
-      'G1/0.5 G2/0.5 G1/0.5 G2/0.5 G1/0.5 G2/0.5 G1/0.5 G2/0.5 A1/0.5 A2/0.5 A1/0.5 A2/0.5 A1/0.5 A2/0.5 C#2/0.5 E2/0.5 ' +
-      'D2/0.5 D3/0.5 D2/0.5 D3/0.5 D2/0.5 D3/0.5 D2/0.5 D3/0.5 Eb2/0.5 Eb3/0.5 Eb2/0.5 Eb3/0.5 Eb2/0.5 Eb3/0.5 Eb2/0.5 Eb3/0.5 ' +
-      'G1/0.5 G2/0.5 G1/0.5 G2/0.5 G1/0.5 G2/0.5 G1/0.5 G2/0.5 A1/0.5 A2/0.5 A1/0.5 A2/0.5 A1/0.5 A2/0.5 A1/1' }
-};
-
 const SONGS = {
   title: { bpm: 96, bars: 4, tracks: [
     { inst: 'bell', notes: 'C5/1 E5/1 G5/1 C6/1 B5/1 G5/1 D5/2 A4/1 C5/1 E5/1 A5/1 G5/1.5 F5/0.5 E5/2' },
@@ -279,7 +186,7 @@ const SONGS = {
   map: { bpm: 112, bars: 8, drums: 'k h s h k k s h', tracks: [
     { inst: 'lead', notes: 'E5/1 G5/0.5 A5/0.5 G5/1 E5/1 D5/1 E5/0.5 D5/0.5 C5/2 E5/1 G5/0.5 A5/0.5 C6/1 B5/1 A5/1 G5/0.5 E5/0.5 G5/2 F5/1 A5/0.5 G5/0.5 F5/1 E5/1 D5/1 E5/0.5 F5/0.5 G5/2 A5/1 G5/0.5 F5/0.5 E5/1 D5/1 C5/3 r/1' },
     { inst: 'bass', notes: 'C3/1 G3/1 C3/1 G3/1 G2/1 D3/1 G2/1 D3/1 A2/1 E3/1 A2/1 E3/1 E2/1 B2/1 E2/1 B2/1 F2/1 C3/1 F2/1 C3/1 G2/1 D3/1 G2/1 D3/1 F2/1 C3/1 G2/1 D3/1 C3/1 G2/1 C3/2' }] },
-  battle: { bpm: 140, bars: 4, drums: 'k h s h k h s s', tracks: [
+  _battle: { bpm: 140, bars: 4, drums: 'k h s h k h s s', tracks: [
     { inst: 'lead', notes: 'A4/0.5 C5/0.5 E5/0.5 A5/0.5 G5/1 E5/1 F5/0.5 E5/0.5 D5/0.5 C5/0.5 D5/1 B4/1 A4/0.5 C5/0.5 E5/0.5 A5/0.5 B5/1 C6/1 B5/0.5 A5/0.5 G#5/0.5 B5/0.5 A5/2' },
     { inst: 'bass', notes: 'A2/0.5 A2/0.5 A3/0.5 A2/0.5 A2/0.5 A2/0.5 A3/0.5 A2/0.5 D3/0.5 D3/0.5 D3/0.5 D3/0.5 G2/0.5 G2/0.5 G3/0.5 G2/0.5 A2/0.5 A2/0.5 A3/0.5 A2/0.5 F2/0.5 F2/0.5 F3/0.5 F2/0.5 E2/0.5 E2/0.5 E3/0.5 E2/0.5 A2/0.5 A2/0.5 A3/1' }] },
   boss: { bpm: 150, bars: 4, drums: 'k h s k k h s s', tracks: [

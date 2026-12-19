@@ -148,6 +148,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 .staff .sl { stroke: #2b2b3a; stroke-width: 1.6; }
 .staff .bar.thick { stroke-width: 4; }
 .staff .clef { fill: none; stroke: #1b1b2f; stroke-width: 3.2; stroke-linecap: round; }
+.staff .clef.bassclef { stroke-width: 3.6; }
 .staff .ts { font: 900 30px Georgia, serif; fill: #1b1b2f; }
 .staff .accg path { stroke: #1b1b2f; stroke-linecap: butt; }
 .staff .note.bad .accg path { stroke: #c0283f; }
@@ -169,6 +170,14 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 .staff .note.g-perfect .mark { fill: #b5740a; }
 .staff .nname { font: 800 15px system-ui, sans-serif; fill: #5a4fb0; }
 .staff .playhead { stroke: #3a86ff; stroke-width: 3; opacity: 0; }
+.staff .rest, .staff .rest-e circle { fill: #1b1b2f; }
+.staff .rest-q, .staff .rest-e path { fill: none; stroke: #1b1b2f; stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; }
+.staff .dot { fill: #1b1b2f; }
+.staff .note.good .dot { fill: #198a3c; } .staff .note.bad .dot { fill: #c0283f; }
+.staff .brace { fill: none; stroke: #1b1b2f; stroke-width: 3; }
+.staff .clefdot { fill: #1b1b2f; }
+.staff .swing { font: italic 800 15px Georgia, serif; fill: #1b1b2f; }
+.staff .strip-label { font: 800 14px system-ui, sans-serif; fill: #8a3bb8; }
 @keyframes beat { from { transform: translate(-50%, -100%) scale(1.5); } }
 .keys-box { flex: 0 0 auto; }
 .keys { position: relative; height: 92px; margin-top: 6px; }
@@ -326,3 +335,33 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
   .pips i { width: 13px; height: 13px; }
   .bb-label { min-width: 2.8em; font-size: .8rem; }
 }
+
+/* ---- core v2: beat lights for the band, stars, worlds, scrolling staff ---- */
+.beatbar.band { border-color: #c9a0ff; }
+.beatbar.band .pips i.on { background: #b07cff; box-shadow: inset 0 0 0 2px #e6d3ff, 0 0 8px #b07cff; }
+.beatbar.band .bb-label { color: #e6d3ff; }
+.stars { letter-spacing: 1px; } .stars .st { color: #4a4f80; font-style: normal; } .stars .st.on { color: #ffd166; text-shadow: 0 0 6px rgba(255,209,102,.6); }
+.node .nstars { fill: #ffd166; font-size: 13px; letter-spacing: -1px; }
+.wstars { color: #ffd166; font-weight: 800; }
+.worlds-screen .world-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; padding: 10px 2px; align-content: start; }
+.world-card { text-align: left; color: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 4px; border-left: 10px solid var(--wc); font: inherit; }
+.world-card .wc-name { font-size: 1.3rem; font-weight: 900; color: #ffe08a; }
+.world-card .wc-genre { font-weight: 800; color: var(--wc); text-transform: uppercase; letter-spacing: .1em; font-size: .8rem; filter: brightness(1.4); }
+.world-card .wc-lesson { color: #d9d6ff; font-size: .95rem; }
+.world-card .wc-prog { color: #b9b6e0; font-size: .85rem; margin-top: 4px; }
+.world-card.locked { opacity: .5; }
+.world-card.done .wc-prog { color: #8ef0a8; }
+.seg { gap: 6px; margin: 6px 0; }
+.staff .note.half .halo { fill: rgba(255,170,60,.35); }
+.staff .note.half .head:not(.hollow) { fill: #c77a12; } .staff .note.half .head { stroke: #c77a12; }
+.staff-box.scroll { display: block; }
+.scrollwrap { display: flex; width: 100%; height: clamp(120px, 22vh, 200px); background: #fdfbf3; border-radius: 8px; overflow: hidden; }
+.staff-box.scroll.grand .scrollwrap { height: clamp(190px, 34vh, 300px); }
+@media (max-width: 560px) { .scrollwrap { height: 132px; } .staff-box.scroll.grand .scrollwrap { height: 212px; } }
+@media (orientation: landscape) and (min-width: 900px) { .staff-box.grand .staff { max-height: 36vh; } }
+.strip-head-box { flex: 0 0 auto; height: 100%; position: relative; z-index: 2; background: #fdfbf3; box-shadow: 6px 0 8px -4px rgba(0,0,0,.18); }
+.strip-head-box .staff { height: 100%; width: auto; max-height: none; border-radius: 0; background: transparent; }
+.strip-view { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; }
+.strip-view svg.strip { position: absolute; left: 0; top: 0; max-height: none; max-width: none; border-radius: 0; background: transparent; will-change: transform; }
+.playline { position: absolute; top: 6%; bottom: 6%; width: 3px; margin-left: -1px; background: #3a86ff; box-shadow: 0 0 8px #3a86ff; z-index: 1; }
+.staff-box.grand .staff { max-height: 44vh; }
