@@ -132,6 +132,7 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 @keyframes up { to { transform: translateY(-50px); opacity: 0; } }
 .msg { flex: 0 0 auto; min-height: 50px; font-size: 1.05rem; padding: 10px 16px; }
 .spell { position: relative; flex: 0 0 auto; padding: 8px 10px; transition: box-shadow .3s; }
+.spell.waiting .staff-box { visibility: hidden; }
 .spell.live { box-shadow: 0 0 0 3px #0c1033, 0 0 24px #7fe3ff; }
 .staff-box { width: 100%; display: flex; justify-content: center; min-height: 120px; }
 .staff { width: 100%; max-height: 30vh; background: #fdfbf3; border-radius: 8px; }

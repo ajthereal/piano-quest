@@ -96,7 +96,12 @@ const Mic = {
     if (out.live) this.heard.pitched++;
     if (this.cal) { this.calTick(out, now); return; }
     for (const ev of out.events) {
-      if (ev.type === 'note' && this.onNote) this.onNote(ev.midi, ev.t0 - (Store.d.lat || 0), 'mic');
+      if (ev.type !== 'note' || !this.onNote) continue;
+      // the battle song's own notes (bass and melody) are not the player: skip a note the song was sounding then,
+      // unless it is the note the spell expects right now
+      const exp = this.expected ? this.expected[0] % 12 : -1, pc = ev.midi % 12;
+      if (pc !== exp && Snd.songNotes.some(n => n.pc === pc && ev.t0 >= n.t - 150 && ev.t0 <= n.end + 100)) continue;
+      this.onNote(ev.midi, ev.t0 - (Store.d.lat || 0), 'mic');
     }
   }
 };

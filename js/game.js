@@ -100,30 +100,40 @@ function keysWanted() { return Store.d.keys === 'always' || (Store.d.keys === 'a
 const WIN = { perfect: 100, great: 200, ok: 340 };   // ms around each note's beat
 const Runner = {
   active: false,
-  run(ph, tier, cb) {
+  /* opts.startA: the battle song gives the clock (reading bar starts then, the song plays the drums);
+     without it (Practice Room) the runner plays its own mic-safe drums */
+  run(ph, tier, cb, opts) {
+    opts = opts || {};
     const c = Snd.safe(x => x);
     if (!c) { cb.onFail && cb.onFail('Sound could not start, so the beat cannot play. Tap the screen and try again.'); return; }
     if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
-    Music.stop();
     this.active = true; this.ph = ph; this.cb = cb; this.tapUntil = 0;
-    const bpm = tier.bpm * (Store.d.tempo || 1), spb = 60 / bpm;
+    const bpm = opts.bpm || tier.bpm * (Store.d.tempo || 1), spb = 60 / bpm;
     this.msb = spb * 1000;
-    const P = tier.preview, CI = 4, lead = P + CI;
-    const startA = c.currentTime + 0.35;
-    // the drums: soft ticks while reading, a count-in, then the beat under the spell (all mic-safe)
-    const total = lead + ph.beats + 1;
-    for (let b = 0; b < total; b++) {
-      const t = startA + b * spb;
-      if (b < P) Snd.hat(t, false, 0.6);
-      else if (b < lead) Snd.snap(t, 1);
-      else Snd.hat(t, (b - lead) % 4 === 0, 1);
+    let P = tier.preview, startA;
+    const CI = 4;
+    if (opts.startA) { P = 4; startA = opts.startA; }
+    else {
+      Music.stop();
+      startA = c.currentTime + 0.35;
+      // the drums: soft ticks while reading, a count-in, then the beat under the spell (all mic-safe)
+      const total = P + CI + ph.beats + 1;
+      for (let b = 0; b < total; b++) {
+        const t = startA + b * spb;
+        if (b < P) Snd.hat(t, false, 0.6);
+        else if (b < P + CI) Snd.snap(t, 1);
+        else Snd.hat(t, (b - P - CI) % 4 === 0, 1);
+      }
     }
+    const lead = P + CI;
     this.t0 = Snd.perfAt(startA);              // when beat 0 (start of the reading time) is heard
     this.tPhrase = this.t0 + lead * this.msb;  // first beat of the phrase
     this.P = P; this.CI = CI;
     this.res = ph.notes.map(n => ({ t: this.tPhrase + n.beat * this.msb, midi: n.midi, grade: null, dt: 0 }));
-    this.endAt = this.tPhrase + ph.beats * this.msb + Math.max(WIN.ok, this.msb * 0.5);
-    Mic.resetEar(); Mic.onNote = (m, t, src) => this.input(m, t, src);
+    this.phraseEnd = this.tPhrase + ph.beats * this.msb;
+    this.endAt = this.phraseEnd + Math.max(WIN.ok, this.msb * 0.5);
+    this.earReset = false;
+    Mic.onNote = (m, t, src) => this.input(m, t, src);
     this.nextExpected();
     cancelAnimationFrame(this.raf); this.loop();
   },
@@ -133,6 +143,8 @@ const Runner = {
     if (src === 'mic' && performance.now() < this.tapUntil) return;
     if (src === 'tap') this.tapUntil = performance.now() + 450;
     if (t < this.tPhrase - WIN.ok) return;   // still reading / counting in
+    // after the spell the band comes back in: a song note is not the player's late note
+    if (src === 'mic' && t > this.phraseEnd - 20 && Snd.songNotes.some(n => n.pc === midi % 12 && Math.abs(t - n.t) < 150)) return;
     // nearest note not judged yet inside the window
     let best = -1, bd = 1e9, bestMatch = -1, bmd = 1e9;
     this.res.forEach((r, i) => {
@@ -145,9 +157,12 @@ const Runner = {
       // notes before the matched one that were skipped count as missed
       for (let i = 0; i < bestMatch; i++) if (!this.res[i].grade && this.res[i].t < t) this.judge(i, 'miss', 0);
       const d = t - this.res[bestMatch].t, a = Math.abs(d);
+      this.res[bestMatch].hitAt = t;
       this.judge(bestMatch, a <= WIN.perfect ? 'perfect' : a <= WIN.great ? 'great' : 'ok', d);
     } else if (best >= 0) {
-      this.judge(best, 'wrong', t - this.res[best].t, midi);
+      // a drum hit can make a note that is still ringing sound "struck" again: that is not a wrong note
+      const ringing = this.res.some(r => r.hitAt && r.midi % 12 === midi % 12 && t - r.hitAt < 2500);
+      if (!ringing) this.judge(best, 'wrong', t - this.res[best].t, midi);
     }
   },
   judge(i, grade, dt, midi) {
@@ -165,11 +180,14 @@ const Runner = {
   loop() {
     if (!this.active) return;
     const now = performance.now(), beat = (now - this.t0) / this.msb;
-    const ph = $('#playhead'), cd = $('#countdown');
+    const ph = $('#playhead'), cd = $('#countdown'), sp = $('#spell');
+    if (sp) sp.classList.toggle('waiting', beat < 0);
+    if (!this.earReset && beat >= this.P) { this.earReset = true; Mic.resetEar(); }   // fresh ears for the count-in
     if (cd) {
       if (beat < this.P) { cd.textContent = 'Read the spell!'; cd.className = 'countdown read'; }
       else if (beat < this.P + this.CI) { const n = Math.floor(beat - this.P) + 1; cd.textContent = String(n); cd.className = 'countdown count c' + n; }
       else if (beat < this.P + this.CI + 1.2) { cd.textContent = 'Play!'; cd.className = 'countdown go'; }
+      else if (beat < 0) { cd.textContent = ''; cd.className = 'countdown'; }
       else { cd.textContent = ''; cd.className = 'countdown'; }
     }
     if (ph && this.cb.xOf) {
@@ -304,13 +322,18 @@ const MapScreen = {
 /* ---- Battle ---- */
 const Battle = {
   active: false,
-  start(i) {
-    const n = NODES[i]; this.i = i; this.n = n; this.active = true; this.turn = 0; this.enraged = false;
-    const tier = tierFor(n.area, Store.d.level, 0), avg = (tier.min + tier.max) / 2;
-    const turns = n.boss ? 5 : n.stone ? 3.4 : 2.7;
-    this.maxHp = Math.round(avg * Hero.atk() * 1.15 * turns * n.hp);
-    this.hp = this.maxHp; this.pMax = Hero.maxHp(); this.php = this.pMax;
-    this.atk = n.atk + (Store.d.level - 1) * 1.2;
+  start(i, keep) {
+    const n = NODES[i]; this.i = i; this.n = n; this.active = true;
+    clearTimeout(this.timer); clearTimeout(this.armT); clearTimeout(this.atkT);
+    this.tier = tierFor(n.area, Store.d.level, 0);
+    this.bpm = this.tier.bpm * (Store.d.tempo || 1);
+    if (!keep) {
+      this.turn = 0; this.enraged = false;
+      const avg = (this.tier.min + this.tier.max) / 2, turns = n.boss ? 5 : n.stone ? 3.4 : 2.7;
+      this.maxHp = Math.round(avg * Hero.atk() * 1.15 * turns * n.hp);
+      this.hp = this.maxHp; this.pMax = Hero.maxHp(); this.php = this.pMax;
+      this.atk = n.atk + (Store.d.level - 1) * 1.2;
+    }
     Wake.req();
     UI.show(`<div class="screen battle bg-${AREAS[n.area].bg}">
       <div class="topbar"><button class="btn small ghost" id="bRun">Run away</button><span class="area-name">${AREAS[n.area].name}</span>${UI.micChip()}</div>
@@ -320,15 +343,54 @@ const Battle = {
         <div class="fighter enemy-side"><div class="nameplate win"><b>${n.name}</b><div id="eHp">${UI.bar('hp enemy', this.hp, this.maxHp)}</div></div><div class="spr" id="monSpr">${Art.monster(n.kind, n.c1, n.c2)}</div></div>
       </div>
       <div class="msg win" id="bMsg"></div>
-      <div class="spell win" id="spell"><div class="countdown" id="countdown"></div><div class="staff-box" id="staffBox"></div><div class="combo" id="combo"></div></div>
+      <div class="spell win waiting" id="spell"><div class="countdown" id="countdown"></div><div class="staff-box" id="staffBox"></div><div class="combo" id="combo"></div></div>
       <div class="keys-box" id="keysBox"></div>
     </div>`, 'battle');
     $('#bRun').onclick = () => { if (confirm('Run away from this battle?')) Battle.leave(); };
     this.keysVisible();
-    Music.play(n.boss ? SONGS.boss : SONGS.battle);
-    this.say(n.boss ? 'The Noise King laughs: "No one plays music in MY kingdom!"' : `${n.name} blocks the path!`);
-    if (Mic.state !== 'on' && Store.d.keys !== 'always') this.say((n.boss ? 'The Noise King laughs at you! ' : `${n.name} blocks the path! `) + 'Tip: tap the mic button at the top so I can hear your piano.');
-    this.timer = setTimeout(() => this.playerTurn(), 2600);
+    // the song's plan: 2 bars of intro, then read / count-in / spell, then 2 battle bars, and so on
+    const ph = this.makeSpell();
+    this.plan = [{ type: 'intro', start: 0, bars: 2, minor: ph.minor }];
+    this.nextBar = 2; this.queue(ph);
+    if (!BattleSong.start(n.boss ? THEMES.boss : THEMES.battle, this.bpm, this.plan)) { this.say('Sound could not start, so the battle song cannot play. Tap the screen and try again.'); return; }
+    const intro = keep ? 'The song plays on. Get ready!' : n.boss ? 'The Noise King laughs: "No one plays music in MY kingdom!"' : `${n.name} blocks the path!`;
+    this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
+    this.arm(ph);
+  },
+  makeSpell() {
+    const t = tierFor(this.n.area, Store.d.level, this.enraged ? 2 : 0);
+    const ph = makePhrase(t); ph.tier = t; ph.minor = (keyTonicPc(ph.key) + 9) % 12;
+    return ph;
+  },
+  /* put a spell on the song: 1 bar to read, 1 bar of count-in, then the spell's bars */
+  queue(ph) {
+    const s = this.nextBar;
+    const I = lowRoot(keyTonicPc(ph.key)), V = lowRoot(keyTonicPc(ph.key) + 7);
+    this.plan.push({ type: 'read', start: s, bars: 1, minor: ph.minor, bass: [[I, I]] },
+      { type: 'count', start: s + 1, bars: 1, minor: ph.minor, bass: [[I, V]] },
+      { type: 'spell', start: s + 2, bars: ph.bars, minor: ph.minor, bass: harmonize(ph) });
+    ph.readBar = s; ph.endBar = s + 2 + ph.bars; this.nextBar = ph.endBar;
+  },
+  /* show the spell just before its reading bar and start judging it against the song */
+  arm(ph) {
+    const startA = BattleSong.barA(ph.readBar);
+    const wait = Math.max(0, Snd.perfAt(startA) - performance.now() - 250);
+    clearTimeout(this.armT);
+    this.armT = setTimeout(() => {
+      if (!this.active) return;
+      this.turn++;
+      const r = Staff.render(ph, { names: Store.d.names });
+      $('#staffBox').innerHTML = r.svg; $('#combo').textContent = '';
+      $('#spell').classList.add('live');
+      this.say(`Your turn! A ${ph.notes.length}-note spell in ${ph.key === 'C' ? 'C major' : ph.key.replace('b', '♭') + ' major'}.`);
+      this.combo = 0; this.dealt = 0; Runner.usedTap = false;
+      Runner.run(ph, ph.tier, {
+        xOf: r.xOf,
+        onJudge: (i, grade) => this.onNote(grade),
+        onDone: s => this.afterSpell(s),
+        onAbort: msg => this.pause(msg)
+      }, { startA, bpm: this.bpm });
+    }, wait);
   },
   keysVisible() {
     const kb = $('#keysBox'); if (!kb) return;
@@ -336,27 +398,6 @@ const Battle = {
     else kb.innerHTML = '';
   },
   say(t) { const m = $('#bMsg'); if (m) m.textContent = t; },
-  playerTurn() {
-    if (!this.active) return;
-    this.turn++;
-    const n = this.n;
-    const extra = this.enraged ? 2 : 0;
-    const tier = tierFor(n.area, Store.d.level, extra);
-    if (n.boss && this.enraged) tier.bpm += 6;
-    const ph = makePhrase(tier);
-    const r = Staff.render(ph, { names: Store.d.names });
-    $('#staffBox').innerHTML = r.svg; $('#combo').textContent = '';
-    $('#spell').classList.add('live');
-    this.say(`Your turn! A ${ph.notes.length}-note spell in ${ph.key === 'C' ? 'C major' : ph.key.replace('b', '♭') + ' major'}.`);
-    this.combo = 0; this.dealt = 0; Runner.usedTap = false;
-    Runner.run(ph, tier, {
-      xOf: r.xOf,
-      onJudge: (i, grade) => this.onNote(grade),
-      onDone: s => this.afterSpell(s),
-      onFail: msg => { this.say(msg); UI.toast(msg); setTimeout(() => this.playerTurn(), 3000); },
-      onAbort: msg => { this.say(msg); this.timer = setTimeout(() => this.playerTurn(), 2500); }
-    });
-  },
   onNote(grade) {
     const mult = { perfect: 1.5, great: 1, ok: 0.6 }[grade];
     if (!mult) { this.combo = 0; $('#combo').textContent = ''; return; }
@@ -366,7 +407,7 @@ const Battle = {
     this.hp = Math.max(0, this.hp - dmg);
     this.bolt(grade, dmg);
     $('#combo').textContent = this.combo > 1 ? this.combo + ' combo!' : '';
-    if (this.hp <= 0) { Runner.stop(); setTimeout(() => this.victory(), 600); }
+    if (this.hp <= 0) { Runner.stop(); setTimeout(() => this.victory(), 500); }
   },
   bolt(grade, dmg) {
     const fx = $('#fx'); if (!fx) return;
@@ -397,34 +438,47 @@ const Battle = {
       const eh = $('#eHp'); if (eh) eh.innerHTML = UI.bar('hp enemy', this.hp, this.maxHp);
     }
     if (!s.problem) this.say(`${line}. ${this.dealt} damage!`);
-    if (this.hp <= 0) { setTimeout(() => this.victory(), 900); return; }
-    if (this.n.boss && !this.enraged && this.hp < this.maxHp / 2) {
-      this.enraged = true;
-      setTimeout(() => this.say('The Noise King gets LOUDER! His spells will be longer and faster.'), 1400);
-    }
-    this.timer = setTimeout(() => this.enemyTurn(s), s.problem ? 4200 : 1800);
+    if (this.hp <= 0) { setTimeout(() => this.victory(), 700); return; }
+    let rage = false;
+    if (this.n.boss && !this.enraged && this.hp < this.maxHp / 2) { this.enraged = true; rage = true; }
+    // the band comes back in for 2 bars (in the key of the spell just played) while the enemy attacks; then the next spell
+    const last = this.plan[this.plan.length - 1];
+    this.plan.push({ type: 'battle', start: this.nextBar, bars: 2, minor: last.minor });
+    this.nextBar += 2;
+    const next = this.makeSpell(); this.queue(next);
+    const msb = 60000 / this.bpm;
+    clearTimeout(this.atkT);
+    this.atkT = setTimeout(() => this.enemyAttack(s, rage), Math.max(900, msb * 2.5));
+    this.arm(next);
   },
-  enemyTurn(s) {
+  enemyAttack(s, rage) {
     if (!this.active) return;
-    Music.play(this.n.boss ? SONGS.boss : SONGS.battle);
     const shield = Math.min(0.7, s.acc * 0.7);
     const dmg = Math.max(1, Math.round(this.atk * (this.enraged ? 1.25 : 1) * (1 - shield) * (0.85 + Math.random() * 0.3)));
     const ms = $('#monSpr'); if (ms) { ms.classList.remove('attack'); void ms.offsetWidth; ms.classList.add('attack'); }
-    this.say(`${this.n.name} attacks!${shield >= 0.35 ? ' Your melody shield blocks some of it.' : ''}`);
-    setTimeout(() => {
+    this.say(rage ? 'The Noise King gets LOUDER! His spells will be longer.' : `${this.n.name} attacks!${shield >= 0.35 ? ' Your melody shield blocks some of it.' : ''}`);
+    this.atkT = setTimeout(() => {
+      if (!this.active) return;
       Snd.fx('hurt');
       this.php = Math.max(0, this.php - dmg);
       const hs = $('#heroSpr'); if (hs) { hs.classList.remove('hit'); void hs.offsetWidth; hs.classList.add('hit'); }
       this.popup('-' + dmg, 'hurt', 'hero');
       const ph = $('#pHp'); if (ph) ph.innerHTML = UI.bar('hp', this.php, this.pMax);
       const pt = $('#pHpTxt'); if (pt) pt.textContent = this.php + ' / ' + this.pMax;
-      if (this.php <= 0) { setTimeout(() => this.defeat(), 900); return; }
-      this.timer = setTimeout(() => this.playerTurn(), 2200);
-    }, 600);
+      if (this.php <= 0) setTimeout(() => this.defeat(), 700);
+    }, 500);
+  },
+  halt() { this.active = false; clearTimeout(this.timer); clearTimeout(this.armT); clearTimeout(this.atkT); Runner.stop(); BattleSong.stop(); },
+  pause(msg) {
+    if (!this.active) return;
+    this.halt();
+    const o = UI.overlay(`<h2>Paused</h2><p>${esc(msg || 'The battle is paused.')}</p><div class="row-end"><button class="btn ghost" id="paMap">Map</button><button class="btn gold" id="paGo">Keep fighting</button></div>`);
+    $('#paMap', o).onclick = () => { UI.closeOverlay(); MapScreen.open(); };
+    $('#paGo', o).onclick = () => { UI.closeOverlay(); Battle.start(this.i, true); };
   },
   victory() {
     if (!this.active) return;
-    this.active = false; clearTimeout(this.timer); Runner.stop();
+    this.halt();
     const n = this.n, d = Store.d, first = !d.beaten[n.id];
     const ms = $('#monSpr'); if (ms) ms.classList.add('gone');
     Music.play(SONGS.win);
@@ -444,13 +498,13 @@ const Battle = {
   },
   defeat() {
     if (!this.active) return;
-    this.active = false; clearTimeout(this.timer); Runner.stop();
+    this.halt();
     Music.play(SONGS.lose);
     const o = UI.overlay(`<h2>Too much noise!</h2><p>${esc(Store.d.name)} had to step back. No progress is lost, and HP is full again.</p><p class="muted">Tip: the Settings have a slower tempo, and note names to help.</p><div class="row-end"><button class="btn ghost" id="dMap">Map</button><button class="btn gold" id="dAgain">Try again</button></div>`);
     $('#dMap', o).onclick = () => { UI.closeOverlay(); MapScreen.open(); };
     $('#dAgain', o).onclick = () => { UI.closeOverlay(); Battle.start(this.i); };
   },
-  leave() { this.active = false; clearTimeout(this.timer); Runner.stop(); MapScreen.open(); }
+  leave() { this.halt(); MapScreen.open(); }
 };
 
 /* ---- Ending ---- */

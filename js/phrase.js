@@ -136,3 +136,35 @@ function makePhrase(tier) {
   });
   return { key: keyName, notes, beats: tier.bars * 4, bars: tier.bars };
 }
+
+/* ---- harmony for the battle song while a spell plays ----
+   keyPc: the spell key's tonic pitch class. Returns a low bass root (E1..D#2, below the pitch detector) for each half bar,
+   choosing I, IV, V or vi to fit the spell's notes. */
+function keyTonicPc(keyName) { const k = KEYS[keyName]; return (LETTER_PC[k.tonic] + keyAlter(keyName)[k.tonic] + 12) % 12; }
+function lowRoot(pc) { return 28 + ((pc - 4 + 12) % 12); }
+function harmonize(ph) {
+  const tp = keyTonicPc(ph.key);
+  const chords = [[0, 4, 7], [5, 9, 0], [7, 11, 2], [9, 0, 4]];   // I IV V vi (from the tonic)
+  const out = [];
+  for (let bar = 0; bar < ph.bars; bar++) {
+    const row = [];
+    for (let half = 0; half < 2; half++) {
+      const b0 = bar * 4 + half * 2, last = bar === ph.bars - 1 && half === 1;
+      let best = 0, bs = -1;
+      chords.forEach((ch, ci) => {
+        let sc = 0;
+        ph.notes.forEach(n => {
+          const s = Math.max(n.beat, b0), e = Math.min(n.beat + n.dur, b0 + 2); if (e <= s) return;
+          const rel = ((n.midi - tp) % 12 + 12) % 12;
+          if (ch.indexOf(rel) >= 0) sc += (e - s) * (n.beat === b0 ? 2 : 1);
+        });
+        sc -= ci * 0.1;                        // prefer I, then IV, V, vi
+        if (last && ci === 0) sc += 1.5;       // end at home
+        if (sc > bs) { bs = sc; best = ci; }
+      });
+      row.push(lowRoot(tp + chords[best][0]));
+    }
+    out.push(row);
+  }
+  return out;
+}
