@@ -14,6 +14,10 @@ _ns = {'__file__': os.path.join(_here, 'monsters2.py'), '__name__': 'monsters2'}
 with open(os.path.join(_here, 'monsters2.py')) as _f:
     exec(compile(_f.read(), 'monsters2.py', 'exec'), _ns)
 DRAWS = _ns['DRAWS']
+_po = {'__name__': 'polish'}
+with open(os.path.join(_here, 'polish.py')) as _f:
+    exec(compile(_f.read(), 'polish.py', 'exec'), _po)
+with_rim, rim, breathe, LIFE = _po['with_rim'], _po['rim'], _po['breathe'], _po['LIFE']
 
 MONSTERS = [
     ('m1', 'static_slime', 'Static Slime', '#7bd389', '#2d6a4f'),
@@ -61,7 +65,7 @@ def ghosted(c, pal, level):
 
 def monster_sheet(key):
     draw, palf = DRAWS[key]
-    pal = with_ghost(palf())
+    pal = with_rim(key, with_ghost(palf()))
     big = key == 'noise_king'
     size = 128 if big else 64
     k = 2 if big else 1
@@ -70,10 +74,12 @@ def monster_sheet(key):
         return draw(face, t)
 
     def ol(c):
-        return c.selout(pal)
+        return rim(key, c.selout(pal))
 
     s = Sheet(key, pal, (size, size))
-    if key in FLYERS:
+    if key in LIFE:
+        idle = [(ol(breathe(key, f('idle', 0), i)), 230) for i in range(4)]
+    elif key in FLYERS:
         idle = [(ol(f('idle', 0).shifted(0, -2)), 150), (ol(f('idle', 1).shifted(0, -1)), 150),
                 (ol(f('idle', 2).shifted(0, 1)), 150), (ol(f('idle', 3)), 150)]
     elif big:
