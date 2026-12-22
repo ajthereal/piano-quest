@@ -2893,7 +2893,17 @@
   "bg_castle1": "backgrounds/bg_castle1.png",
   "bg_castle2": "backgrounds/bg_castle2.png",
   "bg_castle3": "backgrounds/bg_castle3.png",
-  "map_castle": "map/map_castle.png"
+  "map_castle": "map/map_castle.png",
+  "emblem_meadow": "ui/emblem_meadow.png",
+  "emblem_bamboo": "ui/emblem_bamboo.png",
+  "emblem_neon": "ui/emblem_neon.png",
+  "emblem_coast": "ui/emblem_coast.png",
+  "emblem_volcano": "ui/emblem_volcano.png",
+  "emblem_frost": "ui/emblem_frost.png",
+  "emblem_arcade": "ui/emblem_arcade.png",
+  "emblem_castle": "ui/emblem_castle.png",
+  "logo": "ui/logo.png",
+  "logo_small": "ui/logo_small.png"
  },
  "areas": {
   "Whispering Meadow": "bg_meadow",
@@ -2903,6 +2913,7 @@
  },
  "image_notes": {
   "map": "world map 250x150 drawn at 4x = 1000x600, matches NODES",
-  "bg_*": "256x144 battle backdrops; ground (where fighters stand) is rows 100-143"
+  "bg_*": "256x144 battle backdrops; ground (where fighters stand) is rows 100-143",
+  "emblem_*": "32x32 Great Song emblem of a land (meadow ... castle)"
  }
 }
