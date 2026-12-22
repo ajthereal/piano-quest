@@ -57,6 +57,50 @@
       160
      ],
      "fps": 6.35
+    },
+    "walk": {
+     "row": 5,
+     "frames": 6,
+     "durations_ms": [
+      110,
+      110,
+      110,
+      110,
+      110,
+      110
+     ],
+     "fps": 9.09
+    },
+    "kneel": {
+     "row": 6,
+     "frames": 3,
+     "durations_ms": [
+      160,
+      220,
+      600
+     ],
+     "fps": 3.06
+    },
+    "bow": {
+     "row": 7,
+     "frames": 3,
+     "durations_ms": [
+      140,
+      180,
+      700
+     ],
+     "fps": 2.94
+    },
+    "play_front": {
+     "row": 8,
+     "frames": 4,
+     "durations_ms": [
+      220,
+      220,
+      220,
+      220
+     ],
+     "fps": 4.55
     }
    },
    "source": "bard_battle"
@@ -962,6 +1006,50 @@
       160
      ],
      "fps": 6.35
+    },
+    "walk": {
+     "row": 5,
+     "frames": 6,
+     "durations_ms": [
+      110,
+      110,
+      110,
+      110,
+      110,
+      110
+     ],
+     "fps": 9.09
+    },
+    "kneel": {
+     "row": 6,
+     "frames": 3,
+     "durations_ms": [
+      160,
+      220,
+      600
+     ],
+     "fps": 3.06
+    },
+    "bow": {
+     "row": 7,
+     "frames": 3,
+     "durations_ms": [
+      140,
+      180,
+      700
+     ],
+     "fps": 2.94
+    },
+    "play_front": {
+     "row": 8,
+     "frames": 4,
+     "durations_ms": [
+      220,
+      220,
+      220,
+      220
+     ],
+     "fps": 4.55
     }
    },
    "source": "girl_battle",
@@ -2640,7 +2728,8 @@
       600,
       420,
       130
-     ]
+     ],
+     "fps": 2.2
     },
     "cast": {
      "row": 1,
@@ -2648,7 +2737,8 @@
      "durations_ms": [
       200,
       200
-     ]
+     ],
+     "fps": 5.0
     },
     "hurt": {
      "row": 2,
@@ -2656,7 +2746,8 @@
      "durations_ms": [
       260,
       200
-     ]
+     ],
+     "fps": 4.35
     },
     "cheer": {
      "row": 3,
@@ -2666,7 +2757,43 @@
       170,
       140,
       140
-     ]
+     ],
+     "fps": 6.78
+    },
+    "walk": {
+     "row": 4,
+     "frames": 6,
+     "durations_ms": [
+      110,
+      110,
+      110,
+      110,
+      110,
+      110
+     ],
+     "fps": 9.09
+    },
+    "sit_blink": {
+     "row": 5,
+     "frames": 5,
+     "durations_ms": [
+      500,
+      130,
+      160,
+      120,
+      500
+     ],
+     "fps": 3.55
+    },
+    "jump": {
+     "row": 6,
+     "frames": 3,
+     "durations_ms": [
+      120,
+      220,
+      120
+     ],
+     "fps": 6.52
     }
    },
    "source": "kitten"
@@ -2684,7 +2811,8 @@
       500,
       600,
       130
-     ]
+     ],
+     "fps": 1.97
     },
     "walk_left": {
      "row": 1,
@@ -2694,7 +2822,8 @@
       130,
       130,
       130
-     ]
+     ],
+     "fps": 7.69
     },
     "walk_right": {
      "row": 2,
@@ -2704,7 +2833,8 @@
       130,
       130,
       130
-     ]
+     ],
+     "fps": 7.69
     },
     "idle_right": {
      "row": 3,
@@ -2712,7 +2842,8 @@
      "durations_ms": [
       800,
       500
-     ]
+     ],
+     "fps": 1.54
     }
    },
    "source": "kitten_map"
