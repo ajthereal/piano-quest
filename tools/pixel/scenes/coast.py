@@ -263,10 +263,10 @@ def coast2():
     near.poly([(fx - 22, 150), (fx + 23, 150), (fx + 12, 158), (fx - 11, 158)], '#e8d0b0'); near.rect(fx - 24, 147, 49, 4, '#fff4dc'); near.rect(fx - 20, 147, 41, 1, T[1])
     near.rect(fx - 2, 134, 5, 13, '#ecd6b8'); near.ell(fx, 134, 8, 3, '#fff4dc')
     for s_ in (-1, 1):
-        a = bez([(fx, 131), (fx + s_ * 14, 112), (fx + s_ * 22, 146)], 16); stroke(near, a, T[1], 2); stroke(near, a[:11], T[0])
+        a = bez([(fx, 131), (fx + s_ * 14, 120), (fx + s_ * 22, 146)], 16); stroke(near, a, T[1], 2); stroke(near, a[:11], T[0])
         b = bez([(fx + s_ * 23, 150), (fx + s_ * 33, 154), (fx + s_ * 34, 180)], 12); stroke(near, b, T[1], 2); stroke(near, b[::2], T[0])
         near.rect(fx + s_ * 34 - 4, 179, 9, 1, T[0])
-    near.line(fx, 131, fx, 118, T[0], 2); [near.rect(fx + a, b, 1, 2, T[0]) for a, b in ((-4, 118), (5, 121), (-8, 126), (9, 114), (2, 112), (-27, 165), (29, 168))]
+    near.line(fx, 131, fx, 124, T[0], 2); [near.rect(fx + a, b, 1, 2, T[0]) for a, b in ((-4, 122), (5, 124), (-8, 126), (9, 122), (2, 119), (-27, 165), (29, 168))]
     for x, h, s_ in ((176, 20, 1), (304, 22, 2), (438, 26, 3), (470, 18, 4)):
         shadow(near, x + 3, 202, 12, 3, '#806070', .55); near.poly([(x - 8, 188), (x + 9, 188), (x + 6, 201), (x - 5, 201)], '#c86048'); near.rect(x - 9, 186, 19, 3, '#f09068'); near.rect(x + 3, 189, 3, 12, '#984048')
         near.clump(x, 186 - h * .5, 10, h * .55, ['#b8e060', '#78b848', '#3c8844', '#245c48'], s_, L, 2); [near.rect(x + a, 186 - h * .5 + b, 2, 2, c) for a, b, c in ((-5, -3, '#ff6078'), (4, -6, '#ffd050'), (1, 3, '#ff6078'), (-3, 5, '#fff0f0'))]
@@ -279,9 +279,12 @@ def coast2():
         fg.clump(x, 222, 24, 20, G, 8 + s_, L, 3); r = np.random.RandomState(20 + s_)
         for i in range(12): a, b = x + r.randint(-20, 20), r.randint(206, 232); fg.rect(a, b, 4, 3, '#e83c60'); fg.rect(a + 1, b - 1, 2, 2, '#ff90a0')
     for x0, s_ in ((0, 1), (479, -1)):
-        fg.poly([(x0, -4), (x0 + s_ * 78, -4), (x0 + s_ * 52, 14), (x0, 34)], '#a03050')
-        for k in range(0, 4): fg.poly([(x0 + s_ * k * 20, -4), (x0 + s_ * (k * 20 + 10), -4), (x0 + s_ * (k * 13 + 7), 34 - k * 7), (x0 + s_ * k * 13, 36 - k * 7)], '#e8c8b0')
-        for k in range(6): a = k * 13; b = 34 - a * .42; fg.ell(x0 + s_ * (a + 5), b + 1, 6, 5, '#e8c8b0' if k % 2 else '#a03050')
+        r = np.random.RandomState(40 + s_)   # a flowering vine over each corner
+        stroke(fg, bez([(x0, 30), (x0 + s_ * 30, 30), (x0 + s_ * 80, -4)], 20), G[2], 3)
+        for i, (a_, b_, rx, ry) in enumerate(((6, 6, 30, 18), (40, -2, 28, 14), (68, -4, 18, 10), (2, 32, 18, 16), (28, 20, 16, 11))): fg.clump(x0 + s_ * a_, b_, rx, ry, G, 60 + i + s_, L, 3)
+        for i in range(22):
+            u = r.rand(); a_, b_ = int(x0 + s_ * u * 70), int(r.rand() * (1 - u) * 40 + 2); c = ['#d83c98', '#f060b0'][i % 2]; fg.rect(a_, b_, 4, 3, c); fg.rect(a_ + 1, b_ - 1, 2, 2, '#ffa0d8'); fg.put(a_ + 1, b_ + 1, '#fff0c0')
+        for a_, ln in ((14, 30), (44, 16)): x = x0 + s_ * a_; fg.line(x, 20, x, 20 + ln, G[2]); [fg.rect(x - 2 + (k % 2) * 3, 24 + k * 6, 3, 3, G[1]) for k in range(ln // 6)]; fg.rect(x - 2, 20 + ln, 4, 4, '#d83c98')
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
 ALL = {'coast1': coast1, 'coast2': coast2}
