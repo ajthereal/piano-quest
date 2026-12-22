@@ -10,6 +10,7 @@ const Play = {
     const c = Snd.safe(x => x);
     if (!c) { cfg.onFail && cfg.onFail('Sound could not start, so the song cannot play. Tap the screen and try again.'); return false; }
     if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
+    this.cues = [];
     this.cfg = cfg; this.active = true; this.usedTap = false; this.tapUntil = 0;
     const song = cfg.song;
     this.view = STAGES[cfg.def.stage || 1].view;
@@ -47,6 +48,8 @@ const Play = {
     const gl = $('#grade'); if (gl) { gl.textContent = word; gl.className = 'grade g-' + g; void gl.offsetWidth; gl.classList.add('pop-in'); }
     if (this.cfg.onJudge) this.cfg.onJudge(e, g);
   },
+  /* run something exactly on a beat of the song (hits land on the beat) */
+  at(beat, fn) { this.cues.push({ beat, fn }); },
   beat(now) { return (now - Band.beatPerf(0)) / this.msb; },
   /* ---- page view (stages 1-3): one phrase at a time ---- */
   showPage(rec) {
@@ -141,6 +144,8 @@ const Play = {
     if (!this.active) return;
     const now = performance.now(), beat = this.beat(now), bar = Math.floor(beat / 4);
     this.judge.tick(now);
+    if (this.cues.length) { const due = this.cues.filter(c => c.beat <= beat); if (due.length) { this.cues = this.cues.filter(c => c.beat > beat); due.forEach(c => c.fn()); } }
+    if (!this.active) return;
     Mic.setExpected(this.judge.expected(now));
     const sp = beat >= 0 ? this.plan.spec(Math.max(0, bar)) : null;
     // show phrases when their time comes

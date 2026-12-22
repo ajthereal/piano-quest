@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), www = join(root, 'www');
 rmSync(www, { recursive: true, force: true }); mkdirSync(www);
-['index.html', 'style.css', 'privacy.html', 'credits.html', 'manifest.webmanifest', 'js'].forEach(f => cpSync(join(root, f), join(www, f), { recursive: true }));
+['index.html', 'privacy.html', 'credits.html', 'manifest.webmanifest', 'js', 'css'].forEach(f => cpSync(join(root, f), join(www, f), { recursive: true }));
 rmSync(join(www, 'js/studio'), { recursive: true, force: true });
 const page = join(www, 'index.html'), h0 = readFileSync(page, 'utf8'), h1 = h0.replace(/<script src="js\/studio\/door\.js[^\n]*\n/, '');
 if (h0 === h1) throw new Error('index.html: the Studio door was not found');

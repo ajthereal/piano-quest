@@ -1,0 +1,86 @@
+/* ==== STAFF: the written music and the beat lights (js/music/staff.js, js/battle/play.js) ==== */
+.spell.waiting .staff-box { visibility: hidden; }
+.staff-box { width: 100%; min-width: 0; display: flex; justify-content: center; min-height: 90px; }
+.staff { width: 100%; max-width: 100%; max-height: 30vh; background: #fdfbf3; border-radius: 8px; }
+.staff .sl { stroke: #2b2b3a; stroke-width: 1.6; }
+.staff .bar.thick { stroke-width: 4; }
+.staff .stem, .staff .ledger { stroke: #1b1b2f; stroke-width: 2; }
+.staff .beam { stroke: #1b1b2f; stroke-width: 6; }
+.staff .gl { fill: #1b1b2f; }
+.staff .note.good .gl, .staff .note.good .dot { fill: #198a3c; }
+.staff .note.bad .gl, .staff .note.bad .dot { fill: #c0283f; }
+.staff .note.half .gl { fill: #c77a12; }
+.staff .halo { fill: transparent; }
+.staff .note.good .halo { fill: rgba(47,191,91,.3); }
+.staff .note.g-perfect .halo { fill: rgba(255,190,40,.45); }
+.staff .note.bad .halo { fill: rgba(224,58,92,.28); }
+.staff .mark { font: 800 13px system-ui, sans-serif; fill: #1b1b2f; }
+.staff .note.bad .mark { fill: #c0283f; }
+.staff .note.g-perfect .mark { fill: #b5740a; }
+.staff .nname { font: 800 15px system-ui, sans-serif; fill: #5a4fb0; }
+.staff .playhead { stroke: #3a86ff; stroke-width: 3; opacity: 0; }
+.staff .dot { fill: #1b1b2f; }
+.staff .note.good .dot { fill: #198a3c; }
+.staff .note.bad .dot { fill: #c0283f; }
+.staff .brace { fill: none; stroke: #1b1b2f; stroke-width: 3; }
+.staff .swing { font: italic 800 15px Georgia, serif; fill: #1b1b2f; }
+.staff .strip-label { font: 800 14px system-ui, sans-serif; fill: #8a3bb8; }
+@keyframes beat { from { transform: translate(-50%, -100%) scale(1.5); } }
+.live-staff .staff { max-height: 110px; }
+@media (max-width: 520px) {
+  .staff.two { max-height: 40vh; }
+  .staff { max-height: 34vh; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .staff { max-height: 52vh; }
+}
+.staff .mark { font-size: 16px; }
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 600px) {
+  .battle .staff { max-height: 24vh; }
+}
+.beatbar { display: flex; align-items: center; gap: 10px; padding: 4px 10px; background: #0c1033; border: 2px solid #e8e6ff; box-shadow: 0 0 0 2px #0c1033; }
+.bb-label { min-width: 3.2em; text-align: center; font: 900 .95rem ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: #8f8cd8; }
+.pips { display: flex; gap: 6px; }
+.pips i { display: block; width: 16px; height: 16px; background: #2a2f6b; box-shadow: inset -3px -3px 0 rgba(0,0,0,.45), inset 3px 3px 0 rgba(255,255,255,.12); }
+.beatbar.read .pips i.on { background: #6fb6ff; box-shadow: inset -3px -3px 0 #2c5aa0, inset 3px 3px 0 #c9e6ff, 0 0 10px #6fb6ff; }
+.beatbar.read .bb-label { color: #9fd8ff; }
+.beatbar.count .pips i.on { background: #ffd166; box-shadow: inset -3px -3px 0 #b5740a, inset 3px 3px 0 #fff3c4, 0 0 12px #ffd166; }
+.beatbar.count .bb-label { color: #ffd166; font-size: 1.15rem; }
+.beatbar.play .pips i.on { background: #4ade80; box-shadow: inset -3px -3px 0 #198a3c, inset 3px 3px 0 #d8ffe6, 0 0 12px #4ade80; }
+.beatbar.play .bb-label { color: #8ef0a8; }
+.beatbar.off { opacity: .55; }
+.pips i.now { animation: pip .22s steps(2); }
+@keyframes pip { from { transform: scale(1.35); } }
+@media (max-width: 520px) {
+  .beatbar { gap: 6px; padding: 3px 6px; }
+  .pips i { width: 13px; height: 13px; }
+  .bb-label { min-width: 2.8em; font-size: .8rem; }
+}
+.beatbar.band { border-color: #c9a0ff; }
+.beatbar.band .pips i.on { background: #b07cff; box-shadow: inset 0 0 0 2px #e6d3ff, 0 0 8px #b07cff; }
+.beatbar.band .bb-label { color: #e6d3ff; }
+.staff .note.half .halo { fill: rgba(255,170,60,.35); }
+.staff-box.scroll { display: block; }
+.scrollwrap { display: flex; width: 100%; height: clamp(120px, 22vh, 200px); background: #fdfbf3; border-radius: 8px; overflow: hidden; }
+.staff-box.scroll.grand .scrollwrap { height: clamp(190px, 34vh, 300px); }
+@media (max-width: 560px) {
+  .scrollwrap { height: 132px; }
+  .staff-box.scroll.grand .scrollwrap { height: 212px; }
+}
+@media (orientation: landscape) and (min-width: 900px) {
+  .staff-box.grand .staff { max-height: 36vh; }
+}
+.strip-head-box { flex: 0 0 auto; height: 100%; position: relative; z-index: 2; background: #fdfbf3; box-shadow: 6px 0 8px -4px rgba(0,0,0,.18); }
+.strip-head-box .staff { height: 100%; width: auto; max-height: none; border-radius: 0; background: transparent; }
+.strip-view { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; }
+.strip-view svg.strip { position: absolute; left: 0; top: 0; max-height: none; max-width: none; border-radius: 0; background: transparent; will-change: transform; }
+.playline { position: absolute; top: 6%; bottom: 6%; width: 3px; margin-left: -1px; background: #3a86ff; box-shadow: 0 0 8px #3a86ff; z-index: 1; }
+.staff-box.grand .staff { max-height: 44vh; }
+.report-main .staff { max-height: none; margin: 6px 0; }
+@media (min-width: 900px) and (min-height: 600px) {
+  .battle .staff { max-height: 23vh; }
+}
+.battle .staff-box:empty { min-height: 23vh; }
+@media (max-width: 520px) {
+  .battle .staff-box:empty { min-height: 17vh; }
+}
