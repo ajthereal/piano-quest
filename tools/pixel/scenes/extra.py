@@ -54,3 +54,31 @@ def run(ALL, META):
         if len(sys.argv) > 1 and k[-1] not in sys.argv[1:]: continue
         flat = save(k, f(), OUT)
         if prev: Image.fromarray(flat.p[..., :3]).resize((W * 3, H * 3), Image.NEAREST).save(os.path.join(prev, k + '.png'))
+
+def facets(l, m, cols, seed, cell=28, sy=1.0, light=(-.6, -.8), base=.55, fall=None, crack=True):
+    """faceted rock in mask m: warped cells, each a flat plane with its own tilt, dark cracks between, lit ledges on top"""
+    yy, xx = grid(); r = np.random.RandomState(seed)
+    wx = xx + noise2(seed + 1, W, H, 14, 10) * 8; wy = (yy + noise2(seed + 2, W, H, 12, 12) * 7) * sy
+    pts = []
+    for j in range(-1, int(H * sy / cell) + 2):
+        for i in range(-1, int(W / cell) + 2): pts.append(((i + .5 * (j % 2) + r.uniform(-.3, .3)) * cell, (j + r.uniform(-.3, .3)) * cell))
+    pts = np.array(pts); d = (wx[..., None] - pts[:, 0]) ** 2 + (wy[..., None] - pts[:, 1]) ** 2; o = np.argsort(d, -1)[..., :2]; a = o[..., 0]
+    d1 = np.sqrt(np.take_along_axis(d, o[..., :1], -1)[..., 0]); d2 = np.sqrt(np.take_along_axis(d, o[..., 1:], -1)[..., 0])
+    tone = r.uniform(-.2, .2, len(pts)); dx = (wx - pts[a, 0]) / cell; dy = (wy - pts[a, 1]) / cell
+    v = base + tone[a] + np.round((dx * -light[0] + dy * -light[1]) * 3) / 3 * .3
+    if fall is not None: v = v + fall
+    if crack: v = np.where(d2 - d1 < 2.2, v + .24, v); v = np.where((d2 - d1 >= 2.2) & (d2 - d1 < 4.4) & (dy < -.2), v - .18, v)
+    l.shade(m, np.clip(v, 0, .999), cols)
+
+def crystal(l, x, y, h, w, lean, cols):
+    """one crystal prism standing at (x, y), tip leaning `lean` pixels. cols: (shine, lit, mid, dark, edge)"""
+    tx, ty = x + lean, y - h; sx, sy = x + lean * .72, y - h * .76
+    l.poly([(x - w / 2, y), (sx - w / 2, sy), (tx, ty), (x + lean * .3 - w * .08, y)], cols[1])
+    l.poly([(x - w * .1, y), (sx - w * .06, sy + h * .07), (tx, ty), (sx + w / 2, sy), (x + w / 2, y)], cols[2])
+    l.poly([(x + w * .18, y), (sx + w * .2, sy + h * .04), (tx, ty), (sx + w / 2, sy), (x + w / 2, y)], cols[3])
+    l.line(x - w * .1, y - 1, sx - w * .06, sy + h * .07, cols[0]); l.line(sx - w * .06, sy + h * .07, tx, ty, cols[0]); l.line(x - w / 2, y - 1, sx - w / 2, sy, cols[0]); l.line(sx - w / 2, sy, tx, ty, cols[0]); l.line(sx + w / 2, sy, x + w / 2, y - 1, cols[4])
+
+def cluster(l, x, y, size, cols, seed, spread=1.0):
+    r = np.random.RandomState(seed)
+    for dx, hk, wk, lean in ((-.7, .5, .2, -.42), (.68, .56, .2, .44), (-.36, .74, .24, -.2), (.34, .68, .23, .24), (0, 1.0, .3, .03), (-.12, .36, .22, -.1), (.46, .3, .18, .2), (-.52, .26, .17, -.24)):
+        h = size * hk * r.uniform(.85, 1.12); crystal(l, x + dx * size * .55 * spread, y + r.randint(-1, 2), h, max(3, size * wk), lean * h * r.uniform(.7, 1.2) * spread, cols)

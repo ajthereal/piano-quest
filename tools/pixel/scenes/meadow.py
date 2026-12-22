@@ -2,7 +2,7 @@
 import os, sys, math
 sys.path.insert(0, os.path.dirname(__file__))
 from paint import *
-from extra import trunk, shadow, vgrad, note, bez, stroke, grid
+from extra import trunk, shadow, vgrad, note, bez, stroke, grid, facets, crystal, cluster
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'assets', 'scenes')
 
 def meadow1():
@@ -154,8 +154,112 @@ def meadow2():
     for x, y, h, s in ((4, 272, 42, 21), (50, 276, 30, 22), (474, 272, 44, 23), (430, 278, 28, 24)): fern(fg, x, y, h, D[0:4], s)
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'meadow1': meadow1, 'meadow2': meadow2}
-META = {'meadow1': dict(ambient='petals', glow='#ffe9b0'), 'meadow2': dict(ambient='fireflies', glow='#d8f59a')}
+CY = ['#f2ffff', '#9af2f4', '#3fc2dc', '#2278b0', '#16406e']
+PK = ['#fff2fc', '#ffaee4', '#e862c0', '#a23a9e', '#57256e']
+
+def gear(l, cx, cy, r, n, cols, spokes=5, rot=0.0):
+    """a brass cog seen flat on, lit from the upper left"""
+    yy, xx = grid(); d = np.hypot(xx - cx, yy - cy); a = np.arctan2(yy - cy, xx - cx) + rot
+    teeth = np.where(np.sin(a * n) > 0, r + max(3, r * .13), r); hole = r * .66; sp = (np.abs(np.sin((a) * spokes / 2.0)) * d < max(2, r * .09))
+    m = (d <= teeth) & ((d >= hole) | (d <= r * .24) | sp); lit = ((xx - cx) * -.6 + (yy - cy) * -.8) / (r + 1)
+    v = .55 - lit * .32 + noise2(int(r * 7 + cx) % 999, W, H, 9, 9) * .1; l.shade(m, np.clip(v, 0, .999), cols)
+    l.mask(m & ~np.roll(m, -1, 0), cols[-1]); l.mask(m & ~np.roll(m, 1, 0) & (lit > 0), cols[0])
+    l.ell(cx, cy, max(2, r * .1), max(2, r * .1), cols[-1]); l.put(cx - 1, cy - 1, cols[0])
+
+def stalactite(l, x, y0, ln, w, cols, seed):
+    r = np.random.RandomState(seed); pts = [(x - w / 2, y0)]; tipx = x + r.uniform(-w * .1, w * .1)
+    l.poly([(x - w / 2, y0), (x + w / 2, y0), (x + w * .24, y0 + ln * .4), (x + w * .14, y0 + ln * .55), (tipx + 1, y0 + ln), (tipx, y0 + ln), (x - w * .18, y0 + ln * .5), (x - w * .28, y0 + ln * .3)], cols[2])
+    l.poly([(x - w / 2, y0), (x - w * .1, y0), (tipx, y0 + ln), (x - w * .18, y0 + ln * .5), (x - w * .28, y0 + ln * .3)], cols[1])
+    l.poly([(x + w * .18, y0), (x + w / 2, y0), (x + w * .24, y0 + ln * .4), (tipx + 1, y0 + ln)], cols[3])
+    l.line(x - w * .28, y0 + ln * .3, x - w * .18, y0 + ln * .5, cols[0]); l.line(x - w * .18, y0 + ln * .5, tipx, y0 + ln, cols[0])
+
+def meadow3():
+    L = -1   # the great crystals on the left are the key light
+    yy, xx = grid()
+    ROCK = ['#6a78ae', '#4f5a92', '#3d4376', '#2e305c', '#232246', '#191732', '#110f24']
+    sky = Layer(); dist = np.hypot((xx - 250) / 250.0, (yy - 120) / 160.0); facets(sky, yy >= 0, ROCK, 5, 34, 1.3, base=.6, fall=np.clip(dist - .45, 0, 1) * .5, crack=False)
+    sky.mask((noise2(9, W, H, 34, 26) > .55) & (yy < 160), '#1b1936'); sky.mask((noise2(9, W, H, 34, 26) > .72) & (yy < 160), '#131128')
+    sky.light(246, 112, 150, '#3f9ab8', .45, 5, 110)
+    # ---- far: the Conductor's clock, half in the dark
+    far = Layer(); BR = ['#ffe6a0', '#e0ae58', '#b07c40', '#7a5236', '#4c342e', '#2c2028']
+    cx, cy, R = 262, 98, 60
+    gear(far, cx - 66, cy + 30, 27, 12, BR[1:], 5, .2); gear(far, cx + 66, cy - 22, 34, 16, BR[2:] + ['#1c1520'], 6, .1); gear(far, cx + 70, cy + 42, 21, 10, BR[1:], 4); gear(far, cx - 56, cy - 40, 18, 9, BR[2:], 4, .3); gear(far, cx - 90, cy - 4, 11, 8, BR[2:], 3); gear(far, cx + 24, cy - 66, 15, 9, BR[3:] + ['#1c1520'], 3)
+    d = np.hypot(xx - cx, yy - cy); lit = ((xx - cx) * -.75 + (yy - cy) * -.66) / R
+    far.mask(d <= R + 3, '#1b1428')
+    far.shade(d <= R + 1, np.clip(.45 - lit * .5, 0, .999), BR); far.shade(d <= R - 5, np.clip(.55 + lit * .45, 0, .999), BR); far.shade(d <= R - 9, np.clip(.45 - lit * .4, 0, .999), BR[1:])
+    face = ['#fdf0c8', '#ecd6a4', '#cdb18a', '#a58c7c', '#7d6a70', '#584c60']
+    far.shade(d <= R - 12, np.clip(.36 - lit * .4 + noise2(3, W, H, 26, 20) * .14, 0, .999), face)
+    far.mask((d <= R - 26) & (d > R - 28), '#8a7268'); far.mask((d <= R - 14) & (d > R - 15), '#8a7268')
+    ink = '#3a2838'
+    for i in range(12):
+        a = i / 12 * 2 * math.pi - math.pi / 2; x, y = cx + math.cos(a) * (R - 20), cy + math.sin(a) * (R - 20)
+        if i % 3 == 0: note(far, int(x), int(y) - 6, ink, 2 if False else 1); note(far, int(x) + 1, int(y) - 6, ink, 1)
+        else: far.line(cx + math.cos(a) * (R - 23), cy + math.sin(a) * (R - 23), cx + math.cos(a) * (R - 17), cy + math.sin(a) * (R - 17), ink, 2)
+    for i in range(12): a = i / 12 * 2 * math.pi; far.rect(cx + math.cos(a) * (R - 7) - 1, cy + math.sin(a) * (R - 7) - 1, 2, 2, BR[0] if math.cos(a) + math.sin(a) < 0 else BR[2])
+    # hands: a conductor's baton and a quaver
+    for dx, dy, t, c in ((3, 3, 3, '#8f7670'), (0, 0, 3, ink)):
+        far.line(cx + dx, cy + dy, cx - 22 + dx, cy - 26 + dy, c, t); far.ell(cx - 23 + dx, cy - 27 + dy, 4, 4, c)
+        far.line(cx + dx, cy + dy, cx + 33 + dx, cy - 19 + dy, c, 2); far.line(cx + 33 + dx, cy - 19 + dy, cx + 29 + dx, cy - 26 + dy, c, 2); far.line(cx - 10 + dx, cy + 6 + dy, cx + dx, cy + dy, c, 2)
+    far.ell(cx, cy, 6, 6, BR[3]); far.ell(cx - 1, cy - 1, 4, 4, BR[1]); far.rect(cx - 3, cy - 3, 2, 2, BR[0])
+    # the dark takes the upper right
+    k = np.clip(((xx - cx) * .6 - (yy - cy) * .55) / 68 + .05, 0, 1); q = np.floor(k * 5) / 5 * .82; a = far.p[..., 3] > 0; far.p[a, :3] = (far.p[a, :3] * (1 - q[a][:, None]) + np.array(rgb('#14112a')) * q[a][:, None]).astype(np.uint8)
+    far.add(np.clip(1 - np.hypot(xx - 196, yy - 160) / 120, 0, 1) * (far.p[..., 3] > 0), '#54c8d8', 4, .3)
+    # ---- mid: pillars, stalactites, the lake and crystals
+    mid = Layer(); R2 = ['#96a8dc', '#6876b0', '#495088', '#2b2a54', '#1f1c3c', '#141228']
+    def column(pts, seed, lit_side=1):
+        m = mid.polymask(pts); facets(mid, m, R2, seed, 19, .8, base=.52); mid.mask(m & ~np.roll(m, 2 * lit_side, 1), R2[1]); mid.mask(m & ~np.roll(m, -2 * lit_side, 1), R2[5])
+    for c0, sd in ((54, 71), (420, 72)):
+        off = np.abs(xx - c0 - noise1(sd, H, 34)[:, None] * 9 - noise2(sd, W, H, 8, 8) * 4)
+        for w_, t_ in ((24, .28), (17, .28), (10, .28)): sky.tint((off < w_) & (yy < 175), '#0e0c20', t_)
+    column([(-4, 0), (58, 0), (40, 24), (34, 70), (44, 120), (38, 150), (62, 182), (-4, 186)], 11)
+    column([(412, 0), (484, 0), (484, 186), (416, 180), (436, 140), (428, 100), (444, 46)], 12, 1)
+    def ledge(x, y, w, seed):
+        m = mid.polymask([(x - w, y), (x + w, y - 1), (x + w * .6, y + 6), (x + 2, y + 14), (x - w * .7, y + 7)]); facets(mid, m, R2, seed, 9, 1.0, base=.45); mid.rect(x - w, y, w * 2, 1, '#93a6da'); mid.rect(x - w + 2, y + 1, w * 2 - 4, 1, R2[1])
+    ledge(34, 104, 18, 81); ledge(434, 118, 20, 82)
+    ST = ['#8d9ed0', '#5a679e', '#3f4576', '#262650']
+    for x, ln, w, s in ((74, 40, 20, 1), (94, 22, 11, 2), (130, 54, 22, 3), (148, 26, 12, 4), (188, 30, 15, 5), (212, 14, 9, 6), (318, 26, 13, 7), (342, 48, 21, 8), (360, 24, 10, 9), (394, 34, 16, 10), (114, 15, 9, 11), (270, 12, 10, 12), (296, 20, 9, 13)): stalactite(mid, x, -2, ln, w, ST, s)
+    for x in range(56, 432, 14): r = np.random.RandomState(x); stalactite(mid, x + r.randint(-5, 5), -3, r.randint(7, 15), r.randint(10, 18), ST[1:] + ['#1c1a3a'], x)
+    # the far shore of the lake
+    shore = 165 + noise1(21, W, 46) * 4 - np.clip(1 - np.abs(xx[0] - 130) / 60.0, 0, 1) * 6
+    sm = (yy >= shore[None, :]) & (yy < 174); facets(mid, sm, R2, 23, 12, 1.6, base=.55); mid.mask(sm & (yy < shore[None, :] + 1.5), R2[1])
+    for x, h, w, s in ((150, 22, 8, 1), (162, 13, 6, 2), (360, 16, 7, 3), (206, 9, 5, 4)): stalactite_up = [(x - w / 2, 168), (x - 1, 168 - h), (x + 1, 168 - h), (x + w / 2, 168)]; mid.poly(stalactite_up, R2[2]); mid.poly([(x - w / 2, 168), (x - 1, 168 - h), (x, 168)], R2[1])
+    mid.light(96, 156, 74, '#3fd0e0', .6, 5, 62); mid.light(384, 154, 70, '#e860c8', .55, 5, 58)
+    cluster(mid, 96, 174, 52, CY, 4); cluster(mid, 384, 174, 48, PK, 8); mid.light(178, 164, 34, '#e860c8', .4, 4, 26); mid.light(332, 164, 36, '#3fd0e0', .4, 4, 26); cluster(mid, 178, 171, 27, PK, 9); cluster(mid, 332, 171, 24, CY, 10); cluster(mid, 434, 118, 20, CY, 12); cluster(mid, 34, 104, 18, PK, 13)
+    # the underground lake: still and deep, holding everything upside down
+    lake = (yy >= 174) & (yy < 197)
+    WA = ['#7fe6ea', '#2d86a4', '#1d5578', '#173a5c', '#101f3c']
+    mid.water(lake, WA[1:], 31)
+    img = Layer(); img.over(sky); img.over(far); img.over(mid)
+    for y in range(174, 197):
+        d_ = y - 174; src = max(0, 173 - int(d_ * 3.2)); shift = int(round(math.sin(y * 1.9) * (1 + d_ / 9.0)))
+        row = np.roll(img.p[src, :, :3], shift, axis=0).astype(float); t = .42 + d_ / 70.0; mid.p[y, :, :3] = (row * (1 - t) + np.array(rgb('#173a62')) * t).astype(np.uint8); mid.p[y, :, 3] = 255
+    r = np.random.RandomState(32)
+    for i in range(70): y = r.randint(176, 196); x = r.randint(0, W); mid.rect(x, y, r.randint(4, 6 + (y - 174) // 2), 1, WA[2] if r.rand() < .7 else WA[1])
+    for gx, c in ((96, '#a8fbff'), (384, '#ffb8ea'), (262, '#ffe6a8')):
+        for i in range(17): y = 175 + int(r.rand() * 21); w = r.randint(2, 9); mid.rect(gx + r.normal() * (4 + (y - 174) * .3) - w // 2, y, w, 1, c)
+    for x in range(W):
+        if (x * 7 // 23) % 3: mid.put(x, 174, '#4fb4c8' if 70 < x < 130 or 355 < x < 415 else '#2d6488')
+    # ---- near: the shore we stand on
+    near = Layer(); FL = ['#8c92bc', '#6e739f', '#585b86', '#47486f', '#38375a', '#2a2848', '#1c1a34']
+    edge = 196 + noise1(41, W, 34) * 2.2; m = yy >= edge[None, :]
+    v = .36 + np.clip((yy - 200) / 70.0, 0, 1) * .34 + noise2(43, W, H, 46, 7) * .13; near.shade(m, np.clip(v, 0, .999), FL, .3); near.mask(m & (yy < edge[None, :] + 1.5), '#a9d8e4'); near.mask(m & (yy >= edge[None, :] + 1.5) & (yy < edge[None, :] + 3.5), FL[1])
+    facets(near, m & (yy > 226 + noise1(44, W, 40) * 5), FL[1:], 45, 24, 2.4, base=.5)
+    r = np.random.RandomState(46)
+    for i in range(300): y = 199 + int(r.rand() ** .9 * 68); x = r.randint(0, W); w = r.randint(2, 4 + (y - 196) // 9); calm = y < 224; near.rect(x, y, w, 1, FL[2] if calm else FL[1]); near.rect(x, y + 1, w, 1, FL[4] if calm else FL[5])
+    near.light(70, 206, 130, '#3fd0e0', .38, 5, 30); near.light(420, 208, 120, '#e860c8', .34, 5, 30); near.light(250, 204, 90, '#ffd890', .2, 3, 16)
+    for x, y, w, h, s in ((24, 230, 46, 24, 1), (58, 236, 24, 12, 2), (452, 236, 52, 26, 3), (418, 242, 22, 11, 4), (150, 252, 20, 10, 5), (318, 236, 14, 7, 6)): near.rock(x, y, w, h, ['#aab4dc', '#6a719e', '#444672', '#27254a'], s, L)
+    near.light(40, 214, 44, '#3fd0e0', .5, 4); cluster(near, 40, 214, 30, CY, 21); near.light(444, 218, 40, '#e860c8', .5, 4); cluster(near, 446, 218, 28, PK, 22)
+    cluster(near, 164, 256, 17, PK, 23); near.light(164, 250, 22, '#e860c8', .3, 3); cluster(near, 306, 262, 14, CY, 24); near.light(306, 258, 22, '#3fd0e0', .3, 3); cluster(near, 74, 250, 12, CY, 25)
+    # ---- fg
+    fg = Layer(); DK = ['#3c4272', '#24234a', '#1a1836', '#110f26']
+    for x, ln, w, s in ((10, 70, 42, 1), (44, 40, 26, 2), (68, 22, 16, 3), (470, 78, 40, 4), (436, 44, 28, 5), (410, 20, 16, 6)): stalactite(fg, x, -3, ln, w, DK, s)
+    for pts, s in (([(-4, 270), (-4, 222), (16, 232), (30, 250), (58, 258), (74, 270)], 61), ([(484, 270), (484, 214), (466, 232), (448, 248), (420, 254), (404, 270)], 62)):
+        m = fg.polymask(pts); facets(fg, m, ['#3c4272', '#2b2a54', '#1f1c40', '#161430', '#0f0d22'], s, 17, 1.0, base=.55); fg.mask(m & ~np.roll(m, 1, 0), '#4f86b0' if s == 61 else '#8a5a9e')
+    cluster(fg, 14, 258, 20, ['#bff8ff', '#3a9cc0', '#24648c', '#16406e', '#0f2448'], 63); cluster(fg, 466, 258, 18, ['#ffd0f0', '#b04ca4', '#7a3284', '#4c2262', '#2a1440'], 64)
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'meadow1': meadow1, 'meadow2': meadow2, 'meadow3': meadow3}
+META = {'meadow1': dict(ambient='petals', glow='#ffe9b0'), 'meadow2': dict(ambient='fireflies', glow='#d8f59a'), 'meadow3': dict(ambient='dust', glow='#8ff0ff')}
 if __name__ == '__main__':
     prev = os.environ.get('PREVIEW')
     for k, f in ALL.items():
