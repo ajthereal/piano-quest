@@ -19,6 +19,13 @@ That rebuilds every game asset, `assets/manifest.json` and
 - `specs/world.py`: tiles, props, world map, battle backgrounds, UI, effects
 - `specs/all.py`: all of the above + manifest + preview board
 
+Note: `all.py` writes a fresh manifest without the later art (worlds 2-8,
+kitten, emblems, logo). To rebuild one part and keep the rest, use:
+
+- `python3 tools/pixel/pixel.py build tools/pixel/specs/heroes.py assets`: both bards (walk, kneel, bow, play_front are in `specs/bard_moves.py`) and the kitten
+- `python3 tools/pixel/pixel.py build tools/pixel/specs/worlds_art.py assets`: monsters of worlds 2-8 (rim light and breathing are in `specs/polish.py`)
+- `python3 tools/pixel/brand/logo.py assets/ui`, then `emblems.py assets` and `icon.py .` (same folder): logo, Great Song emblems, app icon and splash
+
 ## Using the assets in the game
 
 `assets/manifest.json` lists every sheet (file, frame_w, frame_h, and per
