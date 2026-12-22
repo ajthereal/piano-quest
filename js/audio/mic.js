@@ -8,7 +8,7 @@ const Mic = {
   level: 0, live: null, expected: null, onNote: null, cal: null, heard: { loud: 0, pitched: 0 },
   setState(st, msg) { this.state = st; this.msg = msg || ''; if (window.UI) UI.micChanged(); },
   label() {
-    return { off: 'Mic is off. Tap to turn on', ask: 'Tap Allow when Safari asks', on: 'Listening to your piano', err: this.msg }[this.state];
+    return { off: 'Mic is off. Tap to turn on', ask: 'Tap Allow when asked', on: 'Listening to your piano', err: this.msg }[this.state];
   },
   fail(m) { this.stop(true); this.setState('err', m); },
   start() {
@@ -44,7 +44,7 @@ const Mic = {
       const n = err && err.name;
       let inFrame = false; try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
       if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError')
-        this.fail(inFrame ? 'The microphone is blocked on this page. Open Piano Quest in Safari directly.' : 'Microphone permission was denied. In Safari tap aA, then Website Settings, and allow the Microphone.');
+        this.fail(inFrame ? 'The microphone is blocked on this page. Open Piano Quest in Safari directly.' : CONFIG.native ? 'The microphone is off for Piano Quest. Open the Settings app, find Piano Quest and turn on Microphone.' : 'Microphone permission was denied. In Safari tap aA, then Website Settings, and allow the Microphone.');
       else if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError') this.fail('No microphone found. Use the on-screen keys instead.');
       else if (n === 'NotReadableError' || n === 'AbortError') this.fail('The microphone is busy. Close other apps that use it, then tap the mic button again.');
       else this.fail('Microphone problem' + (n ? ' (' + n + ')' : '') + '. Use the on-screen keys instead.');
