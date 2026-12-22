@@ -254,6 +254,116 @@ def castle2():
         fg.poly(pts, '#8c90e0'); fg.line(*pts[0], *pts[1], '#f4f4ff', 1)
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'castle1': castle1, 'castle2': castle2}
-META = {'castle1': dict(ambient='rain', glow='#e070d0'), 'castle2': dict(ambient='dust', glow='#c0a0ff')}
+def pipe_organ(l, x, ybot, h, w):
+    """a dark silver organ pipe with a pointed top"""
+    cyl(l, x, ybot, w, h, ['#ecdcff', '#a890d0', '#7c64a8', '#54407c', '#34245a'], -1)
+    l.poly([(x, ybot - h), (x + w / 2, ybot - h - w * .9), (x + w, ybot - h)], '#7c64a8'); l.poly([(x, ybot - h), (x + w / 2, ybot - h - w * .9), (x + w / 2, ybot - h)], '#b8a0e0')
+    l.rect(x, ybot - h, w, 2, '#e0b060'); my = ybot - min(h - 8, 30); l.poly([(x + 1, my + 5), (x + w / 2, my), (x + w - 1, my + 5)], '#1c0c34'); l.rect(x + 1, my + 5, w - 2, 1, '#e0c8ff')
+
+def spk(l, x, y, w, h, side):
+    """a loudspeaker of the throne. x left, y bottom"""
+    block(l, x, y, w, h, 6, ('#8c6ca8', '#3c2458', '#5c3c78' if side > 0 else '#24123c', '#b890d0'), side)
+    cx, cy = x + w / 2, y - h / 2; r = min(w, h) * .38
+    l.ell(cx, cy, r + 2, r + 2, '#e0b060'); l.ell(cx, cy, r + .5, r + .5, '#1c0c30'); l.ell(cx, cy, r * .72, r * .72, '#54347c'); l.ell(cx, cy, r * .34, r * .34, '#a888cc'); l.ell(cx - r * .1, cy - r * .12, r * .14, r * .14, '#f4e8ff')
+
+def cage(l, x, y, c, seed, size=1.0):
+    """a stolen song: a glowing orb in a hanging cage. (x, y): the middle of the orb"""
+    w, h = int(15 * size), int(19 * size)
+    for yy in range(-2, y - h - 8, 4): l.rect(x, yy, 2, 3, '#a890c8' if (yy // 4) % 2 else '#6c548c')
+    l.light(x, y, 34 * size, c, .62, 5)
+    m = l.ellmask(x, y, 7 * size, 7 * size); v = np.hypot(XX - x + 2 * size, YY - y + 2 * size) / (10 * size); grad(l, m, ['#ffffff', mix(c, '#ffffff', .6), c, mix(c, '#300860', .45)], v, .3)
+    quaver(l, x - 1, y + 3 * size, mix(c, '#200448', .65), 1 if size <= 1 else 1, False)
+    B = '#e0b060'; D = '#8c5c50'
+    for u, col in ((-w * .8, B), (-w * .42, D), (w * .42, D), (w * .8, D)):
+        pts = [(x + u * math.sin(math.pi * (.12 + .76 * t)) ** .6, y - h * .85 + h * 1.7 * t) for t in np.linspace(0, 1, 14)]
+        for (a, b), (cc, d) in zip(pts, pts[1:]): l.line(a, b, cc, d, col, 1)
+    l.rect(x - w * .5, y - h * .85 - 3, w + 1, 3, B); l.rect(x - w * .5, y - h * .85 - 3, w + 1, 1, '#ffe8a8'); l.rect(x - 2, y - h * .85 - 7, 5, 4, D)
+    l.rect(x - w * .55, y + h * .8, w * 1.1 + 1, 3, B); l.rect(x - w * .55, y + h * .8, w * 1.1 + 1, 1, '#ffe8a8'); l.poly([(x - 3, y + h * .8 + 3), (x + 4, y + h * .8 + 3), (x, y + h * .8 + 9)], D)
+
+def castle3():
+    sky = Layer(); sky.sky([(0, '#08041c'), (.3, '#14103c'), (.6, '#2c2470'), (1, '#5c48a0')], 0, 150, 1.0, 20); sky.stars(17, 120, 130, ('#ffffff', '#c0b8ff', '#8078c8'))
+    mx, my = 258, 58
+    sky.light(mx, my, 70, '#a890ff', .55, 5); sky.ell(mx, my, 27, 27, '#f4ecff'); grad(sky, sky.ellmask(mx, my, 27, 27), ['#fffaff', '#e8dcff', '#c8b4f0'], .1 + ((XX - mx) + (YY - my)) / 80 + .3, .3)
+    for x, y, r in ((250, 50, 6), (268, 68, 4), (247, 70, 3), (270, 48, 2)): sky.ell(x, y, r, r * .9, '#cdbcec'); sky.ell(x - 1, y - 1, r * .7, r * .6, '#dccff6')
+    for cx, cy, w, h, sd in ((206, 92, 74, 11, 3), (292, 40, 54, 8, 8), (284, 100, 60, 9, 12)): sky.cloud(cx, cy, w, h, ['#8c70c0', '#64509c', '#46387c', '#342a64'], sd, -1)
+    far = Layer()
+    # the wall of the throne room with its huge round window, broken
+    cx, cy, R = 240, 76, 66
+    d = np.hypot(XX - cx, YY - cy); edge = R + 0 * XX
+    hole = d <= edge
+    wall_ = ~hole & (YY < 196)
+    v = .34 + np.clip(np.abs(XX - 240) - 60, 0, 200) / 330 + noise2(9, W, H, 24, 18) * .1 + np.clip((60 - YY) / 200, 0, 1)
+    grad(far, wall_, ['#54407c', '#46346c', '#38285c', '#2a1c4a', '#1e1238', '#160c2c'], v, .2)
+    r = np.random.RandomState(6)
+    for j, y in enumerate(range(0, 196, 13)):
+        for x in range(-20 + (j % 2) * 16, W, 32):
+            far.tint(wall_ & rectm(x, y, 31, 1), '#0c0420', .45); far.tint(wall_ & rectm(x, y + 1, 1, 12), '#0c0420', .45)
+    ang = np.arctan2(YY - cy, XX - cx)
+    far.mask((d > R) & (d <= R + 10), '#6c549c'); far.mask((d > R) & (d <= R + 10) & (XX + YY < cx + cy), '#4c3878'); far.mask((d > R + 7) & (d <= R + 10), '#34245c'); far.mask((d > R) & (d <= R + 2) & (XX + YY > cx + cy), '#d8c4ff')
+    far.tint((d > R + 2) & (d < R + 10) & (((ang + math.pi) * 180 / math.pi) % 18 < 2), '#140830', .7)
+    # tracery, with a hole smashed through the right half
+    tr = Layer(); ST = '#241446'; LT = '#8c74c0'
+    for i in range(12):
+        a = i * math.pi / 6 + .08; tr.line(cx + math.cos(a) * 26, cy + math.sin(a) * 26, cx + math.cos(a) * R, cy + math.sin(a) * R, ST, 4); tr.line(cx + math.cos(a) * 26, cy + math.sin(a) * 26 - 1, cx + math.cos(a) * R, cy + math.sin(a) * R - 1, LT, 1)
+    for rr in (26, 47): tr.mask((d > rr - 2) & (d <= rr + 2), ST); tr.mask((d > rr + 1) & (d <= rr + 2) & (XX + YY > cx + cy), LT)
+    broken = tr.polymask([(232, 40), (248, 24), (262, 34), (280, 28), (290, 50), (306, 58), (288, 72), (298, 92), (270, 84), (260, 94), (250, 76), (230, 72), (240, 58)])
+    tr.p[broken] = 0; far.over(tr)
+    for pts in ([(232, 40), (222, 32), (214, 34)], [(298, 92), (302, 104), (296, 114)], [(250, 76), (240, 88), (228, 90)], [(290, 50), (302, 42)]):
+        for (a, b), (c, e) in zip(pts, pts[1:]): far.line(a, b, c, e, '#e8dcff', 1)
+    for x, y, s_ in ((306, 118, 5), (212, 128, 4), (290, 132, 3)): far.poly([(x, y - s_), (x + s_, y + s_ * .4), (x - s_ * .6, y + s_)], '#b0a0f0'); far.line(x, y - s_, x + s_, y + s_ * .4, '#ffffff')
+    far.light(240, 80, 130, '#9078f0', .2, 4)
+    mid = Layer()
+    # pillars at the sides
+    CO = ['#a088cc', '#7c64a8', '#604c8c', '#48386c', '#2c2048']
+    for x, w_ in ((112, 20), (368, 20), (20, 30), (460, 30)):
+        cyl(mid, x - w_ / 2, 197, w_, 197, CO, -1)
+        for yy in (28, 186): cyl(mid, x - w_ / 2 - 4, yy + 8, w_ + 8, 8, CO, -1); mid.rect(x - w_ / 2 - 4, yy + 8, w_ + 8, 2, '#1c1034'); mid.rect(x - w_ / 2 - 4, yy, w_ + 8, 2, '#e0b060')
+    for x in (66, 414): torn_banner(mid, x, 72, 30, 88, x, 1.3)
+    # pipes fan out behind the seat
+    for i, h in enumerate((74, 92, 110, 124)):
+        pipe_organ(mid, 170 + i * 11, 180, h, 10); pipe_organ(mid, 300 - i * 11, 180, h, 10)
+    # the high back of the throne
+    mid.poly([(214, 176), (214, 106), (222, 96), (228, 100), (240, 82), (252, 100), (258, 96), (266, 106), (266, 176)], '#e0b060')
+    mid.poly([(217, 176), (217, 108), (222, 101), (229, 105), (240, 88), (251, 105), (258, 101), (263, 108), (263, 176)], '#2c1248')
+    mid.rect(222, 110, 36, 56, '#8c2464'); mid.rect(222, 110, 8, 56, '#b83c7c'); mid.rect(250, 110, 8, 56, '#5c1450'); mid.rect(222, 110, 36, 2, '#e0649c')
+    for y in range(118, 148, 10):
+        for x in range(228, 256, 10): mid.rect(x + (y // 10 % 2) * 4, y, 2, 2, '#5c1450'); mid.put(x + (y // 10 % 2) * 4, y - 1, '#f080b0')
+    mid.ell(240, 100, 8, 8, '#e0b060'); mid.ell(240, 100, 6, 6, '#1c0830'); broken_note(mid, 238, 104, .55, '#ff90d8')
+    # speakers: the arms and the shoulders
+    spk(mid, 176, 180, 30, 30, -1); spk(mid, 274, 180, 30, 30, 1); spk(mid, 182, 150, 24, 24, -1); spk(mid, 274, 150, 24, 24, 1); spk(mid, 193, 126, 18, 18, -1); spk(mid, 269, 126, 18, 18, 1)
+    # seat and arm rests
+    mid.rect(212, 154, 56, 8, '#b83c7c'); mid.rect(212, 154, 56, 2, '#f080b0'); mid.rect(212, 162, 56, 18, '#3c1c58'); mid.rect(212, 162, 56, 2, '#e0b060')
+    for x in (206, 266): mid.rect(x, 144, 8, 36, '#54347c'); mid.rect(x, 144, 2, 36, '#a888cc'); mid.rect(x - 2, 140, 12, 6, '#e0b060'); mid.rect(x - 2, 140, 12, 2, '#ffe8a8'); mid.ell(x + 4, 137, 4, 4, '#e0b060'); mid.ell(x + 3, 136, 1.6, 1.6, '#fff0c0')
+    quaver(mid, 235, 175, '#e0b060', 1, True)
+    # the steps up to the seat
+    for i, (w_, y) in enumerate(((84, 186), (100, 192), (118, 198))):
+        mid.rect(240 - w_, y - 6, w_ * 2, 6, '#46346c'); mid.rect(240 - w_, y - 6, w_ * 2, 2, '#b8a0e0'); mid.rect(240 - w_, y - 6, 3, 6, '#7c64a8'); mid.rect(240 + w_ - 14, y - 4, 14, 4, '#2c1c4c')
+        cw = 26 + i * 4; mid.rect(240 - cw, y - 6, cw * 2, 6, '#8c1c54'); mid.rect(240 - cw, y - 6, cw * 2, 2, '#d8447c'); mid.rect(240 - cw, y - 6, 2, 6, '#e0b060'); mid.rect(238 + cw, y - 6, 2, 6, '#e0b060')
+    cage(mid, 66 + 80, 62, '#50e8ff', 2); cage(mid, 334, 62, '#ff70c0', 3); cage(mid, 66, 44, '#ffd860', 4, 1.0); cage(mid, 414, 44, '#80ff9c', 5, 1.0); cage(mid, 96, 112, '#c080ff', 6, .8); cage(mid, 386, 106, '#50e8ff', 7, .8)
+    near = Layer()
+    F = ['#8c7cb4', '#74649c', '#5c4c84', '#48386c', '#342654', '#20163c']
+    v = .3 + np.clip((YY - 220) / 50, 0, 1) * .44 + np.abs(XX - 240) / 800 + noise2(12, W, H, 70, 9) * .09; grad(near, rectm(0, 196, W, 74), F, v, .2)
+    near.rect(0, 196, W, 1, '#c8b4ec')
+    for y in (206, 219, 236, 257): near.rect(0, y, W, 1, F[4]); near.rect(0, y + 1, W, 1, F[1])
+    vp, hz = 240, 150
+    for i in range(-10, 11): near.line(vp + i * 36 + 18, 197, vp + (i * 36 + 18) * 2.6, 270, F[4])
+    # the red carpet
+    cm = near.polymask([(206, 196), (274, 196), (330, 272), (150, 272)])
+    grad(near, cm, ['#b02c68', '#94205c', '#781850', '#5c1044'], .2 + np.clip((YY - 224) / 46, 0, 1) * .6 + np.abs(XX - 240) / 320, .3)
+    for a, b, i_a, i_b in ((206, 150, 212, 164), (273, 329, 267, 315)): near.line(a, 196, b, 271, '#e0b060', 3); near.line(i_a, 196, i_b, 271, '#c87c80', 1)
+    for x0, c in ((146, '#50e8ff'), (334, '#ff70c0'), (66, '#ffd860'), (414, '#80ff9c')):
+        k = near.ellmask(x0, 224 if x0 in (146, 334) else 238, 34, 6); near.tint(k, c, .2); near.light(x0, 224 if x0 in (146, 334) else 238, 40, c, .16, 3, 10)
+    for x in (130, 350):   # tall candle stands beside the steps
+        shadow(near, x + 5, 198, 12, 2.5, '#100428', .6); near.rect(x - 1, 170, 3, 27, '#e0b060'); near.rect(x + 1, 170, 1, 27, '#8c5c50'); near.poly([(x - 8, 198), (x + 9, 198), (x + 3, 192), (x - 2, 192)], '#c89050'); near.rect(x - 9, 169, 19, 3, '#e0b060')
+        for u, hh in ((-7, 8), (0, 13), (7, 8)): near.rect(x + u - 1, 169 - hh, 3, hh, '#f4e8d8'); near.ell(x + u, 165 - hh, 2, 3, '#ffa838'); near.rect(x + u, 164 - hh, 1, 3, '#fff6c0')
+        near.light(x, 154, 30, '#ffb060', .5, 4)
+    fg = Layer()
+    for x, s_ in ((-8, 1), (488, -1)):
+        spk(fg, x if s_ > 0 else x - 40, 272, 40, 44, s_); spk(fg, x + 4 if s_ > 0 else x - 34, 228, 28, 24, s_)
+    fg.tint(fg.p[..., 3] > 0, '#10062c', .55)
+    curve(fg, -4, 4, 96, -4, 18, '#140828', 3); curve(fg, 384, -4, 486, 8, 20, '#140828', 3)
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'castle1': castle1, 'castle2': castle2, 'castle3': castle3}
+META = {'castle1': dict(ambient='rain', glow='#e070d0'), 'castle2': dict(ambient='dust', glow='#c0a0ff'), 'castle3': dict(ambient='stars', glow='#b890ff')}
 if __name__ == '__main__': run(ALL)
