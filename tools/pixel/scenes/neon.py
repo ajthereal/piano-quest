@@ -204,8 +204,115 @@ def neon2():
             for i in range(w): fg.put(x + i, y, DK[[2, 1, 0, 1, 2, 3, 3][(i + y // 40) % 7]])
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'neon1': neon1, 'neon2': neon2}
-META = {'neon1': dict(ambient='rain', glow='#ff9ed0'), 'neon2': dict(ambient='dust', glow='#ffc878')}
+def neon3():
+    L = 1
+    yy, xx = grid()
+    sky = Layer(); sky.sky([(0, '#0a0c30'), (.3, '#17205a'), (.55, '#2e3484'), (.72, '#5e489c'), (1, '#a8609a')], 0, 196, 1.0, 26); sky.stars(14, 150, 112, ('#ffffff', '#b8c0ff', '#7c80d0'))
+    mx, my, mr = 240, 116, 60
+    sky.light(mx, my, 134, '#a890e0', .65, 7); d = np.hypot(xx - mx, yy - my); disc = d <= mr; sky.ell(mx, my, mr, mr, '#ffe9bc')
+    spots = noise2(25, W, H, 24, 20); sky.mask(disc & (spots > .2) & (d < mr - 3), '#f6d8ae'); sky.mask(disc & (spots > .5) & (d < mr - 7), '#e8c4a4'); sky.mask(disc & (d > mr - 3) & ((xx - mx) + (my - yy) > 8), '#fff8e0'); sky.mask(disc & (d > mr - 2.5) & ((xx - mx) + (my - yy) < -20), '#e8bca8')
+    for a, b, q in ((214, 96, 8), (264, 138, 10), (268, 90, 4), (210, 134, 4), (242, 74, 3)): sky.ell(a, b, q, q * .85, '#dcb4a0'); sky.ell(a + 1, b + 1, q - 1.5, q * .85 - 1.5, '#efd0ac')
+    CL = ['#9a70b0', '#6a50a0', '#4c408c', '#383478', '#2c2c6c']
+    for x, y, w, h, k in ((60, 62, 120, 11, 3), (420, 82, 110, 10, 5), (350, 36, 60, 7, 8), (130, 120, 80, 7, 21)): sky.cloud(x, y, w, h, CL, k, L)
+    for x0, x1, y, c in ((150, 224, 141, '#8a62a8'), (262, 338, 101, '#7a5aa4'), (176, 214, 146, '#6c509c')):
+        for x in range(x0, x1):
+            th = int(round(math.sin(math.pi * (x - x0) / (x1 - x0)) * 3.4))
+            if th > 0: sky.rect(x, y - th // 2, 1, th, c); sky.put(x, y - th // 2, mix(c, '#ffe9bc', .4))
+    # ---- far: the city far below, a sea of windows
+    far = Layer(); r = np.random.RandomState(33)
+    def row(base, hmin, hmax, cols, lit, p, seed, wmin=9, wmax=24):
+        q = np.random.RandomState(seed); x = -5
+        while x < W:
+            w = int(q.randint(wmin, wmax)); h = int(q.randint(hmin, hmax))
+            if 216 < x + w / 2 < 268: h = int(h * .8)
+            far.rect(x, base - h, w, 206 - base + h, cols[1]); far.rect(x + w - 2, base - h, 2, 206 - base + h, cols[0]); far.rect(x, base - h, w, 1, cols[0])
+            if q.rand() < .3: far.rect(x + w // 2, base - h - 6, 1, 6, cols[0]); far.put(x + w // 2, base - h - 7, '#ff7a98')
+            elif q.rand() < .3: far.rect(x + 2, base - h - 4, w - 5, 4, cols[1]); far.rect(x + 2, base - h - 4, w - 5, 1, cols[0])
+            for wy in range(base - h + 3, 196, 4):
+                for wx in range(x + 2, x + w - 2, 3):
+                    if q.rand() < p: far.rect(wx, wy, 1, 2, lit[q.randint(len(lit))])
+            x += w + int(q.randint(-2, 3))
+    row(164, 8, 34, ['#7a5aa8', '#5e4892'], ['#d8a0c0', '#c890d0', '#f0c0b0'], .22, 1)
+    far.light(240, 172, 220, '#e070a0', .3, 4, 34)
+    row(176, 4, 30, ['#564490', '#3c337a'], ['#ffd890', '#ff9eb0', '#8fd8ff'], .26, 2)
+    row(190, 2, 24, ['#3c3478', '#282660'], ['#ffe7a3', '#ffb765', '#ff7ab0', '#6fe0ff'], .3, 3, 14, 32)
+    for x, c in ((24, '#ff5fae'), (150, '#4fe3ff'), (206, '#ffd24f'), (300, '#7dffb0'), (452, '#ff5fae')): far.rect(x, 177, 12, 3, c); far.light(x + 6, 178, 12, c, .5, 3, 9)
+    # ---- mid: the neighbour roofs, water tower, billboard, chimneys, the weather vane
+    mid = Layer(); BD = ['#8a78c8', '#584c94', '#3c3474', '#282458', '#181640']; BRK = ['#a86090', '#7c4074', '#5a2c60', '#3e1e4c', '#281438']
+    def outline_block(x, y, w, h, cols): mid.rect(x, y, w, h, cols[2]); mid.rect(x + w - 3, y, 3, h, cols[1]); mid.rect(x, y, 2, h, cols[3])
+    # parapet of our roof
+    mid.rect(0, 186, W, 12, BD[3]); mid.bricks(0, 198, W, 10, [BD[2], BD[4]], 10, 4, 7, .4); mid.rect(0, 183, W, 4, BD[2]); mid.rect(0, 183, W, 1, BD[0]); mid.rect(0, 187, W, 1, BD[4])
+    # water tower
+    tx = 92
+    for a, b in ((-28, -34), (28, 34), (-9, -11), (9, 11)): mid.line(tx + a, 124, tx + b, 184, BD[4], 4); mid.line(tx + a + 1, 124, tx + b + 1, 184, BD[1])
+    for y0, y1 in ((130, 154), (156, 182)): mid.line(tx - 29, y0, tx + 31, y1, BD[3], 2); mid.line(tx + 29, y0, tx - 31, y1, BD[3], 2); mid.rect(tx - 32, y1, 65, 2, BD[3])
+    TK = ['#e0906c', '#b06460', '#804458', '#5a2e4e', '#381c40']
+    t = (xx - tx) / 34.0; tank = (np.abs(xx - tx) <= 34) & (yy >= 76) & (yy < 124); mid.shade(tank, np.clip(.56 - t * .48 + np.where(t > .82, .2, 0), 0, .999), TK)
+    for x in range(tx - 30, tx + 34, 8): mid.mask(tank & (xx == x + int(((x - tx) / 34.0) ** 3 * 3)), TK[4])
+    for y in (83, 101, 118): mid.mask(tank & (yy >= y) & (yy < y + 3), BD[3]); mid.mask(tank & (yy == y) & (xx > tx), BD[1])
+    mid.rect(tx - 37, 123, 75, 4, BD[3]); mid.rect(tx - 37, 123, 75, 1, BD[0])
+    mid.poly([(tx - 39, 77), (tx, 52), (tx + 39, 77)], BD[3]); mid.poly([(tx, 52), (tx + 39, 77), (tx + 8, 77)], BD[1]); mid.line(tx, 52, tx + 39, 76, BD[0]); mid.rect(tx - 39, 76, 79, 3, BD[4]); mid.ell(tx, 50, 3, 3, BD[0])
+    for d_ in (-20, -12): mid.line(tx + d_, 126, tx + d_, 183, BD[0] if d_ == -12 else BD[1])
+    for y in range(130, 182, 6): mid.rect(tx - 20, y, 9, 1, BD[1])
+    # the back of the billboard
+    for x in (342, 376, 410, 438): mid.rect(x, 96, 5, 90, BD[4]); mid.rect(x + 3, 96, 2, 90, BD[2])
+    for a, b in ((344, 376), (378, 410), (412, 438)): mid.line(a, 140, b + 2, 182, BD[3], 2); mid.line(a, 182, b + 2, 140, BD[3], 2)
+    mid.light(392, 90, 96, '#ff5fae', .7, 6, 72)
+    mid.rect(330, 56, 124, 74, BD[4]); mid.rect(332, 58, 120, 70, BD[3]); 
+    for x in range(334, 450, 14): mid.rect(x, 60, 12, 66, BD[2]); mid.rect(x + 10, 60, 2, 66, BD[1]); [mid.put(x + 2, y, BD[0]) for y in (64, 92, 120)]
+    mid.line(334, 126, 448, 60, BD[3], 3); mid.line(334, 60, 448, 126, BD[3], 3); mid.rect(332, 91, 120, 4, BD[3]); mid.rect(332, 91, 120, 1, BD[1])
+    for x, y0, w, h in ((327, 56, 3, 74), (454, 56, 3, 74), (330, 53, 124, 3)): mid.rect(x, y0, w, h, '#ff6fbc'); mid.rect(x + 1 if w < h else x, y0 if w < h else y0 + 1, 1 if w < h else w, h if w < h else 1, '#ffe0f4')
+    mid.rect(324, 130, 136, 4, BD[2]); mid.rect(324, 130, 136, 1, BD[0]); [mid.rect(x, 120, 1, 10, BD[1]) for x in range(326, 462, 11)]; mid.rect(324, 120, 136, 1, BD[1])
+    for x in range(348, 448, 32): mid.line(x, 130, x, 136, BD[4]); mid.rect(x - 3, 136, 7, 3, BD[4]); mid.rect(x - 2, 139, 5, 1, '#fff0b0'); mid.light(x, 142, 13, '#ffd070', .45, 3)
+    # chimneys
+    def chimney(x, y, w, top, pots=2):
+        mid.rect(x, top, w, y - top, BRK[2]); mid.bricks(x, y, w, y - top, [BRK[1], BRK[3]], 8, 4, x, .55); mid.rect(x + w - 3, top, 3, y - top, BRK[1]); mid.rect(x, top, 3, y - top, BRK[3]); mid.rect(x - 3, top - 4, w + 6, 4, BD[2]); mid.rect(x - 3, top - 4, w + 6, 1, BD[0])
+        for i in range(pots): px = x + 4 + i * (w - 12) // max(1, pots - 1) if pots > 1 else x + w // 2 - 3; mid.rect(px, top - 13, 6, 9, BRK[2]); mid.rect(px + 4, top - 13, 2, 9, BRK[0]); mid.rect(px - 1, top - 14, 8, 2, BRK[1])
+    chimney(8, 184, 30, 130); chimney(146, 184, 20, 158, 1); chimney(228, 184, 26, 154); chimney(300, 184, 18, 164, 1); chimney(462, 184, 26, 126)
+    # the treble-clef weather vane, black against the moon
+    K = '#1c1440'; vx = 241
+    mid.line(vx, 150, vx, 118, K, 3); mid.line(vx - 17, 127, vx + 17, 127, K, 2); mid.poly([(vx + 17, 123), (vx + 26, 127), (vx + 17, 132)], K); mid.poly([(vx - 23, 122), (vx - 14, 127), (vx - 23, 133), (vx - 19, 127)], K)
+    for a in (-10, 10): mid.ell(vx + a, 127, 2, 2, K)
+    clef = bez([(vx - 1, 93), (vx + 10, 88), (vx + 10, 102), (vx - 2, 101)], 20) + bez([(vx - 2, 101), (vx - 15, 98), (vx - 11, 82), (vx + 1, 76)], 20) + bez([(vx + 1, 76), (vx + 11, 68), (vx + 7, 55), (vx + 2, 60)], 20) + bez([(vx + 2, 60), (vx - 6, 68), (vx + 2, 96), (vx + 4, 111)], 24) + bez([(vx + 4, 111), (vx + 7, 122), (vx - 8, 121), (vx - 4, 113)], 16)
+    stroke(mid, clef, K, 3); mid.ell(vx - 3, 114, 3, 3, K)
+    for a, b in zip(clef[::2], clef[2::2]): mid.line(a[0] + 2, a[1] - 1, b[0] + 2, b[1] - 1, '#8a6098')
+    # ---- near: our own rooftop
+    near = Layer(); RF = ['#8c80c4', '#6c619e', '#554b84', '#463e72', '#383260', '#2a264c', '#1c1a38']
+    m = yy >= 197; near.shade(m, np.clip(.36 + np.clip((yy - 222) / 55.0, 0, 1) * .3 + noise2(81, W, H, 56, 7) * .12, 0, .999), RF, .25); near.rect(0, 197, W, 2, RF[5]); near.rect(0, 199, W, 1, RF[1])
+    q = np.random.RandomState(82); y = 206; h = 8
+    while y < H:
+        near.rect(0, y, W, 1, RF[3] if y < 222 else RF[5]); near.rect(0, y + 1, W, 1, RF[1] if y < 222 else RF[2])
+        x = q.randint(-30, 30)
+        while x < W: near.line(x, y + 2, x + (x - 240) * h / 200.0, min(H - 1, y + h), RF[3] if y < 222 else RF[4]); x += q.randint(60, 120)
+        h = int(h * 1.35) + 1; y += h
+    for i in range(240): x = q.randint(0, W); y = 226 + int(q.rand() * 42); near.rect(x, y, 2, 1, RF[1] if i % 2 else RF[5])
+    near.light(392, 205, 90, '#ff5fae', .36, 4, 26); near.light(240, 206, 120, '#ffd0a0', .24, 4, 24)
+    # skylight with warm light from the club below
+    near.poly([(328, 248), (340, 232), (404, 232), (418, 248)], BD[1]); near.poly([(333, 246), (343, 234), (401, 234), (412, 246)], '#ffc870'); near.poly([(336, 243), (344, 235), (370, 235), (366, 243)], '#ffe8a8')
+    for x0, x1 in ((343, 334), (362, 357), (382, 388), (401, 412)): near.line(x0, 233, x1, 247, BD[3], 2)
+    near.rect(328, 248, 91, 7, BD[2]); near.rect(328, 248, 91, 1, BD[0]); near.rect(328, 254, 91, 2, BD[4]); near.light(372, 236, 58, '#ffc060', .45, 5, 28); note(near, 372, 236, '#a85848', 1)
+    # a wind vent, a crate and a cat-sized old radio
+    shadow(near, 82, 249, 22, 4, '#0c0a20', .6); near.rect(72, 228, 18, 20, BD[2]); near.rect(84, 228, 6, 20, BD[1]); near.rect(72, 228, 3, 20, BD[3]); near.ell(81, 226, 14, 8, BD[2]); near.ell(83, 224, 9, 5, BD[1]); near.ell(85, 222, 4, 2, BD[0]); [near.rect(68, y, 26, 1, BD[4]) for y in (229, 232)]
+    shadow(near, 164, 258, 20, 3, '#0c0a20', .6); near.rect(148, 238, 32, 19, '#5a2c60'); near.rect(148, 238, 32, 2, '#c87898'); near.rect(176, 240, 4, 17, '#7c4074'); near.ell(157, 248, 6, 6, '#281438'); near.ell(157, 248, 3, 3, '#7c4074'); [near.rect(166, y, 9, 1, '#281438') for y in (244, 247, 250)]; near.line(174, 237, 186, 224, BD[0])
+    # string lights between two poles
+    for x, top in ((14, 140), (182, 148), (298, 148), (468, 134)):
+        near.rect(x - 1, top, 3, 201 - top, BD[4]); near.rect(x + 1, top, 1, 201 - top, BD[1]); near.rect(x - 4, 199, 9, 3, BD[4])
+    def string(x0, y0, x1, y1, sag):
+        pts = [(x0 + (x1 - x0) * i / 48, y0 + (y1 - y0) * i / 48 + math.sin(math.pi * i / 48) * sag) for i in range(49)]
+        stroke(near, pts, '#181640')
+        for i, (a, b) in enumerate(pts[3:-2:6]): c = ['#ffd070', '#ff7ab0', '#5fd8ff', '#9cf0a0'][i % 4]; near.light(a, b + 3, 9, c, .55, 3); near.rect(a - 1, b + 1, 3, 4, c); near.put(a, b + 2, '#ffffff')
+    string(14, 141, 182, 149, 18); string(298, 149, 468, 135, 18)
+    # ---- fg
+    fg = Layer(); DK = ['#4c4488', '#2a2660', '#1c1a48', '#121034']
+    def pipe(x, y, w, hh):
+        fg.rect(x, y, w, hh, DK[2]); fg.rect(x + w * .6, y, w * .25, hh, DK[1]); fg.rect(x, y, 3, hh, DK[3]); fg.rect(x - 3, y - 4, w + 6, 6, DK[2]); fg.rect(x - 3, y - 4, w + 6, 1, DK[0]); fg.rect(x - 1, y + 18, w + 2, 3, DK[3])
+    pipe(-3, 222, 22, 48); pipe(26, 246, 14, 24); pipe(460, 214, 24, 56); pipe(436, 250, 14, 20)
+    for i in range(2): stroke(fg, bez([(0, 16 + i * 14), (70, 54 + i * 16), (150, 0)], 30), DK[3], 1 + (i == 0))
+    stroke(fg, bez([(480, 10), (430, 44), (370, 0)], 30), DK[3], 2)
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'neon1': neon1, 'neon2': neon2, 'neon3': neon3}
+META = {'neon1': dict(ambient='rain', glow='#ff9ed0'), 'neon2': dict(ambient='dust', glow='#ffc878'), 'neon3': dict(ambient='stars', glow='#c8a8ff')}
 if __name__ == '__main__':
     prev = os.environ.get('PREVIEW')
     for k, f in ALL.items():
