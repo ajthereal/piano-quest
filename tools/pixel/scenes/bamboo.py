@@ -261,6 +261,120 @@ def bamboo2():
     for i in range(16): r = np.random.RandomState(700 + i); s_ = r.choice([-1, 1]); x = (r.uniform(-4, 66) if s_ < 0 else r.uniform(414, 486)); leaves(fg, x, r.uniform(262, 272), D[1:], 800 + i, 7, 17); fg.tuft(x, 274, 20, D[1:], 820 + i, 8)
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'bamboo1': bamboo1, 'bamboo2': bamboo2}
-META = {'bamboo1': dict(ambient='petals', glow='#ffc48a'), 'bamboo2': dict(ambient='leaves', glow='#e4f7a8')}
+def cherry(l, base, spine, limbs, pads, seed, light=1, cols=('#fff0f6', '#ffc2dc', '#ea8cbc', '#b45c9c', '#73407e', '#4a2c64')):
+    """a cherry tree in bloom: dark twisting trunk, round heaps of blossom"""
+    BK = ['#8a6a8a', '#57405e', '#382844', '#261a34', '#181026']; x, y = base
+    shadow(l, x, y + 1, 30, 4, '#0c0c28', .55)
+    pts = bez(spine, 30); trunk(l, sorted([(a, b, 14 - 8 * i / 30.0) for i, (a, b) in enumerate(pts)], key=lambda p: p[1]), BK, light, seed, .8)
+    trunk(l, [(x, y - 8, 14), (x, y + 1, 24)], BK, light, seed + 1, .5)
+    for lm in limbs: stroke(l, bez(lm, 16), BK[2], 3); stroke(l, bez(lm, 16), BK[1], 1)
+    r = np.random.RandomState(seed)
+    for i, (px, py, rx, ry) in enumerate(pads):
+        l.clump(px, py, rx, ry, list(cols[1:]), seed * 3 + i, light, 3); l.clump(px + rx * .22 * light, py - ry * .28, rx * .6, ry * .55, list(cols[:4]), seed * 5 + i, light, 2)
+        for k in range(int(rx)): a, b = px + r.randint(-int(rx) - 5, int(rx) + 6), py + r.randint(-int(ry) - 4, int(ry) + 9); l.rect(a, b, 2, 1, cols[1 + r.randint(0, 3)])
+
+def fox(l, x, yb, face=1):
+    """a stone fox sitting on a pedestal, looking towards `face` (+1 right)"""
+    ST = ['#dfe4ff', '#a9aed8', '#777ba8', '#50527c', '#333456']; f = face
+    l.rect(x - 14, yb - 5, 28, 5, ST[3]); l.rect(x - 14, yb - 5, 28, 1, ST[1]); l.rect(x - 11, yb - 20, 22, 15, ST[2]); l.rect(x + 5, yb - 20, 6, 15, ST[1]); l.rect(x - 11, yb - 20, 4, 15, ST[3]); l.rect(x - 13, yb - 24, 26, 4, ST[2]); l.rect(x - 13, yb - 24, 26, 1, ST[0])
+    note(l, x, yb - 17, ST[4])
+    y = yb - 24
+    def P(pts, c): l.poly([(x + a * f, y + b) for a, b in pts], c)
+    P([(-9, 0), (-15, -5), (-16, -16), (-12, -25), (-8, -28), (-9, -20), (-7, -12), (-6, -4)], ST[2]); P([(-12, -25), (-8, -28), (-9, -21), (-12, -18)], ST[0])
+    P([(-9, 0), (-9, -8), (-4, -15), (0, -23), (8, -23), (9, -14), (8, 0)], ST[2]); P([(3, -22), (8, -23), (9, -14), (7, -9), (4, -12)], ST[1]); P([(-9, 0), (-8, -9), (-2, -10), (2, -4), (2, 0)], ST[3]); P([(-7, -9), (-2, -11), (1, -7), (-3, -8)], ST[1])
+    P([(3, -13), (5, -13), (5, 0), (3, 0)], ST[3]); P([(6, -13), (9, -13), (9, 0), (6, 0)], ST[1]); P([(5, -2), (11, -2), (11, 0), (5, 0)], ST[1])
+    P([(-1, -23), (0, -31), (4, -34), (9, -32), (16, -27), (15, -25), (9, -24), (5, -21)], ST[1]); P([(0, -30), (1, -41), (5, -33)], ST[2]); P([(5, -33), (9, -41), (10, -31)], ST[1]); P([(7, -34), (8, -38), (9, -33)], ST[3])
+    P([(9, -32), (16, -27), (12, -27), (8, -29)], ST[0]); l.rect(x + 8 * f, y - 29, 2, 1, ST[4]); l.rect(x + 15 * f, y - 27, 2, 2, ST[4])
+    P([(-1, -23), (9, -24), (10, -19), (6, -15), (1, -19)], '#c8404c'); P([(1, -21), (9, -22), (7, -18)], '#ef6a5c')
+
+def bamboo3():
+    L = 1   # the moon is to the right
+    yy, xx = grid()
+    sky = Layer(); sky.sky([(0, '#0b1038'), (.3, '#1c2260'), (.55, '#3a3f86'), (.72, '#6a64a8'), (1, '#8a7cb8')], 0, 200, 1.0, 26); sky.stars(9, 130, 130)
+    mx, my, mr = 278, 80, 52
+    sky.light(mx, my, 124, '#9a9ae0', .7, 7); sky.ell(mx, my, mr, mr, '#fff4d0')
+    d = np.hypot(xx - mx, yy - my); disc = d <= mr
+    sky.mask(disc & (np.hypot(xx - mx - 7, yy - my + 6) > mr - 3), '#e8d4c4'); sky.mask(disc & (noise2(5, W, H, 22, 18) > .22) & (d < mr - 3), '#f2e2c0'); sky.mask(disc & (noise2(5, W, H, 22, 18) > .5) & (d < mr - 6), '#e4cfb8'); sky.mask(disc & (d > mr - 2) & (xx - mx + (my - yy) > 0), '#fffef4')
+    for a, b, q in ((258, 62, 6), (300, 98, 8), (286, 50, 3), (250, 102, 4), (312, 74, 3)): sky.ell(a, b, q, q * .85, '#dcc6b4'); sky.ell(a + 1, b + 1, q - 1.5, q * .85 - 1.5, '#ecdabc')
+    CL = ['#8a80bc', '#5c5898', '#44427e', '#32336a', '#282a5c']
+    for x, y, w, h, k in ((70, 56, 100, 10, 5), (452, 44, 80, 9, 13)): sky.cloud(x, y, w, h, CL, k, L)
+    for cy_, x0, x1, c in ((111, 292, 372, '#6a68a8'), (116, 318, 410, '#54569a'), (121, 300, 350, '#46488a'), (63, 196, 246, '#5c5a9c'), (67, 214, 262, '#4a4a8c')):   # thin clouds drifting across the moon
+        for x in range(x0, x1):
+            q = (x - x0) / (x1 - x0); th = int(round(math.sin(math.pi * q) * 3.4 + math.sin(x / 5.0) * .7))
+            if th > 0: sky.rect(x, cy_ - th // 2, 1, th, c); sky.put(x, cy_ - th // 2, mix(c, '#fff4d0', .35))
+    # ---- far: blue ridges with mist lying in the valley
+    far = Layer()
+    far.ridge(166, 62, 110, 31, ['#6f72b4', '#5a5ea2', '#484c8e', '#3a3e7a'], L, floor=200)
+    far.ridge(178, 40, 66, 8, ['#4e5694', '#3e4682', '#323a70', '#283060'], L, floor=200)
+    def mist(l, y, th, cols, seed):
+        top = y + noise1(seed, W, 70) * 7; m = (yy >= top[None, :]) & (yy < top[None, :] + th + noise1(seed + 1, W, 40)[None, :] * 4)
+        chk = (xx + yy) % 2 == 0; l.mask(m, cols[1]); l.mask(m & (yy < top[None, :] + 2), cols[0]); l.mask(m & (yy > top[None, :] + th * .55), cols[2])
+        l.mask((yy >= top[None, :] - 2) & (yy < top[None, :]) & chk, cols[0]); l.mask(m & (yy >= top[None, :] + 2) & (yy < top[None, :] + 4) & chk, cols[0]); l.mask((yy >= top[None, :] + th) & (yy < top[None, :] + th + 5) & chk, cols[2])
+    mist(far, 148, 9, ['#b4a8da', '#958cc6', '#7a76b4'], 3)
+    for i in range(60): x = i * 8 + (i * 13) % 7; far.pine(x, 188 - (i * 29) % 13, 16 + (i * 7) % 12, ['#3a4880', '#2c3a6c', '#222c58'], ['#222c58'] * 3, i, L)
+    mist(far, 176, 12, ['#a498cc', '#8880ba', '#6c68a6'], 11)
+    far.rect(0, 186, W, 20, '#3a3a70')
+    # ---- mid: the pagoda on its terrace
+    mid = Layer(); RF = ['#8a92d0', '#565c9c', '#3a3e76', '#282a58', '#181a3c']; WL = ['#c8606c', '#984058', '#702c4c', '#4c1e40', '#2e1232']
+    px, base = 204, 180
+    def roof(cy, half):
+        pts = [(px - half * .5, cy - 11), (px + half * .5, cy - 11)] + bez([(px + half * .52, cy - 10), (px + half * .68, cy - 1), (px + half + 5, cy - 5)], 10) + [(px + half + 2, cy), (px + half * .6, cy + 3), (px - half * .6, cy + 3), (px - half - 2, cy)] + bez([(px - half - 5, cy - 5), (px - half * .68, cy - 1), (px - half * .52, cy - 10)], 10)
+        m = mid.polymask(pts); mid.shade(m, np.clip(.45 - (xx - px) / (half * 3.2) + (yy - (cy - 5)) / 26.0, 0, .999), RF)
+        for x in range(int(px - half + 4), int(px + half - 2), 5): mid.mask(m & (xx == x) & (yy > cy - 8), RF[3])
+        mid.mask(m & ~np.roll(m, 1, 0), RF[0]); mid.rect(px - half + 1, cy + 1, half * 2 - 1, 2, RF[4]); mid.rect(px - half * .5, cy - 12, half + 1, 2, RF[3]); mid.rect(px - half * .5, cy - 12, half + 1, 1, RF[1])
+        for s_ in (-1, 1): mid.line(px + s_ * (half + 3), cy - 2, px + s_ * (half + 3), cy + 3, '#e0b060'); mid.rect(px + s_ * (half + 3) - 1, cy + 3, 3, 3, '#ffd880')
+    y = base
+    for i, (half, wall, hh) in enumerate(((56, 36, 21), (48, 30, 14), (41, 25, 13), (34, 20, 12), (27, 15, 11))):
+        mid.rect(px - wall, y - hh, wall * 2 + 1, hh, WL[2]); mid.rect(px + wall - wall * .5, y - hh, wall * .5 + 1, hh, WL[1]); mid.rect(px - wall, y - hh, 3, hh, WL[3])
+        for x in range(px - wall + 2, px + wall, max(7, wall // 3)): mid.rect(x, y - hh, 2, hh, WL[0] if x > px else WL[1]); mid.rect(x + 2, y - hh, 1, hh, WL[4])
+        wh = hh - 7 if i else hh - 5
+        for dx in ((-18, 0, 18) if i == 0 else (-11, 9) if i < 3 else (0,)):
+            wx = px + dx - 4; mid.rect(wx - 1, y - wh - 1, 10, wh + 1, WL[4]); mid.rect(wx, y - wh, 8, wh, '#ffc868'); mid.rect(wx, y - wh, 8, 2, '#fff0b0'); mid.rect(wx + 3, y - wh, 1, wh, WL[3]); mid.light(wx + 4, y - wh // 2, 13, '#ffb050', .4, 3)
+        if i: mid.rect(px - wall - 5, y - 4, wall * 2 + 11, 1, '#d0909c'); [mid.rect(x, y - 3, 1, 3, WL[1]) for x in range(px - wall - 5, px + wall + 7, 5)]
+        y -= hh; mid.rect(px - wall, y, wall * 2 + 1, 3, WL[4]); roof(y - 1, half); y -= 11
+    mid.rect(px - 1, y - 30, 3, 30, '#8a6838'); mid.rect(px, y - 30, 1, 30, '#ffe090')
+    for k in range(5): w = 11 - k; mid.rect(px - w // 2, y - 5 - k * 4, w + 1, 2, '#e8b860'); mid.rect(px - w // 2, y - 4 - k * 4, w + 1, 1, '#7a5030')
+    mid.ell(px, y - 32, 3, 3, '#fff0b0')
+    # the terrace and its steps
+    S = ['#b4b8e4', '#8488b8', '#60628e', '#44446c', '#2c2c4c']
+    mid.rect(px - 72, base, 145, 17, S[3]); mid.rect(px - 72, base, 145, 2, S[0]); mid.rect(px - 72, base + 2, 145, 1, S[2])
+    for j, row in enumerate(range(base + 3, base + 17, 7)):
+        for x in range(px - 72 + j * 7, px + 72, 15): mid.rect(x, row, 1, 6, S[4]); mid.rect(x + 1, row, 12, 1, S[2])
+    for k in range(6):
+        w = 38 + k * 5; yk = base + k * 3; mid.rect(px - w / 2, yk, w, 3, S[2]); mid.rect(px - w / 2, yk, w, 1, S[0]); mid.rect(px - w / 2, yk + 2, w, 1, S[4]); mid.rect(px - w / 2 - 3, yk, 3, 3, S[3]); mid.rect(px + w / 2, yk, 3, 3, S[1])
+    fox(mid, px - 66, 199, 1); fox(mid, px + 66, 199, -1)
+    # cherry trees on both sides
+    cherry(mid, (78, 199), [(78, 199), (68, 170), (88, 150), (76, 112)], [[(80, 148), (100, 136), (116, 118)], [(77, 130), (56, 122), (44, 104)]], [(76, 98, 30, 19), (46, 108, 23, 15), (108, 116, 23, 14), (64, 126, 19, 11), (96, 88, 20, 13), (122, 132, 14, 9)], 7)
+    cherry(mid, (378, 199), [(378, 199), (390, 168), (366, 148), (380, 108)], [[(372, 146), (350, 136), (336, 118)], [(380, 128), (406, 120), (418, 102)]], [(380, 94, 32, 20), (416, 104, 25, 16), (342, 116, 24, 15), (398, 124, 18, 11), (356, 84, 19, 12), (326, 134, 13, 9)], 11)
+    for x, y_ in ((112, 164), (298, 164)):
+        mid.rect(x - 2, y_ - 8, 3, 199 - y_ + 8, '#2a1c38'); mid.rect(x, y_ - 8, 1, 199 - y_ + 8, '#6a5070'); ix = x + (7 if x < px else -7); mid.line(x, y_ - 7, ix, y_ - 7, '#2a1c38', 2); lantern(mid, ix, y_ - 5, 6, 22, .55)
+    mid.rect(0, 197, W, 5, '#3c3c68')
+    # ---- near: the paved court
+    near = Layer(); G = ['#8a8cc0', '#6a6ca2', '#545688', '#424470', '#32345a', '#222444', '#16182e']
+    m = yy >= 198
+    near.shade(m, np.clip(.34 + np.clip((yy - 222) / 55.0, 0, 1) * .34 + noise2(51, W, H, 60, 8) * .1, 0, .999), G, .25); near.mask((yy >= 197) & (yy < 199), G[0])
+    r = np.random.RandomState(52)
+    for j, y in enumerate((203, 212, 223, 236, 251)):
+        h = 8 + j * 3
+        near.rect(0, y + h, W, 1, G[3] if y < 222 else G[5])
+        for x in range(-20 + (j % 2) * 21, W, 40 + j * 9): sl = (x - 240) * h / 160.0; near.line(x, y + 1, x + sl, y + h, G[3] if y < 222 else G[5]); near.rect(x + 3, y + 1, 9 + j * 3 + r.randint(0, 8), 1, G[2])
+    for i in range(200):
+        x = r.randint(0, W); y = 224 + int(r.rand() * 44); near.rect(x, y, 2, 1, ['#f0a8cc', '#c880b4', '#8a5c98'][r.randint(3)])
+    for x in (78, 378):
+        for i in range(90): a = x + int(r.normal() * 22); b = 200 + int(abs(r.normal()) * 14); near.rect(a, b, 2, 1, ['#e0a0c8', '#a870ac'][r.randint(2)])
+    near.light(112, 204, 60, '#ff9a50', .34, 4, 12); near.light(298, 204, 60, '#ff9a50', .34, 4, 12); near.light(204, 204, 70, '#ffc870', .26, 4, 16)
+    for x, y in ((44, 228), (438, 232)):
+        shadow(near, x, y + 1, 20, 4, '#0c0c28', .6); stone_lantern(near, x, y, 1.1); near.tint(near.ellmask(x, y - 20, 24, 30) & ~near.ellmask(x, y - 33, 5, 5), '#3a3c80', .35); near.light(x, y - 33, 30, '#ffc060', .6, 4)
+    for x, y, h, s_ in ((22, 244, 18, 1), (66, 232, 10, 2), (458, 246, 20, 3), (414, 236, 11, 4), (150, 258, 9, 5), (330, 252, 10, 6)): near.tuft(x, y, h, ['#7a7cb4', '#565a92', '#3a3e70', '#282c54'], s_, 12)
+    # ---- fg: blossom boughs overhead, dark rocks below
+    fg = Layer(); PK = ['#c878ac', '#94528c', '#663a74', '#442a5c', '#2c1c46']
+    for side, x0 in ((1, 0), (-1, 479)):
+        stroke(fg, bez([(x0 - side * 4, 2), (x0 + side * 34, 26), (x0 + side * 80, 10)], 20), '#1c1030', 5); stroke(fg, bez([(x0 + side * 24, 16), (x0 + side * 22, 40), (x0 + side * 34, 48)], 12), '#1c1030', 2)
+        for i, (a, b, rx, ry) in enumerate(((10, 8, 34, 18), (48, 0, 30, 14), (76, 8, 14, 9), (6, 34, 20, 16), (34, 50, 12, 9), (32, 24, 18, 11))): fg.clump(x0 + side * a, b, rx, ry, PK, 60 + i + side * 7, L, 3)
+    for pts, s_ in (([(-4, 270), (-4, 236), (16, 240), (34, 254), (52, 258), (62, 270)], 71), ([(484, 270), (484, 232), (462, 242), (446, 256), (428, 260), (420, 270)], 72)):
+        m = fg.polymask(pts); facets(fg, m, ['#54568a', '#38386a', '#28284e', '#1b1b38', '#111126'], s_, 15, 1.0); fg.mask(m & ~np.roll(m, 1, 0), '#8a8cc8')
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'bamboo1': bamboo1, 'bamboo2': bamboo2, 'bamboo3': bamboo3}
+META = {'bamboo1': dict(ambient='petals', glow='#ffc48a'), 'bamboo2': dict(ambient='leaves', glow='#e4f7a8'), 'bamboo3': dict(ambient='petals', glow='#c8c4ff')}
 if __name__ == '__main__': run(ALL, META)
