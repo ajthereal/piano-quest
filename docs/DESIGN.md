@@ -12,38 +12,68 @@ Players: piano students from about 6 to adult, on an iPad on the music stand (la
 - Original work only: no known characters, tunes, logos or fonts we may not sell.
 - The store edition (`?store`) never shows a family name.
 
-## 2. The reading ladder (`js/music/compose.js`)
+## 2. The reading ladder (`js/music/compose.js`, `js/learn/reading.js`)
 Two dials, not one list. **LEVEL** = how much music vocabulary; **HAND** = which hands read.
 
-| Level | Name on screen | Notes | Rhythm |
-|---|---|---|---|
-| 1 | First five notes | C position | quarter, half, dotted half, whole |
-| 2 | New positions | C, G and F positions | + eighth pairs |
-| 3 | One octave | an octave, keys C G F | + 3/4 time |
-| 4 | Dots, rests, minor keys | + D, B flat, A/E/D minor, a few accidentals | dotted quarters, rests |
-| 5 | Syncopation, more keys | + A, E flat, G/B minor, ledger lines | ties, off-beats |
-| 6 | Fast notes, all keys | + E, A flat, C minor, wide leaps | sixteenths |
+| Level | Name on screen | Notes (right hand / left hand) | Keys | Rhythm |
+|---|---|---|---|---|
+| 1 | First five notes | C4-G4 / C3-G3 | C (minor songs: Am, five notes from A) | quarter, half, dotted half, whole |
+| 2 | New positions | five notes from the key note: C4-G4, G4-D5, F4-C5 / C3-G3, G2-D3, F2-C3 | C G F (Am) | + pairs of eighths |
+| 3 | One octave | C4-F5 / E2-C4, a phrase spans at most an octave | C G F (Am Dm) | + four eighths in a row |
+| 4 | Dots, rests, minor keys | A3-G5 / E2-D4, a few accidentals, raised 7th in minor | G F D Bb, Am Em Dm | + dotted quarters, rests |
+| 5 | Off-beats, more keys | A3-B5 / C2-E4 (ledger lines) | + A Eb, Gm Bm | + ties, off-beats |
+| 6 | Fast notes, all keys | G3-C6 / C2-F4, leaps up to an octave | + E Ab, Cm | + sixteenths |
 
-Hands: `R` right (treble), `L` left (bass), `A` hands take turns (grand staff, one melody that moves between the hands), `B` hands together.
+3/4 time can appear at any level (a battle says so). Hands: `R` right (treble), `L` left (bass), `A` hands take turns (grand staff, one melody that moves between the hands, the resting hand shows rests), `B` hands together.
 
-A battle has `level`, `hand`, `meter` (beats per bar, 4 or 3), `stage` (reading time, 1 to 5), `bars`. The bard's reading level `Store.d.read` (1 to 6, set by the level check, changeable any time) shifts every battle: `Reading.of(node)` returns the real `{ level, hand }`.
+```js
+Composer.LEVELS[1..6] = { name, about, major: [...], minor: [...] }      Composer.HANDS.R = { name: 'Right hand', clef: 'treble' } ...
+Composer.keysFor(level, mode)            // 'major' | 'minor' -> key names
+Composer.compose({ level, hand, key, bars, meter, chords, style, density, cadence, motif, prev, favour, avoid, taste, tries })
+  -> ph { key, bars, meter, beats, clef: 'treble'|'bass'|'grand', hand, level, swing, style, rh, lh, events, chords, cadence, score, sig }
+```
+`chords`: one string per bar. `motif`: a piece of the song's tune (`'0/1 4/2 2/1'`, scale steps / beats): some phrases grow out of it. `prev`: the phrase before (some phrases answer it). `sig`: text that is equal only for the same phrase; `avoid`: a list of sigs not to repeat. Notes and events look as before. `ph.tier` no longer exists; old saved phrases (tier 1..6) become level/hand 1R 3R 3R 4R 3L 3B.
+
+A battle node has `level, hand, meter (4 or 3), stage (1..5), bars, density, bpm, song?` and `rank` (the old tier, used only for XP so nobody's level changes). The bard's reading level `Store.d.read` (1 to 6, default 1, set by the level check, changeable any time) shifts every battle:
+
+```js
+Reading.of(node) -> { level, hand, meter, stage, bars, density }   // level = node.level + read - 1 (1..6); from read 3 on, 'A' becomes 'B'
+Reading.title(dials) -> 'Level 2 · Left hand'     Reading.chips(dials, key) -> ['Bass clef', 'G position', 'Eighth notes', '3 beats in a bar']
+Reading.news(world, i) -> one short sentence about what is new in this battle, or ''
+Coach.look(ph) -> { start: 'Start on E with finger 3', key: 'F major: play every B as B flat', move: 'Mostly steps' }   // before playing
+Coach.after(rec, stats) -> one short, true sentence about this phrase ('You played F where E was written: E is the bottom line.')
+Reading.names(note) -> true when the note's name should be printed (Store.d.names: 'auto' | true | false; auto fades each note out after 4 right answers)
+```
 
 ## 3. Lands (`js/data/worlds.js`)
-| Land | Style | What is new for the reader |
-|---|---|---|
-| Melody Meadow | classical | right hand, then left hand, then hands take turns, C position |
-| Bamboo Isles | Japanese fusion | G and F positions, eighth notes |
-| Neon Alley | jazz | one octave, swing, trading with the band, a jazz waltz (3/4) |
-| Carnival Coast | latin | minor keys, dots, rests, a few sharps and flats |
-| Volcano Stage | rock | reading ahead while you play |
-| Frost Cathedral | baroque | hands together, slowly, minuet in 3/4 |
-| Starlight Arcade | chiptune | hands together, the left hand moves |
-| Noise King's Castle | orchestra and choir | the scrolling chart, everything at once |
+| Land | Style | What is new for the reader | Battles 1-3, 4-6, 7-9, guardian |
+|---|---|---|---|
+| Melody Meadow | classical | right hand, left hand, hands take turns, three beats in a bar | 1R 1R 1R(2 bars), 1L 1L(2) 1A(2), 3/4: 1R 1L 1A, guardian 1A |
+| Bamboo Isles | Japanese fusion | G and F positions, eighth notes | 2R 2R 2L, 2L 2A 2A, 2R 2L 2A (4 bars), guardian 2A |
+| Neon Alley | jazz | one octave, swing, trading with the band, a jazz waltz | 3R 3R 3L, 3L 3A 3A, 3/4: 3R 3L 3A, guardian 3A (4 bars) |
+| Carnival Coast | latin | minor keys, dots, rests, a few sharps and flats | 4R 4R 4L, 4L 4A 4A, 4R 4L 4A, guardian 4A (4 bars) |
+| Volcano Stage | rock | reading ahead while you play | the same dials as the coast, stage 4 |
+| Frost Cathedral | baroque | hands together, slowly, a minuet in 3/4 | 1B 1B 1B, 2B 2B 2B, 3B 3B 3B, guardian 2B in 4/4 |
+| Starlight Arcade | chiptune | hands together, the left hand moves | 2B 2B 2B, 3B 3B 3B, 3B 3B 3B, guardian 3B |
+| Noise King's Castle | orchestra and choir | the scrolling chart, everything at once | 3B 3B 3B, 4B 4B 4B, 4B 4B 4B, guardian 4B |
 
+One rule: a battle adds one new thing at most.
 Each land: 3 areas of 3 battles, then the guardian (area 3). After the guardian falls the land's **Great Song** comes back and the player performs it with the band (`Concert`).
 
 ## 4. The music idea
 The seven Great Songs are seven parts of ONE song, "The Song of Melodia". They share one 8-bar chord progression, so in the ending all of them sound together. Title music and victory use the same theme. A guardian's battle music is its own Great Song twisted into minor. A battle never stops being a song: the band keeps one form running and the player's phrase takes the melody for some of its bars.
+
+**The form of a battle** (`Plan` in `js/battle/engine.js`). The song's form (`Band.formLen()` bars, groups of 4) runs on and on. A cycle fills whole 4-bar groups, the player has the FIRST bars of a group, the band answers in the others:
+
+| Stage | 1-bar phrases | 2-bar phrases | 4-bar phrases |
+|---|---|---|---|
+| 1 Call and response | play, answer, read, count | play x2, answer x2, then read, count as a 2-bar vamp outside the form | - |
+| 2 Short read | play, answer x2, count | play x2, answer, count | play x4, answer x3, count |
+| 3 Trading | play, band x3 | play x2, band x2 | play x4, band x4 (shown 2 bars before) |
+| 4 Read ahead | 6 phrases, break x2 | 3 phrases, break x2 | 3 phrases, break x4 |
+| 5 Scrolling chart | 10 phrases, break x2 | 5 phrases, break x2 | 3 phrases, break x4 |
+
+A bar spec: `{ mode: 'band'|'vamp'|'count'|'listen', form: { sec, bar }, chordSyms, lh, avoid, reading, countIn, intro, brk, phrase, meter, attack }`. The phrase is written over the form's own chords at its bars. The intro is 2 bars (guardians 4) and leads into bar 1 of the form. One song = one meter (`song.meter || 4`).
 
 ## 5. The stage (`js/core/stage.js`)
 Everything in the world is drawn on ONE low-resolution canvas (pixel scale `Stage.px`, always an integer, the same for scenery, characters and effects), scaled up with crisp pixels. HTML is only for the interface on top.
@@ -75,7 +105,10 @@ Fonts (in `assets/fonts`, OFL): **Pixelify Sans** for titles, numbers and button
 Scenery light: one clear light source per scene, cool shadows, warm lights, each depth plane paler than the one in front, shapes in clusters (never single-pixel noise), dark framing shapes only at the edges.
 
 ## 8. Who writes what
-- `js/music`, `js/audio`, `js/battle/engine.js`, `play.js`, `rules.js`, `js/data/worlds.js`, `js/learn`: music and teaching.
+- `js/audio`, `js/music/band.js`, `songs.js`, `theory.js`: the band and the score.
+- `js/music/compose.js`, `staff.js`, `phrasebook.js`, `js/learn`, `js/data/worlds.js`, `js/studio`, `css/staff.css`: reading and teaching.
+- `js/battle/engine.js`, `play.js`, `rules.js`, `js/audio/mic.js`, `tools/sim.cjs`: the battle form and the judge.
 - `js/core/stage.js`, `fx.js`, `ui.js`, `icons.js`, `js/battle/battle.js`, `arcade.js`, `css/base.css`, `css/battle.css`: stage and battle.
-- `js/screens/*`, `css/screens.css`: all other screens.
+- `js/screens/title.js`, `setup.js`, `check.js`, `story.js`, `chapter.js`, `settings.js`, `friends.js`, `magicbook.js`, `css/screens.css`: getting started, story and the small screens.
+- `js/screens/map.js`, `practice.js`, `report.js`, `songbook.js`, `css/road.css`: the road, practice, progress, songs.
 - `tools/pixel/scenes`, `assets/scenes`, `js/data/scenes.js`: scenery.
