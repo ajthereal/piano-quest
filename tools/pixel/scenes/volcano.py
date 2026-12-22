@@ -142,6 +142,138 @@ def volcano1():
     neck(fg, 20, 262, 58, -.14, ('#7a2e42', D[0], D[2]), 3, 10)
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'volcano1': volcano1}
-META = {'volcano1': dict(ambient='embers', glow='#ff8a40')}
+def column(l, x, top, bot, w, cols, glow=0, cap=True, seed=1):
+    """one basalt column (a six sided prism): left face, front, right face and a flat top. cols: cap, left, front, right, seam"""
+    cp, lf, fr, rt, seam = cols; x, top, bot, w = int(x), int(top), int(bot), int(w); a = max(2, int(w * .26))
+    l.rect(x, top, a, bot - top, lf); l.rect(x + a, top + 2, w - 2 * a, bot - top - 2, fr); l.rect(x + w - a, top, a, bot - top, rt); l.rect(x + w - 1, top, 1, bot - top, seam); l.rect(x, top, 1, bot - top, seam)
+    r = np.random.RandomState(seed); y = top + r.randint(12, 34)
+    while y < bot - 4: l.rect(x + 1, y, a - 1, 1, seam); l.rect(x + a, y + 2, w - 2 * a, 1, seam); l.rect(x + w - a, y, a - 1, 1, seam); l.rect(x + a, y + 3, w - 2 * a, 1, lf); y += r.randint(18, 44)
+    if cap: l.poly([(x, top), (x + a, top - 3), (x + w - a, top - 3), (x + w - 1, top), (x + w - a, top + 2), (x + a, top + 2)], cp); l.line(x + a, top + 2, x + w - a, top + 2, seam)
+
+def wall(l, x0, x1, hfun, bot, w, cols, seed, step=None):
+    r = np.random.RandomState(seed); x = x0; items = []
+    while x < x1:
+        ww = int(w * r.uniform(.75, 1.2)); items.append((x, int(hfun(x + ww / 2) + r.uniform(-12, 12)), ww)); x += ww - 1
+    for i, (x, top, ww) in enumerate(sorted(items, key=lambda i: i[1])): column(l, x, top, bot, ww, cols, seed=seed + x)
+
+def underlight(l, y0, y1, c, t):
+    """lava light from below: a glaze that grows towards the bottom"""
+    v = np.clip((YY - y0) / max(1, y1 - y0), 0, 1) * (YY <= y1 + 2); l.add(v ** 1.6, c, 6, t)
+
+def fall(l, x, y0, y1, w0, w1, seed, hot=True):
+    """a fall of lava: a bright core, darker edges, long streaks running down"""
+    r = np.random.RandomState(seed); t = np.clip((YY - y0) / max(1, y1 - y0), 0, 1); cx = x + noise1(seed, H, 30)[:, None] * 2.4; hw = w0 + (w1 - w0) * t ** 1.6 + noise2(seed, W, H, 5, 13) * 1.6
+    d = np.abs(XX - cx) / np.maximum(hw, 1); m = (d <= 1) & (YY >= y0) & (YY < y1)
+    grad(l, m, ['#fff6b8', '#ffd24a', '#ff9a26', '#ea5a1c', '#b4301c'], d * .9 + noise2(seed + 1, W, H, 3, 22) * .34, .2)
+    for i in range(int((y1 - y0) / 5)):
+        y = r.uniform(y0 + 2, y1 - 8); xx = x + r.uniform(-.55, .55) * w0; n = r.randint(5, 14); l.rect(xx, y, 1 + (r.rand() < .3), n, '#fff2a0' if r.rand() < .6 else '#d8481c')
+
+def lava(l, y0, y1, seed, hot=()):
+    """a river of lava between y0 and y1: dark floating crust with bright seams, brightest at the hot spots"""
+    m = (YY >= y0) & (YY < y1); v = .6 + noise2(seed, W, H, 34, 4) * .34 + noise2(seed + 1, W, H, 12, 2.5) * .2
+    for x, rx in hot: v -= np.clip(1 - np.abs(XX - x) / rx, 0, 1) * .34
+    grad(l, m, ['#fff0a0', '#ffc23a', '#ff8a22', '#e2541a', '#a82c1c', '#70202a'], v, .15)
+    r = np.random.RandomState(seed)
+    for i in range(int((y1 - y0) * 2.2)):
+        y = r.randint(y0 + 2, max(y0 + 3, y1 - 2)); x = r.randint(0, W); q = (y - y0) / (y1 - y0); ww = r.randint(4, 9 + int(q * 16))
+        if any(abs(x - hx) < rx * .55 for hx, rx in hot): continue
+        l.rect(x, y, ww, 1 + int(q > .4), '#62202c'); l.rect(x + 2, y - 1, ww - 4, 1, '#8c2a26'); l.rect(x + 1, y + 1 + int(q > .4), ww - 1, 1, '#ffb030')
+
+def pipe(l, pts, r, cols, joints=True):
+    """metal pipe along straight runs. cols: light, mid, dark"""
+    hi, md, dk = cols
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if y0 == y1:
+            a, b = sorted((x0, x1)); l.rect(a, y0 - r, b - a, 2 * r, md); l.rect(a, y0 - r + 1, b - a, max(1, r // 2), hi); l.rect(a, y0 + r - max(1, r // 2) - 1, b - a, max(1, r // 2) + 1, dk)
+        else:
+            a, b = sorted((y0, y1)); l.rect(x0 - r, a, 2 * r, b - a, md); l.rect(x0 - r + 1, a, max(1, r // 2), b - a, hi); l.rect(x0 + r - max(1, r // 2) - 1, a, max(1, r // 2) + 1, b - a, dk)
+    for i, (x, y) in enumerate(pts[1:-1]): l.ell(x, y, r + 1.5, r + 1.5, md); l.ell(x - 1, y - 1, r * .6, r * .6, hi)
+    if joints:
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            n = int(max(abs(x1 - x0), abs(y1 - y0)) // 34)
+            for i in range(1, n + 1):
+                x, y = x0 + (x1 - x0) * i / (n + 1), y0 + (y1 - y0) * i / (n + 1)
+                if y0 == y1: l.rect(x - 2, y - r - 1, 4, 2 * r + 2, dk); l.rect(x - 2, y - r - 1, 1, 2 * r + 2, hi)
+                else: l.rect(x - r - 1, y - 2, 2 * r + 2, 4, dk); l.rect(x - r - 1, y - 2, 2 * r + 2, 1, hi)
+
+def chain_bridge(l, x0, y0, x1, y1, sag, c, hi, plank):
+    lo = [(x0 + (x1 - x0) * i / 60, y0 + (y1 - y0) * i / 60 + math.sin(math.pi * i / 60) * sag) for i in range(61)]
+    for i, (x, y) in enumerate(lo[:-1]):
+        if i % 2 == 0: l.rect(x, y, (x1 - x0) / 60 * 2 - 1, 3, plank[1]); l.rect(x, y, (x1 - x0) / 60 * 2 - 1, 1, plank[0]); l.rect(x, y + 3, (x1 - x0) / 60 * 2 - 1, 1, plank[2])
+    for dy in (-13,):
+        for (a, b), (cc, d) in zip(lo, lo[1:]): l.line(a, b + dy, cc, d + dy, c, 2)
+        for i, (x, y) in enumerate(lo[::2]): l.rect(x - 1, y + dy - 2, 3, 1 + 2 * (i % 2), c); l.put(x - 1, y + dy - 2, hi)
+    for i, (x, y) in enumerate(lo):
+        if i % 6 == 0: l.line(x, y - 12, x, y, c, 1)
+    curve(l, x0, y0 + 5, x1, y1 + 5, sag + 9, c, 1)
+
+def volcano2():
+    sky = Layer(); sky.sky([(0, '#1c0c22'), (.2, '#3c122c'), (.42, '#7a2430'), (.62, '#c24a2c'), (1, '#ff8a30')], 0, 190, 1.0, 22)
+    for cx, cy, w, h, sd in ((180, 16, 90, 16, 2), (300, 40, 60, 10, 5), (250, -2, 110, 20, 7)): sky.cloud(cx, cy, w, h, ['#c05030', '#8a2c34', '#5c1c34', '#40142e', '#2c0e28'], sd, -1)
+    far = Layer()
+    FC = ('#b85a4a', '#8e3a40', '#74303e', '#5c2438', '#481c34')
+    hf = lambda x: 66 + abs(x - 268) * -.12 + 60 * math.exp(-((x - 268) / 74.0) ** 2) + noise1(61, W, 50)[int(min(479, max(0, x)))] * 20
+    wall(far, -8, 488, hf, 192, 16, FC, 41)
+    underlight(far, 90, 190, '#ff7a20', .5)
+    BR = ('#a04a44', '#6e2a3a', '#5a2036', '#44182e', '#340f26')
+    for x, top, w in ((132, 150, 13), (144, 138, 15), (158, 162, 12), (174, 170, 14), (196, 158, 11), (206, 174, 13), (320, 168, 13), (332, 146, 15), (346, 156, 12), (357, 172, 14)): column(far, x, top, 188, w, BR, seed=x + 30); far.rect(x, 172, w, 16, '#7a3034'); far.rect(x + 2, 180, w - 4, 8, '#a8482e')
+    # the great fall in the middle of the far wall
+    far.rect(252, 96, 36, 92, '#3a1430'); fall(far, 270, 98, 184, 9, 17, 3); far.ell(270, 99, 10, 3, '#ffd24a'); far.ell(270, 98, 6, 2, '#fff6b8'); far.poly([(252, 90), (262, 98), (260, 108), (250, 104)], '#5c2438'); far.poly([(288, 88), (278, 98), (281, 110), (291, 102)], '#481c34')
+    for x, top in ((238, 104), (248, 96), (286, 94), (297, 108)): column(far, x, top, 186, 12, FC, seed=x)
+    fall(far, 116, 122, 186, 3, 6, 9); fall(far, 402, 132, 186, 2.5, 5, 12); column(far, 101, 126, 188, 11, FC, seed=3); column(far, 123, 136, 188, 12, FC, seed=4); column(far, 388, 142, 188, 11, FC, seed=6); column(far, 407, 150, 188, 11, FC, seed=8)
+    far.light(270, 178, 80, '#ffb040', .62, 5, 50); far.light(270, 130, 46, '#ff8a30', .34, 4, 66)
+    mid = Layer()
+    MC = ('#9a4a44', '#6c2a3a', '#4e1e36', '#341430', '#210c26')
+    lf = lambda x: 26 + max(0, x) ** 1.9 * .028
+    wall(mid, -10, 92, lambda x: 20 + max(0, x - 14) * 1.35, 200, 19, MC, 71)
+    wall(mid, 392, 488, lambda x: 30 + max(0, 462 - x) * 1.35, 200, 19, MC, 83)
+    underlight(mid, 92, 196, '#ff6a18', .6)
+    lava(mid, 176, 200, 5, ((270, 92), (116, 34), (402, 30)))
+    for x, top, w in ((86, 162, 14), (98, 172, 12), (372, 166, 14), (386, 156, 13), (160, 180, 13), (172, 185, 11), (338, 182, 14)):
+        column(mid, x, top, 198, w, MC, seed=x); mid.rect(x - 1, 197, w + 2, 1, '#ffe070'); mid.rect(x + 1, 194, w - 2, 3, '#a8361e')
+    r = np.random.RandomState(33)
+    for i in range(44):
+        x = int(r.randint(0, W)); 
+        if abs(x - 270) < 26 or abs(x - 116) < 10 or abs(x - 402) < 10: continue
+        w = int(r.randint(8, 24)); mid.rock(x, 178 + int(r.randint(0, 3)), w, int(r.randint(3, 9)), ['#c86040', '#6c2a3a', '#4e1e36', '#341430'], x, -1); mid.rect(x - w // 3, 179, w * 2 // 3, 1, '#ffd060')
+    mid.light(270, 188, 120, '#ff9a30', .4, 5, 30)
+    # pipes of the old mountain organ run down the walls
+    P = ('#e8a070', '#8a5058', '#3c1e34')
+    pipe(mid, [(-4, 70), (34, 70), (34, 178)], 6, P); pipe(mid, [(-4, 96), (16, 96), (16, 182)], 4, P); pipe(mid, [(482, 82), (448, 82), (448, 180)], 6, P); pipe(mid, [(482, 110), (464, 110), (464, 184)], 4, P); pipe(mid, [(34, 140), (58, 140), (58, 180)], 3, P, False)
+    for x, y in ((34, 118), (448, 128)):
+        mid.ell(x, y, 8, 8, '#2a1028'); mid.ell(x, y, 7, 7, '#c2602e'); mid.ell(x, y, 5, 5, P[2]); mid.rect(x - 6, y - 1, 13, 2, '#e89048'); mid.rect(x - 1, y - 6, 2, 13, '#e89048'); mid.ell(x, y, 2, 2, '#ffd080')
+    chain_bridge(mid, 66, 112, 414, 118, 16, '#2a1028', '#e08050', ('#e8904c', '#7a3a38', '#3a1630'))
+    for x, y in ((66, 112), (414, 118)): mid.rect(x - 4, y - 24, 8, 34, '#4e1e36'); mid.rect(x - 4, y - 24, 2, 34, '#9a4a44'); mid.rect(x - 6, y - 27, 12, 4, '#6c2a3a'); mid.rect(x - 6, y - 27, 12, 1, '#c0604a')
+    near = Layer()
+    # the walkway: the flat tops of low columns
+    S = ['#a87880', '#8c606e', '#724a60', '#5a3852', '#412844', '#2a1832']
+    near.rect(0, 196, W, 38, S[2])
+    r = np.random.RandomState(12); y = 196
+    for j, h in enumerate((7, 9, 10, 12)):
+        x = -int(r.randint(4, 20)) - j * 7
+        while x < W:
+            w = int(24 + j * 6 + r.randint(-6, 12)); a = min(8, w * .22); c = S[(1 if j < 3 else 2) + (r.rand() < .3)]
+            pts = [(x, y + h * .5), (x + a, y), (x + w - a, y), (x + w, y + h * .5), (x + w - a, y + h), (x + a, y + h)]
+            near.poly(pts, c); k = S[3] if j < 2 else S[4]; near.line(x, y + h * .5, x + a, y + h, k); near.line(x + a, y + h, x + w - a, y + h, k); near.line(x + w - a, y + h, x + w, y + h * .5, k); near.line(x + a, y + 1, x + w - a, y + 1, S[0])
+            x += w
+        y += h
+    for i in range(70):
+        x, y = r.randint(0, W), r.randint(198, 231); near.rect(x, y, r.randint(3, 9), 1, S[r.choice([0, 3, 3])])
+    for x, y, n in ((36, 226, 30), (214, 230, 22), (352, 224, 34), (132, 232, 18)):
+        pts = [(x + i * n / 4, y + r.randint(-3, 3)) for i in range(5)]
+        for (a, b), (c, d) in zip(pts, pts[1:]): near.line(a, b, c, d, S[5], 2); near.line(a, b + 1, c, d + 1, '#e86a30')
+    near.rect(0, 195, W, 1, '#ffb060'); near.rect(0, 196, W, 2, '#c07060')
+    r = np.random.RandomState(19); x = -6
+    while x < W:
+        w = int(r.randint(16, 28)); top = 233 + int(r.randint(0, 9)); column(near, x, top, 270, w, ('#9c6c78', '#6c4258', '#4c2a46', '#321a38', '#1e0e28'), seed=x + 700); x += w - 1
+    lava(near, 262, 270, 9)
+    underlight(near, 236, 270, '#ff6a18', .72)
+    near.light(270, 196, 130, '#ff9a40', .2, 4, 26)
+    fg = Layer(); FG = ('#7a3440', '#3c1430', '#2a0e28', '#1c081e', '#14061a')
+    for x, top, w in ((-8, 214, 26), (14, 236, 22), (33, 252, 18), (458, 222, 30), (440, 250, 22), (426, 262, 16)): column(fg, x, top, 272, w, FG, seed=x + 900); fg.rect(x, top - 1, w, 1, '#e86830')
+    stroke(fg, [(-4, 30), (22, 18), (38, -4)], [9, 6, 4], '#14061a'); stroke(fg, [(484, 40), (462, 24), (446, -4)], [10, 6, 4], '#14061a')
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'volcano1': volcano1, 'volcano2': volcano2}
+META = {'volcano1': dict(ambient='embers', glow='#ff8a40'), 'volcano2': dict(ambient='embers', glow='#ffa030')}
 if __name__ == '__main__': run(ALL)
