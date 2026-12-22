@@ -1,172 +1,366 @@
 /* ==== STAFF: draws phrases on treble, bass or grand staff (SVG) ====
-   A "score" is a run of bars in one key: { key, clef: 'treble'|'bass'|'grand', bars, rh: [notes], lh: [notes] }
-   notes: { d, alter, dur, beat (from the score's start), rest?, sign, ev (event id, for colouring), hand }
-   Layout: rows of N bars (page), or one long strip (scroll). */
+   A "score" is a run of bars in one key: { key, clef: 'treble'|'bass'|'grand', bars, meter (4 or 3), swing, rh: [notes], lh: [notes] }
+   notes: { d, alter, midi, dur, beat (from the score's start), rest?, whole?, sign, ev (event id, for colouring), hand }
+   Layout: rows of N bars (page), or one long strip (scroll). Every staff is drawn with its top line at y = 0. */
 'use strict';
-const SG = { G: 7, LINE: 14, BEAT: 66, BARPAD: 26, STAFF_H: 56, GAP: 72 };
+const SG = { G: 7, LINE: 14, BEAT: 66, STAFF_H: 56, GAP: 56, STEM: 49 };
 const SHARP_STEPS = [38, 35, 39, 36, 33, 37, 34];   // treble: F5 C5 G5 D5 A4 E5 B4 (bass: 14 steps lower)
 const FLAT_STEPS = [34, 37, 33, 36, 32, 35, 31];
+const near = (a, b) => Math.abs(a - b) < 1e-6;
 function accPath(sign, x, y) {
   const k = sign === '#' ? 'sharp' : sign === 'b' ? 'flat' : 'natural';
   return glyph(k, x - GLYPH[k].w / 2, y, 'accg');
 }
-/* rests hang from (whole) or sit on (half) their own lines; y0 is the staff's top line */
-function restPath(dur, x, y0) {
-  const k = dur >= 4 ? 'restW' : dur >= 2 ? 'restH' : dur >= 1 ? 'restQ' : 'restE';
-  return glyph(k, x - GLYPH[k].w / 2, y0 + (dur >= 4 ? SG.LINE : SG.LINE * 2), 'rest');
+function restPath(dur, x) {
+  const k = dur >= 3 ? 'restW' : dur >= 2 ? 'restH' : dur >= 1 ? 'restQ' : dur >= 0.5 ? 'restE' : 'rest16';
+  return glyph(k, x - GLYPH[k].w / 2, dur >= 3 ? SG.LINE : SG.LINE * 2, 'rest');
 }
+const isDotted = d => near(d, 0.75) || near(d, 1.5) || near(d, 3);
+const flagged = d => d < 1 - 1e-6;
+const round = v => Math.round(v * 10) / 10;
 
 const Staff = {
   /* top line of each staff: treble F5 (38), bass A3 (26) */
   top(clef) { return clef === 'bass' ? 26 : 38; },
+  meterOf(sc) {
+    if (sc.meter) return sc.meter;
+    let end = 0; (sc.rh || []).concat(sc.lh || []).forEach(n => { end = Math.max(end, n.beat + n.dur); });
+    return sc.bars && near(end / sc.bars, 3) ? 3 : 4;
+  },
+  /* how a note is written: cut and tied where it would hide the middle of the bar. Drawing only */
+  split(note, meter) {
+    meter = meter || 4;
+    const pos = note.beat % meter, end = pos + note.dur, off = !near(pos % 1, 0);
+    let cut = null;
+    if (pos < 2 - 1e-6 && end > 2 + 1e-6) {
+      if (meter === 4) cut = !(near(pos, 0) || near(pos, 1) && (near(note.dur, 2) || near(note.dur, 3)));
+      else cut = off && note.dur >= 1.5 - 1e-6;
+    }
+    const parts = cut ? [2 - pos, end - 2] : [note.dur];
+    const out = []; let at = note.beat;
+    parts.forEach(p => {
+      while (p > 1e-6) {
+        const d = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.25].find(x => x <= p + 1e-6) || p;
+        out.push(Object.assign({}, note, { beat: at, dur: d })); at += d; p -= d;
+      }
+    });
+    out.forEach((o, i) => { o.tied = i < out.length - 1; o.cont = i > 0; if (i) o.sign = ''; });
+    return out;
+  },
   hdr(sc, opts) {
     // clef + key signature + time signature at the start of a row
     const k = KEYS[sc.key], nAcc = Math.abs(k.sig);
-    return { w: 64 + nAcc * 13 + (opts.time !== false ? 34 : 6), nAcc };
+    return { w: 58 + nAcc * 13 + (opts.time !== false ? 32 : 4), nAcc };
   },
-  /* one staff (5 lines) of one row */
-  staffSvg(clef, y0, x0, x1, sc, headW, nAcc, opts) {
+  /* one staff (5 lines) with its clef and signatures */
+  staffSvg(clef, x0, x1, sc, header, time, meter) {
     let s = '';
-    for (let i = 0; i < 5; i++) s += `<line class="sl" x1="${x0}" x2="${x1}" y1="${y0 + i * SG.LINE}" y2="${y0 + i * SG.LINE}"/>`;
-    if (headW) {
-      s += clef === 'bass' ? glyph('bass', x0 + 10, y0 + SG.LINE, 'clef') : glyph('treble', x0 + 10, y0 + SG.LINE * 3, 'clef');
-      const k = KEYS[sc.key], shift = clef === 'bass' ? -14 : 0, top = Staff.top(clef);
-      for (let i = 0; i < nAcc; i++) {
-        const d = (k.sig > 0 ? SHARP_STEPS[i] : FLAT_STEPS[i]) + shift;
-        s += accPath(k.sig > 0 ? '#' : 'b', x0 + 62 + i * 13, y0 + (top - d) * SG.G);
+    for (let i = 0; i < 5; i++) s += `<line class="sl" x1="${x0}" x2="${x1}" y1="${i * SG.LINE}" y2="${i * SG.LINE}"/>`;
+    if (header) {
+      s += clef === 'bass' ? glyph('bass', x0 + 8, SG.LINE, 'clef') : glyph('treble', x0 + 8, SG.LINE * 3, 'clef');
+      const k = KEYS[sc.key], shift = clef === 'bass' ? -14 : 0, top = Staff.top(clef), nAcc = Math.abs(k.sig);
+      for (let i = 0; i < nAcc; i++) s += accPath(k.sig > 0 ? '#' : 'b', x0 + 58 + i * 13, (top - (k.sig > 0 ? SHARP_STEPS[i] : FLAT_STEPS[i]) - shift) * SG.G);
+      if (time) {
+        const cx = x0 + 58 + nAcc * 13 + 12, g = meter === 3 ? 'three' : 'four';
+        s += glyph(g, cx - GLYPH[g].w / 2, SG.LINE, 'ts') + glyph('four', cx - GLYPH.four.w / 2, SG.LINE * 3, 'ts');
       }
-      if (opts.time !== false) { const tx = x0 + 60 + nAcc * 13 + 14; const gx = tx - GLYPH.four.w / 2; s += glyph('four', gx, y0 + SG.LINE, 'ts') + glyph('four', gx, y0 + SG.LINE * 3, 'ts'); }
     }
     return s;
   },
-  /* the notes of one hand inside one row */
-  notesSvg(notes, clef, y0, xOf, opts) {
-    const top = Staff.top(clef), yOf = d => y0 + (top - d) * SG.G, mid = top - 4;
-    const snd = notes;
-    let s = '';
-    // beams: two eighths inside one beat
-    const pair = {};
-    for (let i = 0; i < snd.length - 1; i++) {
-      const a = snd[i], b = snd[i + 1];
-      if (!a.rest && !b.rest && a.dur === 0.5 && b.dur === 0.5 && Math.abs(a.beat % 1) < 1e-6 && Math.floor(a.beat + 1e-6) === Math.floor(b.beat + 1e-6) && a.row === b.row) { pair[i] = i + 1; pair[i + 1] = -1; }
-    }
-    snd.forEach((nt, i) => {
-      const x = xOf(nt.beat);
-      if (nt.rest) { s += `<g class="restg">${restPath(nt.dur, x, y0)}</g>`; return; }
-      const y = yOf(nt.d);
-      let g = `<g class="note ev${nt.ev}"${opts.ids ? ` id="${opts.ids}${nt.hand}${i}"` : ''}>`;
-      g += `<circle class="halo" cx="${x}" cy="${y}" r="16"/>`;
-      for (let ld = top - 10; ld >= nt.d; ld -= 2) { const ly = yOf(ld); g += `<line class="ledger" x1="${x - 13}" x2="${x + 13}" y1="${ly}" y2="${ly}"/>`; }
-      for (let ld = top + 2; ld <= nt.d; ld += 2) { const ly = yOf(ld); g += `<line class="ledger" x1="${x - 13}" x2="${x + 13}" y1="${ly}" y2="${ly}"/>`; }
-      if (nt.sign) g += accPath(nt.sign, x - 18, y);
-      const hollow = nt.dur >= 2;
-      const hk = nt.dur >= 4 ? 'headW' : hollow ? 'headH' : 'headB'; g += glyph(hk, x - GLYPH[hk].w / 2, y, 'head');
-      const dotted = Math.abs(nt.dur - 1.5) < 1e-6 || Math.abs(nt.dur - 3) < 1e-6 || Math.abs(nt.dur - 0.75) < 1e-6;
-      if (dotted) { const onLine = (top - nt.d) % 2 === 0; g += `<circle class="dot" cx="${x + 14}" cy="${onLine ? y - 5 : y}" r="2.6"/>`; }
-      if (nt.dur < 4) {
-        let up = nt.d < mid;
-        if (opts.stem) up = opts.stem === 'up';
-        if (pair[i] !== undefined) { const j = pair[i] > 0 ? i : i - 1; up = (snd[j].d + snd[j + 1].d) / 2 < mid; }
-        const sx = up ? x + 7.6 : x - 7.6;
-        let y2 = up ? y - 44 : y + 44;
-        if (pair[i] !== undefined) {
-          const j = pair[i] > 0 ? i : i - 1, a = snd[j], b = snd[j + 1], ya = yOf(a.d), yb = yOf(b.d);
-          const beamY = up ? Math.min(ya, yb) - 40 : Math.max(ya, yb) + 40;
-          y2 = beamY;
-          if (pair[i] > 0) { const xa = xOf(a.beat) + (up ? 7.6 : -7.6), xb = xOf(b.beat) + (up ? 7.6 : -7.6); g += `<line class="beam" x1="${xa}" x2="${xb}" y1="${beamY}" y2="${beamY}"/>`; }
-        }
-        // a stem reaches at least the middle line
-        if (pair[i] === undefined && Math.abs(nt.d - mid) > 6) y2 = up ? Math.min(y2, yOf(mid)) : Math.max(y2, yOf(mid));
-        g += `<line class="stem" x1="${sx}" x2="${sx}" y1="${y}" y2="${y2}"/>`;
-        if (nt.dur <= 0.5 && pair[i] === undefined) g += glyph(up ? 'flagUp' : 'flagDown', sx - 1, y2);
-      }
-      if (opts.names) g += `<text class="nname" x="${x}" y="${opts.nameY}" text-anchor="middle">${stepName(nt.d, nt.alter)}</text>`;
-      g += '</g>';
-      s += g;
+  /* the written pieces of one hand */
+  pieces(notes, meter) {
+    const out = [];
+    (notes || []).forEach((n, i) => {
+      const bar = Math.floor(n.beat / meter + 1e-6);
+      if (n.rest) out.push(Object.assign({}, n, { bar, i, whole: n.whole || near(n.dur, meter) && near(n.beat % meter, 0) }));
+      else Staff.split(n, meter).forEach(p => out.push(Object.assign(p, { bar, i })));
     });
-    return s;
+    return out.sort((a, b) => a.beat - b.beat);
   },
-  /* page layout: rows of `perRow` bars. Returns { svg, w, h, at(beat) -> {x, row, y0, y1} } */
+  /* horizontal places: a column for every moment something starts. Longer notes get more room, not fully in proportion */
+  columns(all, bars, meter, BEAT) {
+    const out = [];
+    for (let b = 0; b < bars; b++) {
+      const mine = all.filter(p => p.bar === b && !(p.rest && p.whole)), start = b * meter;
+      const ts = [...new Set([start].concat(mine.map(p => Math.round(p.beat * 1000) / 1000)))].sort((a, c) => a - c);
+      const need = t => mine.filter(p => near(p.beat, t));
+      const acc = t => need(t).some(p => !p.rest && p.sign) ? 16 : 0;
+      const xs = [17 + acc(ts[0])];
+      for (let i = 0; i < ts.length; i++) {
+        const next = i + 1 < ts.length ? ts[i + 1] : start + meter, dt = next - ts[i], here = need(ts[i]);
+        const min = 23 + (here.some(p => isDotted(p.dur)) ? 9 : 0) + (here.some(p => !p.rest && flagged(p.dur)) ? 4 : 0);
+        xs.push(xs[i] + Math.max(min, BEAT * Math.pow(dt, 0.7)) + (i + 1 < ts.length ? acc(next) : 0));
+      }
+      let w = xs[xs.length - 1];
+      const least = meter * BEAT * 0.85;
+      if (w < least) { const k = (least - xs[0]) / (w - xs[0]); for (let i = 1; i < xs.length; i++) xs[i] = xs[0] + (xs[i] - xs[0]) * k; w = least; }
+      out.push({ ts: ts.concat([start + meter]), xs, w });
+    }
+    return out;
+  },
+  /* piecewise linear between the columns of a bar */
+  place(cols, lefts, meter, beat) {
+    const b = Math.max(0, Math.min(cols.length - 1, Math.floor(beat / meter + 1e-6))), c = cols[b];
+    let i = 0; while (i < c.ts.length - 2 && beat >= c.ts[i + 1] - 1e-6) i++;
+    return lefts[b] + c.xs[i] + (beat - c.ts[i]) / (c.ts[i + 1] - c.ts[i]) * (c.xs[i + 1] - c.xs[i]);
+  },
+  /* which notes share a beam */
+  beams(ps, meter) {
+    const groups = [], ok = p => p && !p.rest && flagged(p.dur), joins = (a, b) => ok(a) && ok(b) && a.bar === b.bar && near(a.beat + a.dur, b.beat);
+    let g = [];
+    const flush = () => { if (g.length) groups.push(g); g = []; };
+    ps.forEach(p => {
+      if (!ok(p)) return flush();
+      if (g.length) {
+        const a = g[g.length - 1], same = Math.floor(a.beat + 1e-6) === Math.floor(p.beat + 1e-6);
+        // plain eighths share one beam across half a bar (4/4) or the whole bar (3/4)
+        const span = meter === 3 ? 3 : 2, run = g.concat(p).every(x => near(x.dur, 0.5)) && Math.floor((g[0].beat % meter) / span + 1e-6) === Math.floor((p.beat % meter) / span + 1e-6)
+          && near(g[0].beat % 1, 0) && (meter === 4 ? fourEighths(ps, g[0].beat) : sixEighths(ps, g[0].beat));
+        if (!joins(a, p) || !(same || run)) flush();
+      }
+      g.push(p);
+    });
+    flush();
+    return groups;
+    function eighthsFrom(list, t, n) { for (let i = 0; i < n; i++) if (!list.some(x => !x.rest && near(x.beat, t + i / 2) && near(x.dur, 0.5))) return false; return true; }
+    function fourEighths(list, t) { return near(t % 2, 0) && eighthsFrom(list, t, 4); }
+    function sixEighths(list, t) { return near(t % 3, 0) && eighthsFrom(list, t, 6); }
+  },
+  /* draw one hand on its staff (y = 0 at the top line). Returns { svg, min, max } */
+  draw(ps, clef, xOf, meter, cols, lefts, opts) {
+    const top = Staff.top(clef), yOf = d => (top - d) * SG.G, mid = top - 4;
+    let s = '', min = clef === 'bass' ? -6 : -21, max = clef === 'bass' ? 62 : 80;
+    const span = (a, b) => { if (a < min) min = a; if (b > max) max = b; };
+    const info = new Map();
+    const groups = Staff.beams(ps, meter), inGroup = new Map();
+    groups.forEach(g => g.forEach(p => inGroup.set(p, g)));
+    const upFor = list => { const far = list.reduce((a, p) => Math.abs(p.d - mid) > Math.abs(a.d - mid) ? p : a); return far.d < mid; };
+    ps.forEach(p => {
+      if (p.rest) return;
+      const g = inGroup.get(p);
+      const x = xOf(p.beat), y = yOf(p.d), up = opts.stem ? opts.stem === 'up' : upFor(g && g.length > 1 ? g : [p]);
+      let end = up ? y - SG.STEM : y + SG.STEM;
+      if (Math.abs(p.d - mid) > 7) end = up ? Math.min(end, yOf(mid)) : Math.max(end, yOf(mid));
+      info.set(p, { x, y, up, end, sx: up ? x + 7.6 : x - 7.6 });
+    });
+    // beam lines: they slope gently with the notes, and every stem stays long enough
+    let beams = '';
+    groups.filter(g => g.length > 1).forEach(g => {
+      const a = info.get(g[0]), b = info.get(g[g.length - 1]), up = a.up, dir = up ? -1 : 1;
+      const slope = Math.max(-9, Math.min(9, (b.y - a.y) * 0.5)) / Math.max(1, b.sx - a.sx);
+      const line = x => slope * (x - a.sx);
+      const tips = g.map(p => { const i = info.get(p); return i.y + dir * 42 - line(i.sx); });
+      let base = up ? Math.min(...tips) : Math.max(...tips);
+      base = up ? Math.min(base, yOf(mid) - Math.max(0, line(b.sx))) : Math.max(base, yOf(mid) - Math.min(0, line(b.sx)));
+      const bar = g[0].bar, seg = (x1, x2, level) => {
+        const off = -dir * level * 9.5, y1 = base + line(x1) + off, y2 = base + line(x2) + off;
+        beams += `<path class="beam g-bar" data-bar="${bar}" d="M${round(x1)} ${round(y1 - 3)}L${round(x2)} ${round(y2 - 3)}L${round(x2)} ${round(y2 + 3)}L${round(x1)} ${round(y1 + 3)}Z"/>`;
+      };
+      g.forEach(p => { const i = info.get(p); i.end = base + line(i.sx); i.beamed = true; });
+      seg(a.sx - 1, b.sx + 1, 0);
+      g.forEach((p, k) => {
+        if (p.dur > 0.25 + 1e-6) return;
+        const i = info.get(p), next = g[k + 1], prev = g[k - 1];
+        if (next && next.dur <= 0.25 + 1e-6 && Math.floor(next.beat) === Math.floor(p.beat)) seg(i.sx - 1, info.get(next).sx + 1, 1);
+        else if (!(prev && prev.dur <= 0.25 + 1e-6 && Math.floor(prev.beat) === Math.floor(p.beat))) {
+          if (prev) seg(i.sx - 10, i.sx + 1, 1); else seg(i.sx - 1, i.sx + 10, 1);
+        }
+      });
+    });
+    let first = true;
+    ps.forEach(p => {
+      if (p.rest) {
+        const c = cols[p.bar], x = p.whole ? lefts[p.bar] + c.w / 2 : xOf(p.beat);
+        s += `<g class="restg g-bar" data-bar="${p.bar}">${restPath(p.whole ? 4 : p.dur, x)}${isDotted(p.dur) && !p.whole ? `<circle class="dot" cx="${x + 13}" cy="21" r="2.6"/>` : ''}</g>`;
+        return;
+      }
+      const { x, y, up, end, sx, beamed } = info.get(p), hollow = p.dur >= 2;
+      let g = `<g class="note ev${p.ev} g-bar" data-bar="${p.bar}" data-x="${round(x)}" data-d="${p.d}" data-midi="${p.midi}" data-top="${top}"${opts.ids ? ` id="${opts.ids}${p.hand}${p.i}"` : ''}>`;
+      g += `<circle class="halo" cx="${x}" cy="${y}" r="13"/>`;
+      for (let ld = top - 10; ld >= p.d; ld -= 2) g += `<line class="ledger" x1="${x - 12.5}" x2="${x + 12.5}" y1="${yOf(ld)}" y2="${yOf(ld)}"/>`;
+      for (let ld = top + 2; ld <= p.d; ld += 2) g += `<line class="ledger" x1="${x - 12.5}" x2="${x + 12.5}" y1="${yOf(ld)}" y2="${yOf(ld)}"/>`;
+      if (p.sign) g += accPath(p.sign, x - 18, y);
+      const hk = p.dur >= 4 ? 'headW' : hollow ? 'headH' : 'headB'; g += glyph(hk, x - GLYPH[hk].w / 2, y, 'head');
+      if (isDotted(p.dur)) g += `<circle class="dot" cx="${x + 14}" cy="${(top - p.d) % 2 === 0 ? y - 6 : y}" r="2.6"/>`;
+      span(y - (p.sign ? 21 : 9), y + (p.sign ? 16 : 9));
+      if (p.dur < 4) {
+        g += `<line class="stem" x1="${sx}" x2="${sx}" y1="${up ? y - 2 : y + 2}" y2="${round(end)}"/>`;
+        span(end - 3, end + 3);
+        if (flagged(p.dur) && !beamed) g += glyph((up ? 'flagUp' : 'flagDown').replace('flag', p.dur <= 0.25 ? 'flag16' : 'flag'), sx - 1, end);
+      }
+      if (!p.cont) {   // the small marks that say how it went
+        const my = p.dur < 4 && up ? y + 17 : y - 17;
+        g += `<path class="mk ok" d="M${x - 6} ${my}l4 4.5l8 -9"/><path class="mk no" d="M${x - 4.5} ${my - 4.5}l9 9m0 -9l-9 9"/><path class="mk hm" d="M${x - 5} ${my}h10"/>`;
+        span(my - 7, my + 7);
+        if (first && opts.finger) {
+          const f = typeof opts.finger === 'function' ? opts.finger(p) : opts.finger;
+          if (f) { info.finger = { x, f, p }; first = false; }
+        }
+      }
+      s += g + '</g>';
+    });
+    // ties: a flat curve on the side away from the stem
+    ps.forEach((p, k) => {
+      if (!p.tied) return;
+      const q = ps[k + 1], a = info.get(p), b = q && info.get(q);
+      if (!b) return;
+      const dir = a.up ? 1 : -1, y = a.y + dir * 9, x1 = a.x + 5, x2 = b.x - 5, cx = (x1 + x2) / 2;
+      s += `<path class="tie g-bar" data-bar="${p.bar}" d="M${x1} ${y}Q${cx} ${y + dir * 13} ${x2} ${y}Q${cx} ${y + dir * 8} ${x1} ${y}Z"/>`;
+      span(y - 10, y + 10);
+    });
+    return { svg: beams + s, min, max, info };
+  },
+  /* note names and the finger number, in one straight line under (or over) everything on the staff */
+  words(ps, d, above, opts) {
+    let s = '', min = d.min, max = d.max;
+    const want = opts.names === 'auto' ? (typeof Reading !== 'undefined' ? Reading.names : null) : opts.names;
+    const list = want ? ps.filter(p => !p.rest && !p.cont && (typeof want !== 'function' || want(p))) : [];
+    if (list.length) {
+      const y = above ? min - 6 : max + 19;
+      list.forEach(p => { s += `<text class="nname g-bar" data-bar="${p.bar}" x="${d.info.get(p).x}" y="${y}" text-anchor="middle">${stepName(p.d, p.alter)}</text>`; });
+      if (above) min = y - 17; else max = y + 6;
+    }
+    const f = d.info.finger;
+    if (f) {
+      const y = above || d.clef !== 'bass' ? min - 5 : max + 19;
+      s += `<text class="finger g-bar" data-bar="${f.p.bar}" x="${f.x}" y="${y}" text-anchor="middle">${f.f}</text>`;
+      if (above || d.clef !== 'bass') min = y - 18; else max = y + 6;
+    }
+    return { svg: s, min, max };
+  },
+  /* both staves of one stretch of music, ready to stack */
+  system(sc, rh, lh, xOf, meter, cols, lefts, opts) {
+    const grand = sc.clef === 'grand';
+    return (grand ? [['treble', rh], ['bass', lh]] : [[sc.clef, sc.clef === 'bass' ? lh : rh]]).map(([clef, ps], i) => {
+      const d = Staff.draw(ps, clef, xOf, meter, cols, lefts, opts); d.clef = clef;
+      const w = Staff.words(ps, d, grand && i === 0, opts);
+      return { clef, svg: d.svg + w.svg, min: w.min, max: w.max };
+    });
+  },
+  /* page layout: rows of `perRow` bars. opts: { perRow, beat, names: true|'auto'|note=>bool, finger, cover, time, endBar, ids, stem }
+     Returns { svg, w, h, rows, xOf(beat), rowOf(beat), meter, cover } */
   render(sc, opts) {
     opts = opts || {};
-    const per = opts.perRow || sc.bars, BEAT = opts.beat || SG.BEAT, grand = sc.clef === 'grand';
-    const hd = Staff.hdr(sc, opts), barW = 4 * BEAT + SG.BARPAD;
-    const rows = Math.ceil(sc.bars / per);
-    const rowStaffH = grand ? SG.STAFF_H * 2 + SG.GAP : SG.STAFF_H;
-    const padTop = 46, padBot = opts.names ? 52 : 40, rowH = padTop + rowStaffH + padBot;
-    const w = hd.w + per * barW + 10, h = rows * rowH + 6;
-    let s = '';
-    const rowOf = beat => Math.min(rows - 1, Math.floor(beat / (4 * per) + 1e-9));
-    const xOf = beat => { const r = rowOf(beat), b = beat - r * 4 * per; return hd.w + Math.floor(b / 4 + 1e-9) * barW + 16 + (b % 4) * BEAT; };
+    const meter = Staff.meterOf(sc), per = opts.perRow || sc.bars, BEAT = opts.beat || SG.BEAT, grand = sc.clef === 'grand';
+    const hd = Staff.hdr(sc, opts), rows = Math.ceil(sc.bars / per);
+    const rh = Staff.pieces(sc.rh, meter), lh = Staff.pieces(sc.lh, meter);
+    const cols = Staff.columns(sc.clef === 'bass' ? lh : grand ? rh.concat(lh) : rh, sc.bars, meter, BEAT);
+    // every row is as wide as the widest one
+    const rowW = r => cols.slice(r * per, r * per + per).reduce((a, c) => a + c.w, 0);
+    let full = 0; for (let r = 0; r < rows; r++) full = Math.max(full, rowW(r) * (per / Math.min(per, sc.bars - r * per)));
+    const lefts = [];
     for (let r = 0; r < rows; r++) {
-      const y0 = r * rowH + padTop, nb = Math.min(per, sc.bars - r * per), x1 = hd.w + nb * barW;
-      const y0b = y0 + SG.STAFF_H + SG.GAP;
-      s += Staff.staffSvg(grand ? 'treble' : sc.clef, y0, 4, x1, sc, hd.w, hd.nAcc, { time: r === 0 && opts.time !== false });
-      if (grand) {
-        s += Staff.staffSvg('bass', y0b, 4, x1, sc, hd.w, hd.nAcc, { time: r === 0 && opts.time !== false });
-        s += `<line class="sl" x1="4" x2="4" y1="${y0}" y2="${y0b + SG.STAFF_H}"/>`;
-      } else s += `<line class="sl" x1="4" x2="4" y1="${y0}" y2="${y0 + SG.STAFF_H}"/>`;
-      const yEnd = grand ? y0b + SG.STAFF_H : y0 + SG.STAFF_H;
-      for (let b = 1; b <= nb; b++) {
-        const bx = hd.w + b * barW, last = r * per + b === sc.bars;
-        s += `<line class="sl bar" x1="${bx}" x2="${bx}" y1="${y0}" y2="${yEnd}"/>`;
-        if (last && opts.endBar !== false) s += `<line class="sl bar thick" x1="${bx + 4}" x2="${bx + 4}" y1="${y0}" y2="${yEnd}"/>`;
-      }
-      if (r === 0 && sc.swing) s += `<text class="swing" x="${hd.w}" y="${y0 - 22}">Swing</text>`;
-      const inRow = n => rowOf(n.beat) === r;
-      const nameY = (grand ? y0b : y0) + SG.STAFF_H + 40;
-      const rh = (sc.rh || []).filter(inRow).map(n => Object.assign({ row: r }, n)), lh = (sc.lh || []).filter(inRow).map(n => Object.assign({ row: r }, n));
-      if (sc.clef === 'bass') s += Staff.notesSvg(lh, 'bass', y0, xOf, { names: opts.names, nameY });
-      else {
-        s += Staff.notesSvg(rh, 'treble', y0, xOf, { names: opts.names && !grand, nameY: y0 + SG.STAFF_H + 40 });
-        if (grand) s += Staff.notesSvg(lh, 'bass', y0b, xOf, { names: opts.names, nameY });
-      }
-      s += `<line class="playhead" data-row="${r}" x1="0" x2="0" y1="${y0 - 26}" y2="${yEnd + 22}"/>`;
+      const n = Math.min(per, sc.bars - r * per), k = full * (n / per) / rowW(r);
+      let x = hd.w;
+      for (let b = r * per; b < r * per + n; b++) { const c = cols[b]; c.xs = c.xs.map((v, i) => i ? c.xs[0] + (v - c.xs[0]) * k : v); c.w *= k; lefts[b] = x; x += c.w; }
     }
-    const svg = `<svg class="staff${grand ? ' grand' : ''}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
-    return { svg, w, h, rows, xOf, rowOf };
+    const w = Math.round(hd.w + full + 8);
+    const rowOf = beat => Math.min(rows - 1, Math.floor(beat / (meter * per) + 1e-9));
+    const xOf = beat => Staff.place(cols, lefts, meter, beat);
+    const systems = [];
+    for (let r = 0; r < rows; r++) {
+      const mine = p => p.bar >= r * per && p.bar < (r + 1) * per;
+      systems.push(Staff.system(sc, rh.filter(mine), lh.filter(mine), xOf, meter, cols, lefts, opts));
+    }
+    let s = '', y = 0;
+    systems.forEach((st, r) => {
+      const nb = Math.min(per, sc.bars - r * per), x1 = lefts[r * per + nb - 1] + cols[r * per + nb - 1].w;
+      const gap = grand ? Math.max(SG.GAP, st[0].max - SG.STAFF_H - st[1].min + 6) : 0;
+      const yb = SG.STAFF_H + gap, yEnd = grand ? yb + SG.STAFF_H : SG.STAFF_H;
+      let top = st[0].min - 4, bot = (grand ? yb + st[1].max : st[0].max) + 4;
+      if (r === 0 && sc.swing) top = Math.min(top, -44);
+      let g = '';
+      for (let b = r * per; b < r * per + nb; b++) g += `<rect class="barbg" data-bar="${b}" x="${lefts[b] + 3}" y="-7" width="${cols[b].w - 6}" height="${yEnd + 14}" rx="6"/>`;
+      st.forEach((part, i) => { g += `<g transform="translate(0 ${i ? yb : 0})">${Staff.staffSvg(part.clef, grand ? 14 : 4, x1, sc, true, r === 0 && opts.time !== false, meter)}</g>`; });
+      const left = grand ? 14 : 4, xh = hd.w;
+      g += `<line class="sl" x1="${left}" x2="${left}" y1="0" y2="${yEnd}"/>`;
+      if (grand) g += `<path class="gl brace" transform="translate(2 ${yEnd}) scale(2.1 ${round(yEnd / 55.8)})" d="${GLYPH.brace.d}"/>`;
+      for (let b = r * per; b < r * per + nb; b++) {
+        const bx = lefts[b] + cols[b].w, last = b === sc.bars - 1;
+        g += `<line class="sl bar" x1="${bx}" x2="${bx}" y1="0" y2="${yEnd}"/>`;
+        if (last && opts.endBar !== false) g += `<line class="sl bar thick" x1="${bx + 5}" x2="${bx + 5}" y1="0" y2="${yEnd}"/>`;
+      }
+      if (r === 0 && sc.swing) g += `<text class="swing" x="${xh}" y="-28">Swing</text>`;
+      st.forEach((part, i) => { g += `<g transform="translate(0 ${i ? yb : 0})">${part.svg}</g>`; });
+      g += `<line class="playhead" data-row="${r}" x1="0" x2="0" y1="-12" y2="${yEnd + 12}"/>`;
+      s += `<g transform="translate(0 ${round(y - top)})">${g}</g>`;
+      y += bot - top;
+    });
+    const h = Math.round(y);
+    const svg = `<svg class="staff${grand ? ' grand' : ''}" data-flats="${KEYS[sc.key].sig < 0 ? 1 : 0}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+    return { svg, w, h, rows, xOf, rowOf, meter, cover: !!opts.cover };
   },
-  /* move the playhead of a rendered page (beat from the score's start) */
+  /* move the playhead of a rendered page (beat from the score's start), light the bar being played, hide played bars */
   head(root, r, beat) {
-    const heads = root.querySelectorAll('.playhead');
-    const row = beat < -0.3 ? -1 : r.rowOf(Math.max(0, beat));
-    heads.forEach(el => {
+    const meter = r.meter || 4, row = beat < -0.3 ? -1 : r.rowOf(Math.max(0, beat));
+    root.querySelectorAll('.playhead').forEach(el => {
       const on = +el.dataset.row === row && beat <= r.endBeat + 0.2;
       el.style.opacity = on ? 1 : 0;
       if (on) { const x = r.xOf(Math.max(0, beat)); el.setAttribute('x1', x); el.setAttribute('x2', x); }
     });
+    const bar = beat >= 0 && beat < r.endBeat ? Math.floor(beat / meter) : -1;
+    root.querySelectorAll('.barbg').forEach(el => el.classList.toggle('now', +el.dataset.bar === bar));
+    if (r.cover) Staff.cover(root, beat, meter);
   },
-  /* scroll layout: one long strip, the header (clef + key) drawn separately on the left */
+  /* look-ahead training: whole bars that have been played fade out */
+  cover(root, beat, meter) {
+    const bar = Math.floor(beat / (meter || 4) + 1e-6);
+    root.querySelectorAll('.g-bar').forEach(el => el.classList.toggle('played', +el.dataset.bar < bar));
+  },
+  /* a pale note head where the player really played */
+  ghost(root, evId, playedMidi) {
+    const notes = [...root.querySelectorAll('.note.ev' + evId)];
+    if (!notes.length || playedMidi === undefined || playedMidi === null) return;
+    const el = notes.reduce((a, b) => Math.abs(b.dataset.midi - playedMidi) < Math.abs(a.dataset.midi - playedMidi) ? b : a);
+    const box = el.parentNode; box.querySelectorAll(`.ghost[data-ev="${evId}"]`).forEach(g => g.remove());
+    const top = +el.dataset.top, x0 = +el.dataset.x, pc = mod(playedMidi, 12), black = [1, 3, 6, 8, 10].indexOf(pc) >= 0;
+    const flats = el.ownerSVGElement.dataset.flats === '1';
+    const nat = playedMidi - (black ? (flats ? -1 : 1) : 0), d = (Math.floor(nat / 12) - 1) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][mod(nat, 12)];
+    const dd = Math.max(top - 14, Math.min(top + 6, d)), y = (top - dd) * SG.G, x = Math.abs(dd - el.dataset.d) < 2 ? x0 + 17 : x0;
+    let s = '';
+    for (let ld = top - 10; ld >= dd; ld -= 2) s += `<line class="ledger" x1="${x - 12}" x2="${x + 12}" y1="${(top - ld) * SG.G}" y2="${(top - ld) * SG.G}"/>`;
+    for (let ld = top + 2; ld <= dd; ld += 2) s += `<line class="ledger" x1="${x - 12}" x2="${x + 12}" y1="${(top - ld) * SG.G}" y2="${(top - ld) * SG.G}"/>`;
+    s += `<ellipse cx="${x}" cy="${y}" rx="8" ry="6.2"/>`;
+    if (black) s += `<text x="${x - 17}" y="${y + 6}" text-anchor="middle">${flats ? '♭' : '♯'}</text>`;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'ghost g-bar'); g.dataset.ev = evId; g.dataset.bar = el.dataset.bar; g.innerHTML = s;
+    box.appendChild(g);
+  },
+  /* scroll layout: one long strip, the header (clef, key, time) drawn separately on the left */
   strip(sc, opts) {
     opts = opts || {};
-    const BEAT = opts.beat || SG.BEAT, grand = sc.clef === 'grand', barW = 4 * BEAT + SG.BARPAD;
-    const padTop = 46, rowStaffH = grand ? SG.STAFF_H * 2 + SG.GAP : SG.STAFF_H, h = padTop + rowStaffH + (opts.names ? 52 : 40);
-    const w = sc.bars * barW + 20;
-    const xOf = beat => Math.floor(beat / 4 + 1e-9) * barW + 16 + (beat % 4) * BEAT;
-    const y0 = padTop, y0b = y0 + SG.STAFF_H + SG.GAP, yEnd = grand ? y0b + SG.STAFF_H : y0 + SG.STAFF_H;
-    let s = Staff.staffSvg(grand ? 'treble' : sc.clef, y0, 0, w, sc, 0, 0, {});
-    if (grand) s += Staff.staffSvg('bass', y0b, 0, w, sc, 0, 0, {});
-    for (let b = 1; b <= sc.bars; b++) s += `<line class="sl bar" x1="${b * barW}" x2="${b * barW}" y1="${y0}" y2="${yEnd}"/>`;
-    (opts.labels || []).forEach(l => { s += `<text class="strip-label" x="${xOf(l.beat)}" y="${y0 - 22}">${l.text}</text>`; });
-    const nameY = (grand ? y0b : y0) + SG.STAFF_H + 40;
-    if (sc.clef === 'bass') s += Staff.notesSvg(sc.lh || [], 'bass', y0, xOf, { names: opts.names, nameY });
-    else {
-      s += Staff.notesSvg(sc.rh || [], 'treble', y0, xOf, { names: opts.names && !grand, nameY });
-      if (grand) s += Staff.notesSvg(sc.lh || [], 'bass', y0b, xOf, { names: opts.names, nameY });
-    }
-    // the fixed header (clef + key signature) for the left edge
-    const hd = Staff.hdr(sc, { time: false });
-    let hs = Staff.staffSvg(grand ? 'treble' : sc.clef, y0, 4, hd.w, sc, hd.w, hd.nAcc, { time: false });
-    if (grand) hs += Staff.staffSvg('bass', y0b, 4, hd.w, sc, hd.w, hd.nAcc, { time: false });
-    return { body: s, w, h, xOf, headSvg: `<svg class="staff strip-head" viewBox="0 0 ${hd.w} ${h}" preserveAspectRatio="xMinYMid meet">${hs}</svg>`, headW: hd.w, yTop: y0 - 26, yBot: yEnd + 22, barW };
+    const meter = Staff.meterOf(sc), BEAT = opts.beat || SG.BEAT, grand = sc.clef === 'grand';
+    const rh = Staff.pieces(sc.rh, meter), lh = Staff.pieces(sc.lh, meter);
+    const cols = Staff.columns(sc.clef === 'bass' ? lh : grand ? rh.concat(lh) : rh, sc.bars, meter, BEAT);
+    const lefts = []; let w = 0; cols.forEach((c, i) => { lefts[i] = w; w += c.w; });
+    w += 2;
+    const xOf = beat => beat < 0 ? Staff.place(cols, lefts, meter, 0) : Staff.place(cols, lefts, meter, beat);
+    const st = Staff.system(sc, rh, lh, xOf, meter, cols, lefts, opts);
+    // the height stays the same from bar to bar, so the music never jumps in size
+    const gap = SG.GAP + 8, yb = SG.STAFF_H + gap, yEnd = grand ? yb + SG.STAFF_H : SG.STAFF_H;
+    const top = -(opts.names && grand ? 58 : 44), bot = yEnd + (grand ? 30 : 40) + (opts.names ? 26 : 0), h = bot - top;
+    const lines = (part, i, x0, x1, header) => `<g transform="translate(0 ${i ? yb : 0})">${Staff.staffSvg(part.clef, x0, x1, sc, header, header, meter)}</g>`;
+    let s = '';
+    st.forEach((part, i) => { s += lines(part, i, 0, w - 2, false); });
+    for (let b = 0; b < sc.bars; b++) s += `<line class="sl bar" x1="${lefts[b] + cols[b].w}" x2="${lefts[b] + cols[b].w}" y1="0" y2="${yEnd}"/>`;
+    (opts.labels || []).forEach(l => { if (l.text) s += `<text class="strip-label" x="${xOf(l.beat)}" y="-26">${l.text}</text>`; });
+    st.forEach((part, i) => { s += `<g transform="translate(0 ${i ? yb : 0})">${part.svg}</g>`; });
+    const hd = Staff.hdr(sc, {}), x0 = grand ? 14 : 4;
+    let hs = '';
+    st.forEach((part, i) => { hs += lines(part, i, x0, hd.w, true); });
+    hs += `<line class="sl" x1="${x0}" x2="${x0}" y1="0" y2="${yEnd}"/>`;
+    if (grand) hs += `<path class="gl brace" transform="translate(2 ${yEnd}) scale(2.1 ${round(yEnd / 55.8)})" d="${GLYPH.brace.d}"/>`;
+    const move = `translate(0 ${-top})`;
+    return { body: `<g transform="${move}">${s}</g>`, w, h, xOf, meter, headW: hd.w, yTop: 8, yBot: h - 8, barW: cols.length ? w / cols.length : 0,
+      headSvg: `<svg class="staff strip-head" viewBox="0 0 ${hd.w} ${h}" preserveAspectRatio="xMinYMid meet"><g transform="${move}">${hs}</g></svg>` };
   },
   /* a single note on a small staff (practice screen) */
   single(midi) {
     if (midi === null || midi === undefined) return Staff.render({ key: 'C', clef: 'treble', bars: 1, rh: [] }, { time: false, endBar: false }).svg;
     const pc = mod(midi, 12), oct = Math.floor(midi / 12) - 1;
     const map = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]];
-    const [l, a] = map[pc]; const d = oct * 7 + l, clef = d < 26 ? 'bass' : 'treble';
-    const n = { d, alter: a, dur: 4, beat: 0, sign: a ? '#' : '', ev: 'x', hand: 'R' };
+    const [l, a] = map[pc]; const d = oct * 7 + l, clef = d < 28 ? 'bass' : 'treble';
+    const n = { d, alter: a, midi, dur: 4, beat: 0, sign: a ? '#' : '', ev: 'x', hand: 'R' };
     return Staff.render(clef === 'bass' ? { key: 'C', clef, bars: 1, lh: [n], rh: [] } : { key: 'C', clef, bars: 1, rh: [n] }, { time: false, endBar: false }).svg;
   }
 };

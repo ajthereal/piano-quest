@@ -2,29 +2,37 @@
 .spell.waiting .staff-box { visibility: hidden; }
 .staff-box { width: 100%; min-width: 0; display: flex; justify-content: center; min-height: 90px; }
 .staff { width: 100%; max-width: 100%; max-height: 30vh; background: #fdfbf3; border-radius: 8px; }
-.staff .sl { stroke: #2b2b3a; stroke-width: 1.6; }
-.staff .bar.thick { stroke-width: 4; }
-.staff .stem, .staff .ledger { stroke: #1b1b2f; stroke-width: 2; }
-.staff .beam { stroke: #1b1b2f; stroke-width: 6; }
+.staff .sl { stroke: #2b2b3a; stroke-width: 1.5; }
+.staff .bar.thick { stroke-width: 4.5; }
+.staff .stem { stroke: #1b1b2f; stroke-width: 1.8; }
+.staff .ledger { stroke: #1b1b2f; stroke-width: 1.8; }
+.staff .beam, .staff .tie { fill: #1b1b2f; }
 .staff .gl { fill: #1b1b2f; }
-.staff .note.good .gl, .staff .note.good .dot { fill: #198a3c; }
-.staff .note.bad .gl, .staff .note.bad .dot { fill: #c0283f; }
-.staff .note.half .gl { fill: #c77a12; }
-.staff .halo { fill: transparent; }
-.staff .note.good .halo { fill: rgba(47,191,91,.3); }
-.staff .note.g-perfect .halo { fill: rgba(255,190,40,.45); }
-.staff .note.bad .halo { fill: rgba(224,58,92,.28); }
-.staff .mark { font: 800 13px system-ui, sans-serif; fill: #1b1b2f; }
-.staff .note.bad .mark { fill: #c0283f; }
-.staff .note.g-perfect .mark { fill: #b5740a; }
-.staff .nname { font: 800 15px system-ui, sans-serif; fill: #5a4fb0; }
-.staff .playhead { stroke: #3a86ff; stroke-width: 3; opacity: 0; }
 .staff .dot { fill: #1b1b2f; }
-.staff .note.good .dot { fill: #198a3c; }
-.staff .note.bad .dot { fill: #c0283f; }
-.staff .brace { fill: none; stroke: #1b1b2f; stroke-width: 3; }
-.staff .swing { font: italic 800 15px Georgia, serif; fill: #1b1b2f; }
-.staff .strip-label { font: 800 14px system-ui, sans-serif; fill: #8a3bb8; }
+.staff .barbg { fill: transparent; }
+.staff .barbg.now { fill: rgba(58, 134, 255, .09); }
+.staff .halo { fill: transparent; }
+/* how a note went: colour, plus a tick or a cross, so colour is never the only sign */
+.staff .note .mk { fill: none; stroke: none; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.staff .note.good .gl, .staff .note.good .dot { fill: #1d8a46; }
+.staff .note.good .mk.ok { stroke: #1d8a46; }
+.staff .note.bad .gl, .staff .note.bad .dot { fill: #c92f3c; }
+.staff .note.bad .mk.no { stroke: #c92f3c; }
+.staff .note.half .gl { fill: #b86c08; }
+.staff .note.half .mk.hm { stroke: #b86c08; }
+.staff .note.g-perfect .halo { fill: rgba(255, 190, 40, .38); }
+.staff .note.good, .staff .note.half { opacity: .66; }
+.staff .note.bad { opacity: .82; }
+.staff .ghost { opacity: .5; }
+.staff .ghost ellipse { fill: #f2a9ae; stroke: #c92f3c; stroke-width: 1.8; stroke-dasharray: 3 2.4; }
+.staff .ghost .ledger { stroke: #c92f3c; }
+.staff .ghost text { fill: #c92f3c; font: 700 18px system-ui, sans-serif; }
+.staff .g-bar.played { opacity: 0; transition: opacity .35s; }
+.staff .nname { font: 800 19px Nunito, system-ui, sans-serif; fill: #4c3fa6; }
+.staff .finger { font: 800 20px Nunito, system-ui, sans-serif; fill: #1b1b2f; }
+.staff .playhead { stroke: #3a86ff; stroke-width: 3; opacity: 0; }
+.staff .swing { font: italic 800 17px Georgia, serif; fill: #1b1b2f; }
+.staff .strip-label { font: 800 15px Nunito, system-ui, sans-serif; fill: #8a3bb8; }
 @keyframes beat { from { transform: translate(-50%, -100%) scale(1.5); } }
 .live-staff .staff { max-height: 110px; }
 @media (max-width: 520px) {
@@ -34,7 +42,6 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .staff { max-height: 52vh; }
 }
-.staff .mark { font-size: 16px; }
 @media (min-width: 900px) and (orientation: landscape) and (min-height: 600px) {
   .battle .staff { max-height: 24vh; }
 }
