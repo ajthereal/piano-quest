@@ -1,155 +1,182 @@
-/* ==== BATTLE ==== */
-.battle { gap: 8px; }
-.arena { position: relative; min-height: 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4%; }
-.fighter { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 40%; max-width: 260px; height: 100%; justify-content: flex-end; }
-.nameplate { width: 100%; padding: 6px 10px; font-size: .9rem; }
-.nameplate small { color: #c9c6f0; }
-.spr { width: min(100%, 22vh); aspect-ratio: 120 / 140; }
-.spr .sprite { width: 100%; height: 100%; }
-.bob { animation: bob 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes bob { 50% { transform: translateY(-4px) scaleY(1.02); } }
-.enemy-side .bob { animation-duration: 1.2s; }
-.spr.hit { animation: shake .4s; }
-.spr.hit .sprite { filter: brightness(2.2) saturate(.3); }
-.spr.attack { animation: lunge .6s; }
-.spr.gone { animation: fade 1.2s forwards; }
-@keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(4px); } }
-@keyframes lunge { 40% { transform: translateX(-40%) scale(1.08); } }
-@keyframes fade { to { opacity: 0; transform: scale(.4) translateY(30px); } }
-.glow { animation: glow 1s ease-in-out infinite; }
-@keyframes glow { 50% { opacity: .3; } }
-.fx-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.bolt { position: absolute; left: 30%; top: 45%; font-size: 40px; color: #7fe3ff; text-shadow: 0 0 12px #7fe3ff, 0 0 24px #fff; animation: fly .45s ease-in forwards; }
-.bolt.perfect { color: #ffd166; text-shadow: 0 0 14px #ffd166, 0 0 30px #fff; font-size: 52px; }
-.bolt.ok { color: #c9c6f0; font-size: 30px; }
-@keyframes fly { to { left: 70%; top: 40%; transform: rotate(360deg) scale(1.3); opacity: .6; } }
-.pop { position: absolute; font-weight: 900; font-size: 1.6rem; text-shadow: 0 3px 0 #0c1033; animation: up 1.2s ease-out forwards; }
-.pop.enemy { right: 18%; color: #fff; }
-.pop.hero { left: 18%; color: #ff8fa3; }
-.pop.perfect { color: #ffd166; }
-@keyframes up { to { transform: translateY(-50px); opacity: 0; } }
-.msg { flex: 0 0 auto; min-height: 50px; font-size: 1.05rem; padding: 10px 16px; }
-.spell { position: relative; flex: 0 0 auto; padding: 8px 10px; transition: box-shadow .3s; }
-.spell.casting { box-shadow: 0 0 0 3px #0c1033, 0 0 24px #7fe3ff; }
+/* ==== BATTLE: the interface over the stage (the world itself is drawn by js/core/stage.js) ==== */
+.battle { display: grid; gap: 8px; overflow: hidden; padding: max(8px, var(--sat)) max(10px, var(--sar)) max(8px, var(--sab)) max(10px, var(--sal));
+  grid-template-columns: auto minmax(0, 204px) minmax(0, 1fr) minmax(0, 204px) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "pause hero mid enemy mic" "arena arena arena arena arena" "magic magic magic magic magic" "spell spell spell spell spell" "keys keys keys keys keys"; }
+.battle > :not(canvas) { position: relative; z-index: 1; min-width: 0; }
+.b-pause { grid-area: pause; align-self: start; gap: 6px; }
+.b-hero { grid-area: hero; } .b-enemy { grid-area: enemy; } .b-mid { grid-area: mid; }
+.battle > .micchip { grid-area: mic; align-self: start; justify-self: end; max-width: 190px; }
+.battle > .arena { grid-area: arena; min-height: 0; margin: 0 calc(-1 * max(10px, var(--sar))) 0 calc(-1 * max(10px, var(--sal))); }
+.battle > .magic { grid-area: magic; }
+.battle > .spell { grid-area: spell; }
+.battle > .keys-box { grid-area: keys; }
 .keys-box { flex: 0 0 auto; }
-@media (max-width: 700px) {
-  .msg { font-size: .95rem; min-height: 44px; }
-  .nameplate { font-size: .8rem; }
-}
-@media (max-height: 560px) {
-  .arena { min-height: 90px; }
-  .spr { width: 18vh; }
-}
-.bolt img { width: 1em; height: 1em; }
-.battle.has-bg .arena { border-radius: 12px; border: 3px solid #e8e6ff; box-shadow: 0 0 0 3px #0c1033; overflow: hidden; }
-.battle.has-bg .arena::before { content: ''; position: absolute; inset: 0; background: var(--bg) center bottom / cover no-repeat; image-rendering: pixelated; filter: var(--bgf, none); z-index: 0; }
-.battle.has-bg .arena > * { position: relative; z-index: 1; }
-.battle.has-bg .arena > .fx-layer { position: absolute; }
-.battle { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(110px, 1fr) auto auto auto; grid-template-areas: "top" "arena" "msg" "spell" "keys"; gap: 8px; overflow: hidden; }
-.battle .topbar { grid-area: top; }
-.battle .arena { grid-area: arena; min-height: 0; }
-.battle .msg { grid-area: msg; }
-.battle .spell { grid-area: spell; }
-.battle .keys-box { grid-area: keys; }
-.battle .spr { width: auto; height: 100%; max-height: 260px; aspect-ratio: 1 / 1; max-width: 100%; }
-.battle .fighter { min-height: 0; }
-@media (max-width: 520px) {
-  .battle { gap: 6px; }
-  .battle .fighter { width: 46%; }
-  .nameplate { padding: 4px 8px; }
-  .nameplate small { display: none; }
-  .spell { padding: 6px; }
-}
-@media (orientation: landscape) and (max-height: 520px) {
-  .battle { grid-template-columns: minmax(0, 38%) minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; grid-template-areas: "top top" "arena spell" "msg spell" "keys keys"; }
-  .battle .spell { align-self: center; }
-  .battle .arena { padding: 0 2%; }
-  .battle .fighter { width: 48%; }
-  .battle .spr { max-height: 120px; }
-  .nameplate { font-size: .72rem; padding: 3px 6px; }
-  .nameplate small { display: none; }
-  .msg { font-size: .85rem; min-height: 0; padding: 6px 10px; }
-}
-.fxbox { position: absolute; pointer-events: none; }
-.battle.boss-fight .enemy-side .spr { max-height: 380px; }
-.battle.boss-fight .enemy-side { width: 58%; max-width: 420px; }
-.battle.boss-fight .hero-side { width: 38%; }
-.grade.g-perfect { color: #ffd166; }
-.grade.g-miss, .grade.g-wrong { color: #ff9b9b; }
-.grade.g-ok { color: #c9c6f0; }
-.grade.pop-in { animation: gpop .35s ease-out; }
-@keyframes gpop { from { transform: scale(1.5); } }
-.bolt.pxbolt { width: 56px; height: 56px; }
-@media (min-width: 900px) and (orientation: landscape) and (min-height: 600px) {
-  .battle .keys { height: 76px; }
-}
-.enemy-side .px { justify-content: flex-end; }
-.hero-side .px { justify-content: flex-start; }
-.battle .fighter { position: relative; height: 100%; justify-content: flex-end; }
-.battle .nameplate { position: absolute; top: 6px; left: 0; z-index: 3; width: 100%; max-width: 240px; }
-.battle .enemy-side .nameplate { left: auto; right: 0; }
-.battle .spr { height: 100%; max-height: none; }
-.battle.boss-fight .enemy-side .spr { max-height: none; }
-.spell-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 30px; margin-bottom: 6px; }
-.spell-head .grade { justify-self: start; font-weight: 900; text-shadow: 0 2px 0 #0c1033; color: #8ef0a8; white-space: nowrap; }
-.spell-head .combo { justify-self: end; font-weight: 900; color: #ffd166; text-shadow: 0 2px 0 #0c1033; white-space: nowrap; }
-@media (max-width: 520px) {
-  .spell-head { gap: 4px; min-height: 26px; margin-bottom: 4px; }
-  .spell-head .grade, .spell-head .combo { font-size: .8rem; }
-}
-.hearts { font-size: 17px; letter-spacing: 2px; line-height: 1.1; }
-.hearts i { font-style: normal; }
-.hearts i.on { color: #ff4d6d; text-shadow: 0 1px 0 #6a0a2a; }
-.hearts i.off { color: rgba(255,255,255,.22); }
-.battle { grid-template-rows: auto minmax(110px, 1fr) auto auto auto auto; grid-template-areas: "top" "arena" "msg" "magic" "spell" "keys"; }
-.magic { grid-area: magic; display: flex; gap: 8px; align-items: stretch; }
-.magic .gems { display: flex; align-items: center; gap: 2px; font-size: 1.35rem; padding: 0 8px; background: #0c1033; border: 2px solid #e8e6ff; border-radius: 10px; }
+
+/* name plates */
+.b-hero, .b-enemy { align-self: start; font-size: .9rem; line-height: 1.25; padding: 6px 10px; }
+.battle .area-name { font-weight: 400; }
+.np-name b { font-weight: 400; }
+.np-name { font: 400 1.15rem/1.15 var(--f-px); color: var(--gold); overflow-wrap: anywhere; } .np-name small { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.np-sub, .np-score { font-size: .875rem; color: var(--muted); } .np-score { color: var(--text); font-size: 1.05rem; }
+.hpbar { position: relative; height: 14px; margin: 5px 2px 4px; background: var(--ink); border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--line); overflow: hidden; }
+.hpbar i, .hpbar s { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; }
+.hpbar s { background: #fff; transition: width .45s steps(9) .3s; }
+.hpbar i { background: linear-gradient(#7ee79b 0 40%, #2fa55a 40%); transition: width .08s steps(2); }
+.hpbar.enemy i { background: linear-gradient(#ff9aa8 0 40%, #d6385a 40%); }
+.hpbar.low i { background: linear-gradient(#ffc48a 0 40%, #e2582c 40%); animation: low .6s steps(2) infinite; }
+.intent, .auras { font-weight: 800; font-size: .875rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 1.25em; }
+.auras { color: #9fd8ff; min-height: 0; }
+.intent.big { color: #ff9bb0; animation: low .5s steps(2) infinite; } .intent.dizzy { color: var(--gold); }
+.hearts { display: flex; justify-content: flex-start; gap: 4px; font-size: 1.4rem; margin: 3px 0; }
+
+.b-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; align-self: start; }
+.b-mid .area-name { font-size: 1.15rem; }
+.msg { width: 100%; max-width: 560px; font-size: 1rem; line-height: 1.3; padding: 0 6px; text-align: center; text-wrap: balance; }
+
+/* the guardian's name, as it enters */
+.name-card { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); width: max-content; max-width: 92%; text-align: center; padding: 8px 28px 10px; background: rgba(23, 18, 43, .9); box-shadow: inset 0 3px 0 var(--gold), inset 0 -3px 0 var(--gold); animation: card 2.3s steps(30) both; }
+.name-card small { display: block; font: 600 .9rem var(--f-px); color: #ff9bb0; letter-spacing: .2em; text-transform: uppercase; }
+.name-card b { font: 700 1.7rem/1.1 var(--f-px); color: var(--gold); }
+@keyframes card { 0% { opacity: 0; transform: translateX(-90%); } 14%, 84% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-20%); } }
+
+/* gems and magic */
+.magic { display: flex; gap: 8px; align-items: stretch; }
+.magic .gems { display: flex; align-items: center; gap: 2px; font-size: 1.6rem; padding: 2px 8px; }
 .magic .gems .ico { margin: 0; }
-.mg { flex: 1 1 0; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 2px; border: 3px solid #e8e6ff; border-radius: 10px; background: #2b3687; color: #fff; box-shadow: 0 0 0 2px #0c1033; cursor: pointer; padding: 4px 8px; touch-action: manipulation; }
-.mg b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mg .ico { width: 1.5em; height: 1.5em; }
-.mg .cost { margin-left: 4px; font-size: .75rem; white-space: nowrap; }
-.mg .cost .ico { width: 1.1em; height: 1.1em; margin: 0; }
-.mg-heart { background: #8a2f5c; }
-.mg-shield { background: #275f9c; }
-.mg-star { background: #7a5a16; }
-.mg.next { border-color: #ffd166; box-shadow: 0 0 0 2px #0c1033, 0 0 0 5px #ffd166; }
-.mg.now { background: #1c7a4b; }
-.mg.poor, .mg.locked { opacity: .45; }
+.btn.mg { flex: 1 1 0; min-width: 0; line-height: 1.05; padding: 0 2px 4px; }
+.mg b { font-weight: 600; min-width: 0; }
+.mg > .ico { width: 1.4em; height: 1.4em; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.battle .kw { font-family: var(--f-txt); font-weight: 800; }
+@media (min-height: 600px) and (orientation: landscape) { .battle .keys { height: 68px; } .btn.mg { min-height: 46px; } }
+.mg .cost { font-size: .8rem; white-space: nowrap; } .mg .cost .ico { margin: 0; }
+.mg.next { outline: 3px solid var(--gold); outline-offset: -4px; box-shadow: 0 0 16px 2px rgba(255, 207, 92, .7); transform: translateY(-3px); }
+.mg.now { filter: brightness(1.35); box-shadow: 0 0 18px 3px rgba(126, 231, 155, .8); }
+.mg.poor { filter: saturate(.45) brightness(.8); }
 .mg.tip { animation: tip .7s ease-in-out infinite alternate; }
-@keyframes tip { to { box-shadow: 0 0 0 2px #0c1033, 0 0 18px 6px #ffd166; } }
-.spell[data-magic="heart"] { border-color: #ff8fab; }
-.spell[data-magic="shield"] { border-color: #8cc6ff; }
-.spell[data-magic="star"] { border-color: #ffd166; }
-.intent { font-size: .8rem; font-weight: 800; color: #c9c6f0; min-height: 1.3em; }
-.intent.big { color: #ff9bb0; }
-.intent.dizzy { color: #ffd166; }
-.auras { font-size: .78rem; font-weight: 800; color: #9fd8ff; }
-.auras span { margin-right: 8px; }
-@keyframes low { 50% { filter: brightness(1.5); } }
-.pop.heal { color: #8ef0a8; }
-.pop.good { color: #9fd8ff; }
-.pop.half { color: #ffd1a3; }
-.spr.blessed { animation: bless .9s; }
-@keyframes bless { 30% { filter: brightness(1.7) drop-shadow(0 0 12px #8ef0a8); } }
-.arena.quake { animation: quake .45s; }
-@keyframes quake { 20% { transform: translate(-7px, 3px); } 40% { transform: translate(7px, -3px); } 60% { transform: translate(-5px, -2px); } 80% { transform: translate(4px, 2px); } }
-.battle .pet { position: absolute; bottom: 0; left: 88%; width: 56%; height: 52%; pointer-events: none; }
+@keyframes tip { to { box-shadow: 0 0 20px 8px var(--gold); transform: translateY(-3px); } }
+
+/* the sheet of music */
+.spell { position: relative; }
+.battle > .spell { padding: 0 2px; transition: box-shadow .3s; }
+.spell.casting { box-shadow: 0 0 14px 4px rgba(127, 227, 255, .7); }
+.spell[data-magic="heart"] { box-shadow: 0 0 14px 4px rgba(255, 143, 171, .8); }
+.spell[data-magic="shield"] { box-shadow: 0 0 14px 4px rgba(140, 198, 255, .8); }
+.spell[data-magic="star"] { box-shadow: 0 0 16px 5px rgba(255, 209, 102, .85); }
+.battle #spell .staff-box.page .staff { max-height: var(--staffh, 24vh); height: var(--staffh, 24vh); }
+.battle #spell .staff-box:empty { min-height: var(--staffh, 24vh); }
+.battle #spell .staff-box.scroll .scrollwrap { height: var(--staffh, 24vh); }
+.battle #spell .staff-box { min-height: 0; }
+.battle #spell .staff-box:empty { align-items: center; background: var(--paper); border-radius: 8px; }
+.battle #spell .staff-box:empty::after { content: '♪  Get ready  ♪'; font: 700 1.3rem var(--f-px); color: #8a7560; }
+
+.spell-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 34px; margin-bottom: 3px; }
+.spell-head .grade { justify-self: start; font: 700 1.3rem/1 var(--f-px); white-space: nowrap; text-shadow: 0 2px 0 var(--ink); transform-origin: 0 50%; color: var(--good-l); }
+.spell-head .grade.g-perfect { color: var(--gold); font-size: 1.45rem; }
+.spell-head .grade.g-good { color: var(--good-l); }
+.spell-head .grade.g-half { color: #ffb45c; }
+.spell-head .grade.g-miss, .spell-head .grade.g-wrong { color: var(--bad-l); }
+.spell-head .grade.g-perfect::before { content: '★ '; }
+.spell-head .grade.g-good::before { content: '✦ '; }
+.spell-head .grade.g-half::before { content: '½ '; }
+.spell-head .grade.g-miss::before, .spell-head .grade.g-wrong::before { content: '✕ '; }
+.grade.pop-in { animation: gpop .3s steps(5); } @keyframes gpop { from { transform: scale(1.35); } }
+.spell-head .combo { justify-self: end; font: 700 calc(1.05rem + var(--n, 0) * .025rem)/1 var(--f-px); color: var(--gold); white-space: nowrap; text-shadow: 0 2px 0 var(--ink), 0 0 calc(var(--n, 0) * 1px) #ff9a2a; transform-origin: 100% 50%; }
+.combo.bump { animation: gpop .25s steps(4); }
+
+/* the mic on phones: a picture and one word */
+.micchip .mi { display: none; font-size: 1.2rem; } .micchip .ms { display: none; }
+@media (max-width: 700px), (max-height: 520px) {
+  .micchip .dot, .micchip .mt, .micchip .meter { display: none; }
+  .micchip .mi, .micchip .ms { display: inline; }
+  .micchip { padding: 4px 8px; gap: 5px; }
+}
+
+/* upright: the plates get their own row, the message sits under them */
+@media (orientation: portrait) {
+  .battle { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "pause area area mic" "hero hero enemy enemy" "msg msg msg msg" "arena arena arena arena" "magic magic magic magic" "spell spell spell spell" "keys keys keys keys"; }
+  .b-mid { display: contents; }
+  .b-mid .area-name { grid-area: area; align-self: center; z-index: 1; }
+  .b-mid .msg { grid-area: msg; position: relative; z-index: 1; justify-self: center; min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
+}
+@media (max-width: 600px) {
+  .battle { gap: 5px; }
+  .b-pause span { display: none; }
+  .b-pause { min-width: 48px; }
+  .b-hero, .b-enemy { padding: 4px 8px; }
+  .b-mid .area-name { font-size: 1rem; }
+  .msg { font-size: .9rem; }
+  .magic { gap: 4px; }
+  .magic .gems { flex-direction: column; justify-content: center; font-size: 1.05rem; padding: 1px 4px; gap: 0; }
+  .btn.mg { flex-direction: column; justify-content: center; gap: 1px; font-size: .875rem; min-height: 62px; border-width: 8px; border-image-width: 10px 8px 10px 8px; padding: 0; }
+  .mg > .ico { width: 1.2em; height: 1.2em; }
+  .mg .cost { line-height: 1; font-size: .65rem; }
+  .spell-head { gap: 4px; min-height: 28px; }
+  .spell-head .grade, .spell-head .grade.g-perfect { font-size: 1rem; }
+  .spell-head .combo { font-size: .9rem; }
+  .battle > .spell { border-width: 8px; border-image-width: 8px; padding: 0; }
+}
+
+/* a phone on its side: the fight on the left, the music on the right */
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle { gap: 5px; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 54%); grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "pause area area mic magic" "hero hero enemy enemy spell" "arena arena arena arena spell" "msg msg msg msg keys"; }
+  .b-mid { display: contents; }
+  .b-mid .area-name { grid-area: area; align-self: center; z-index: 1; font-size: .95rem; }
+  .b-mid .msg { grid-area: msg; position: relative; z-index: 1; font-size: .875rem; border-width: 8px; border-image-width: 8px; padding: 0 4px; align-self: end; }
+  .b-pause span { display: none; }
+  .b-hero, .b-enemy { padding: 3px 7px; } .np-name { font-size: .95rem; }
+  .battle > .arena { margin: 0 0 0 calc(-1 * max(10px, var(--sal))); }
+  .btn.mg { min-height: 46px; font-size: .9rem; border-width: 8px; border-image-width: 10px 8px; padding: 0; gap: 3px; }
+  .mg .cost { font-size: .6rem; }
+  .magic .gems { font-size: 1rem; }
+  .battle > .spell { align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+  .battle > .keys-box { align-self: end; }
+  .spell-head { min-height: 26px; }
+}
+
+/* narrower screens: the magic buttons stack their picture over their name */
+@media (max-width: 900px), (max-height: 560px) {
+  .btn.mg { flex-direction: column; justify-content: center; gap: 1px; }
+  .btn.mg.gold { flex-grow: 1.3; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "pause msg msg mic magic" "hero hero enemy enemy spell" "arena arena arena arena spell" "arena arena arena arena keys"; }
+  .battle .b-mid .area-name { display: none; }
+  .battle .b-mid .msg { grid-area: msg; align-self: stretch; display: flex; align-items: center; justify-content: center; line-height: 1.15; }
+  .btn.mg { font-size: .875rem; min-height: 54px; }
+  .mg > .ico { width: 1.1em; height: 1.1em; } .mg .cost { line-height: 1; }
+  .spell-head { gap: 4px; }
+  .spell-head .grade, .spell-head .grade.g-perfect { font-size: 1rem; }
+  .spell-head .combo { font-size: .9rem; }
+  .beatbar { gap: 6px; padding: 2px 6px; min-height: 28px; } .pips i { width: 13px; height: 13px; }
+}
+
+/* overlays of the fight */
+.ov.victory .dlg, .ov.wave .dlg { text-align: center; }
+.ov.victory .row-end { justify-content: center; }
+.ov.victory h2 { font-size: 2.3rem; }
+.lvup { color: var(--gold); font-weight: 800; }
+.ov.wave .dlg { max-width: 420px; }
+.ov.wave h2 { font-size: 3rem; margin: 0; }
+.wave-tag { font: 600 .95rem var(--f-px); letter-spacing: .25em; text-transform: uppercase; color: var(--info); }
+.ov.wave.guardian .wave-tag { color: #ff9bb0; }
+.ov.wave .wave-mon { height: 150px; }
+.ov.wave .hearts { justify-content: center; }
+
+/* used by the map and the Choir (kept here since they arrived with the kitten) */
 .token.pet-token { width: 7%; height: 9%; transform: translate(-50%, -92%); }
 .friend.pet { grid-column: span 1; border-color: #ffd166; }
-@media (max-width: 600px) {
-  .magic { gap: 5px; }
-  .magic .gems { flex-direction: column; justify-content: center; font-size: .85rem; padding: 2px 4px; gap: 1px; }
-  .mg { flex-direction: column; padding: 4px 2px; font-size: .78rem; min-height: 52px; }
-  .mg .cost { margin: 0; line-height: 1; }
-  .mg b { max-width: 100%; }
-  .intent { font-size: .72rem; }
-}
-@media (orientation: landscape) and (max-height: 520px) {
-  .battle { grid-template-rows: auto 1fr auto auto auto; grid-template-areas: "top top" "arena spell" "msg spell" "magic magic" "keys keys"; }
-  .mg { flex-direction: row; min-height: 40px; }
-  .magic .gems { flex-direction: row; font-size: 1rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .arena.quake, .spr.hit, .bob, .mg.tip { animation: none; }
+/* the drawn (SVG) characters, shown if a pixel picture is missing */
+.bob { animation: bob 1.6s ease-in-out infinite; transform-origin: 50% 100%; } @keyframes bob { 50% { transform: translateY(-4px) scaleY(1.02); } }
+.glow { animation: glow 1s ease-in-out infinite; } @keyframes glow { 50% { opacity: .3; } }
+
+@media (prefers-reduced-motion: reduce) { .intent.big, .mg.tip, .name-card { animation: none; } }
+
+/* a tall guardian on a phone on its side: both plates stack on the left so its head stays clear */
+@media (orientation: landscape) and (max-height: 440px) {
+  .battle.boss-fight { grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-areas: "pause msg msg mic magic" "hero hero . . spell" "enemy enemy . . spell" "arena arena arena arena keys"; }
+  .battle.boss-fight .b-hero, .battle.boss-fight .b-enemy { padding: 2px 6px; max-width: 148px; }
+  .battle.boss-fight .np-sub { display: none; }
 }

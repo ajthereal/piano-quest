@@ -38,25 +38,26 @@
 @media (min-width: 900px) and (orientation: landscape) and (min-height: 600px) {
   .battle .staff { max-height: 24vh; }
 }
-.beatbar { display: flex; align-items: center; gap: 10px; padding: 4px 10px; background: #0c1033; border: 2px solid #e8e6ff; box-shadow: 0 0 0 2px #0c1033; }
-.bb-label { min-width: 3.2em; text-align: center; font: 900 .95rem ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: #8f8cd8; }
+.beatbar { display: flex; align-items: center; gap: 10px; padding: 3px 12px; min-height: 34px; background: var(--ink); box-shadow: inset 0 0 0 2px rgba(243, 227, 179, .6); }
+.bb-label { min-width: 3.6em; text-align: center; font: 700 1.15rem/1 var(--f-px); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .pips { display: flex; gap: 6px; }
-.pips i { display: block; width: 16px; height: 16px; background: #2a2f6b; box-shadow: inset -3px -3px 0 rgba(0,0,0,.45), inset 3px 3px 0 rgba(255,255,255,.12); }
+.pips i { display: block; width: 18px; height: 18px; background: #2c2456; box-shadow: inset -3px -3px 0 rgba(0,0,0,.45), inset 3px 3px 0 rgba(255,255,255,.12); }
 .beatbar.read .pips i.on { background: #6fb6ff; box-shadow: inset -3px -3px 0 #2c5aa0, inset 3px 3px 0 #c9e6ff, 0 0 10px #6fb6ff; }
-.beatbar.read .bb-label { color: #9fd8ff; }
+.beatbar.read { box-shadow: inset 0 0 0 2px #6fb6ff; } .beatbar.read .bb-label { color: #9fd8ff; }
 .beatbar.count .pips i.on { background: #ffd166; box-shadow: inset -3px -3px 0 #b5740a, inset 3px 3px 0 #fff3c4, 0 0 12px #ffd166; }
-.beatbar.count .bb-label { color: #ffd166; font-size: 1.15rem; }
+.beatbar.count { box-shadow: inset 0 0 0 2px var(--gold); } .beatbar.count .bb-label { color: #ffd166; font-size: 1.5rem; }
 .beatbar.play .pips i.on { background: #4ade80; box-shadow: inset -3px -3px 0 #198a3c, inset 3px 3px 0 #d8ffe6, 0 0 12px #4ade80; }
-.beatbar.play .bb-label { color: #8ef0a8; }
+.beatbar.play { background: #14402c; box-shadow: inset 0 0 0 2px #4ade80; } .beatbar.play .bb-label { color: #d8ffe6; }
 .beatbar.off { opacity: .55; }
 .pips i.now { animation: pip .22s steps(2); }
-@keyframes pip { from { transform: scale(1.35); } }
+@keyframes pip { from { transform: scale(1.4); } }
 @media (max-width: 520px) {
-  .beatbar { gap: 6px; padding: 3px 6px; }
+  .beatbar { gap: 6px; padding: 2px 6px; min-height: 28px; }
   .pips i { width: 13px; height: 13px; }
-  .bb-label { min-width: 2.8em; font-size: .8rem; }
+  .bb-label { min-width: 3.4em; font-size: .9rem; }
+  .beatbar.count .bb-label { font-size: 1.15rem; }
 }
-.beatbar.band { border-color: #c9a0ff; }
+.beatbar.band { box-shadow: inset 0 0 0 2px #b07cff; }
 .beatbar.band .pips i.on { background: #b07cff; box-shadow: inset 0 0 0 2px #e6d3ff, 0 0 8px #b07cff; }
 .beatbar.band .bb-label { color: #e6d3ff; }
 .staff .note.half .halo { fill: rgba(255,170,60,.35); }

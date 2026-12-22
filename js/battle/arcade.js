@@ -3,7 +3,7 @@
 const Arcade = {
   run: { score: 0, hearts: 3, wave: 0 },
   unlocked() { return DEV || Prog.worldDone(WORLDS[0]); },
-  heartsHtml() { let h = ''; for (let i = 0; i < 3; i++) h += `<i class="${i < this.run.hearts ? 'on' : 'off'}">♥</i>`; return h; },
+  heartsHtml() { let h = ''; for (let i = 0; i < 3; i++) h += pxIcon(i < this.run.hearts ? 'heart' : 'heartOff'); return h; },
   mult(combo) { return Math.min(4, 1 + Math.floor(combo / 8)); },
   add(pts) { this.run.score += pts; const el = $('#score'); if (el) el.textContent = this.run.score.toLocaleString() + ' points'; },
   scoreNote(g, combo) { this.run.best = Math.max(this.run.best || 0, combo); this.add(({ perfect: 100, good: 60, half: 30 }[g] || 0) * this.mult(combo)); },
@@ -30,24 +30,20 @@ const Arcade = {
   next() {
     this.run.wave++;
     const p = this.plan(this.run.wave);
-    const o = UI.overlay(`<h2>Wave ${p.wave}</h2><p>${p.node.boss ? 'A guardian appears!' : ENEMIES[p.node.enemy].name + ' from ' + p.w.name}</p><p class="muted">${p.bpm} beats per minute · ${this.run.score.toLocaleString()} points</p>`, 'wave');
+    UI.overlay(`<small class="wave-tag">${p.node.boss ? 'Guardian wave' : 'Arcade'}</small><h2>Wave ${p.wave}</h2>${monSlot(p.node.enemy, 'wave-mon')}<p><b>${ENEMIES[p.node.enemy].name}</b> from ${p.w.name}</p><div class="hearts">${this.heartsHtml()}</div><p class="muted num">${p.bpm} beats per minute · ${this.run.score.toLocaleString()} points</p>`, 'wave' + (p.node.boss ? ' guardian' : ''));
     const run = this.run;
     setTimeout(() => { if (this.run !== run || run.hearts <= 0) return; UI.closeOverlay(); Battle.start(p.w.id, null, false, p); }, 1600);
   },
   loseHeart() {
     const run = this.run; run.hearts = Math.max(0, run.hearts - 1);
     const h = $('#hearts'); if (h) h.innerHTML = this.heartsHtml();
-    Snd.fx('hurt');
-    const hs = $('#heroSpr'); if (hs) { hs.classList.remove('hit'); void hs.offsetWidth; hs.classList.add('hit'); }
-    if (Battle.heroS) Battle.heroS.play('hurt', true);
-    fxBurst($('#fx'), 'fx_noise_hit', $('#heroSpr'), 'slash');
-    Battle.popup(run.hearts ? 'Heart lost' : 'No hearts left', 'hurt', 'hero');
+    Battle.hurtHero(run.hearts ? 'Heart lost' : 'No hearts left');
     Battle.say(run.hearts ? `Too many notes got away: ${run.hearts} ${run.hearts === 1 ? 'heart' : 'hearts'} left.` : 'That was the last heart!');
     if (!run.hearts) { Battle.ending = true; Battle.later(() => this.over(), 900); }
   },
   cleared() {
     const n = Battle.n; this.add((n.boss ? 750 : 250) * this.run.wave);
-    Snd.fx('heal');
+    Battle.sfx('gem');
     const run = this.run;
     setTimeout(() => { if (this.run === run) this.next(); }, 1200);
   },
