@@ -253,6 +253,130 @@ def frost2():
         for (a, b) in ((64, 7), (52, 10), (44, 11), (30, 17), (24, 21)): icicles(fg, x + s_ * a - 4, x + s_ * a + 4, b, a + 3, big=13 + a % 11)
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'frost1': frost1, 'frost2': frost2}
-META = {'frost1': dict(ambient='snow', glow='#d8ecff'), 'frost2': dict(ambient='dust', glow='#a8e0ff')}
+def bell(l, x, y, w, h, seed=1, rim=None):
+    """a bronze bell. x: middle, y: the top of its crown, w: width of the lip, h: height"""
+    ys = np.clip((YY - y - h * .08) / (h * .92), 0, 1)
+    half = w * np.interp(ys, [0, .04, .14, .3, .55, .74, .87, .95, 1], [.12, .2, .28, .31, .34, .39, .46, .5, .48])
+    m = (np.abs(XX - x + .5) <= half) & (YY >= y + h * .08) & (YY < y + h)
+    u = (XX - x + .5) / np.maximum(half, 1)                      # -1 left edge .. 1 right edge; the moon is on the left
+    v = np.interp(u, [-1, -.78, -.58, -.3, .1, .45, .72, .9, 1], [.5, .2, .04, .3, .5, .68, .9, .74, .62]) + noise2(seed, W, H, 9, 14) * .06
+    l.shade(m, np.clip(v, 0, .999), ['#ffe0a0', '#dca060', '#b0744a', '#84503e', '#5c3438', '#3c2030'], .3)
+    for f, t in ((.16, 1), (.2, 1), (.66, 1), (.84, 2), (.91, 1)):
+        yy = int(y + h * f); k = m & (YY >= yy) & (YY < yy + t); l.tint(k, '#2a1428', .55); l.tint(m & (YY == yy + t), '#ffd890', .45)
+    # a band of little notes round the waist
+    for dx in range(int(-w * .24), int(w * .24) + 1, max(8, int(w / 7))):
+        c = '#ffd890' if dx < w * .06 else '#c08050'; yy = y + h * .53; l.ell(x + dx, yy, 2, 1.6, c); l.rect(x + dx + 1, yy - 6, 1, 6, c); l.rect(x + dx + 2, yy - 5, 2, 1, c)
+    l.ell(x, y + h, w * .48, max(2, h * .05), '#3c2030'); l.ell(x, y + h - 1, w * .42, max(1, h * .03), '#1c0e22')
+    l.mask(m & (YY >= y + h - 2), '#dca060'); l.mask(m & (YY >= y + h - 2) & (u > .2), '#84503e')
+    l.ell(x, y + h + h * .08, w * .07, w * .08, '#5c3438'); l.ell(x - 1, y + h + h * .07, w * .03, w * .03, '#dca060'); l.rect(x - 1, y + h - 1, 3, h * .06 + 1, '#3c2030')
+    # the loop it hangs by and the cap of snow or frost
+    l.ell(x, y + h * .06, w * .11, h * .08, '#5c3438'); l.ell(x, y + h * .06, w * .045, h * .032, '#1c0e22'); l.rect(x - w * .14, y + h * .09, w * .28, 4, '#84503e'); l.rect(x - w * .14, y + h * .09, w * .28, 1, '#ffe0a0')
+    l.mask(m & (YY < y + h * .15) & (u < .5), '#dce8ff')
+
+def beam(l, x0, x1, y, t, cols=('#9a7088', '#684a6c', '#4a3254', '#2e1e3c')):
+    l.rect(x0, y, x1 - x0, t, cols[1]); l.rect(x0, y, x1 - x0, 2, cols[0]); l.rect(x0, y + t - 3, x1 - x0, 3, cols[2]); l.rect(x0, y + t, x1 - x0, 1, cols[3])
+    r = np.random.RandomState(int(y + x0 + 500))
+    for i in range(int((x1 - x0) / 9)): l.rect(x0 + r.randint(0, max(1, x1 - x0 - 12)), y + r.randint(3, max(4, t - 3)), r.randint(5, 12), 1, cols[2])
+    for x in range(int(x0) + 14, int(x1) - 6, 58): l.rect(x, y - 1, 6, t + 2, cols[3]); l.rect(x, y - 1, 2, t + 2, '#8a86b0'); l.put(x + 3, y + 3, '#d8d4f0'); l.put(x + 3, y + t - 4, '#d8d4f0')
+
+def rope(l, x, y0, y1, knot=True):
+    for y in range(int(y0), int(y1)): o = (y // 3) % 2; l.rect(x, y, 2, 1, '#d8b080' if o else '#a87858'); l.put(x + 2, y, '#5c3c40')
+    if knot: l.rect(x - 1, y1 - 16, 5, 12, '#c04858'); l.rect(x - 1, y1 - 16, 2, 12, '#e87880'); l.rect(x - 2, y1 - 17, 7, 2, '#f0d088'); l.rect(x - 1, y1 - 4, 5, 2, '#f0d088'); l.rect(x, y1 - 2, 3, 3, '#a87858')
+
+def frost3():
+    sky = Layer(); sky.sky([(0, '#070a26'), (.4, '#11204a'), (.72, '#24446c'), (1, '#4c6c94')], 0, 196, 1.0, 24); sky.stars(12, 150, 120)
+    # northern lights: curtains with a bright lower hem, fading upwards into violet
+    for k, (base, amp, seed, strength) in enumerate(((100, 24, 2, 1.0), (66, 18, 9, .7), (132, 12, 4, .45))):
+        hem = base + noise1(seed, W, 130, 2) * amp + noise1(seed + 1, W, 36) * 6; up = hem[None, :] - YY
+        strand = np.clip(.72 + noise1(seed + 2, W, 7, 2) * .5 + noise1(seed + 3, W, 46) * .35, .15, 1.2)[None, :]; height = (50 + noise1(seed + 4, W, 60) * 22)[None, :]
+        low = np.where((up >= 0), np.clip(1 - up / height, 0, 1) ** 1.4, 0) * strand
+        sky.add(low * strength, '#38f0a0', 6, .7)
+        high = np.where(up > 0, np.clip(1 - np.abs(up - height * .75) / (height * .7), 0, 1), 0) * strand
+        sky.add(high * strength, '#9a50f0', 5, .55)
+        sky.add(np.where((up >= 0) & (up < 2.5), 1.0, 0) * strand * strength, '#c8ffe0', 4, .6)
+    sky.sun(172, 34, 8, '#f4f8ff', '#a8c0ff', 34, 4, .4); sky.ell(175, 32, 6, 6, '#1a2c5c') if False else None
+    far = Layer()
+    far.ridge(148, 40, 74, 51, ramp('#6478ac', '#182450', 5, '#3c508c'), -1, snow=['#a8bce4', '#586ca4'], floor=200)
+    # the town far below: snowy roofs and little warm windows
+    r = np.random.RandomState(23)
+    for row, (base, h0, col, roof, sh, sz) in enumerate(((150, 8, '#2c3668', '#7c90c4', '#52649c', 13), (162, 10, '#262c58', '#a4b6e4', '#6474ac', 18), (176, 13, '#1c2048', '#c8d6fc', '#7c8cc4', 24))):
+        x = -8
+        while x < W:
+            w = int(sz * r.uniform(.8, 1.4)); h = int(h0 * r.uniform(.6, 1.4)); rh = int(w * r.uniform(.42, .62))
+            far.rect(x, base - h, w, h + 20, col)
+            far.poly([(x - 2, base - h), (x + w / 2, base - h - rh), (x + w / 2, base - h + 1)], roof); far.poly([(x + w / 2, base - h - rh), (x + w + 2, base - h), (x + w / 2, base - h + 1)], sh)
+            far.line(x - 2, base - h, x + w / 2, base - h - rh, '#f4f8ff'); far.rect(x - 2, base - h, w + 4, 1, sh)
+            if r.rand() < .3: far.rect(x + w * .66, base - h - rh * .8, 3, rh * .5, col); far.rect(x + w * .66 - 1, base - h - rh * .8 - 2, 5, 2, roof)
+            for wx in range(x + 3, x + w - 3, 6):
+                if r.rand() < .5: far.rect(wx, base - h + 4, 2, 3, '#ffd070' if r.rand() < .7 else '#ff9c60'); far.light(wx + 1, base - h + 5, 6, '#ffb050', .35, 2)
+            x += w + int(r.randint(0, 7))
+    for x, h in ((196, 62), (298, 50)):   # spires of the town
+        far.rect(x - 4, 190 - h, 8, h, '#2c3668'); far.rect(x - 4, 190 - h, 3, h, '#4c609c'); far.poly([(x - 6, 190 - h), (x, 168 - h), (x, 190 - h)], '#b8c8f0'); far.poly([(x, 168 - h), (x + 6, 190 - h), (x, 190 - h)], '#6478b0'); far.rect(x - 1, 196 - h, 2, 6, '#ffd070'); far.light(x, 199 - h, 9, '#ffb050', .4, 3)
+    mid = Layer()
+    ST = ['#8c88b8', '#6a6698', '#524c7e', '#3c3664', '#2a244c', '#1c1838']
+    # the stone of the tower with three open arches cut out of it
+    openings = ((34, 138, 104), (158, 322, 164), (342, 446, 104))
+    wallm = (YY >= 0) & (YY < 198)
+    for x0, x1, w in openings:
+        cx = (x0 + x1) / 2; half = (x1 - x0) / 2; top = 26 if w > 120 else 44; rise = 66 if w > 120 else 50
+        k = np.clip((YY - top) / rise, 0, 1); hw = half * np.sqrt(np.clip(1 - (1 - k) ** 1.8, 0, 1)); hole = (np.abs(XX - cx) <= hw) & (YY >= top)
+        wallm &= ~hole
+    v = .42 + noise2(17, W, H, 26, 18) * .14 + np.clip((60 - YY) / 130, 0, 1) * .5 + (YY / 700)
+    grad(mid, wallm, ST[1:], v, .2)
+    r = np.random.RandomState(4)
+    for j, y in enumerate(range(0, 198, 11)):
+        for x in range(-18 + (j % 2) * 13, W, 26):
+            mid.tint(wallm & rectm(x, y, 25, 1), '#141030', .5); mid.tint(wallm & rectm(x, y + 1, 1, 10), '#141030', .5)
+            if r.rand() < .25: mid.tint(wallm & rectm(x + 1, y + 1, 24, 10), '#141030' if r.rand() < .5 else '#b8b4e8', .16)
+    # carved rims: moonlight on the faces that look left
+    for x0, x1, w in openings:
+        cx = (x0 + x1) / 2; half = (x1 - x0) / 2; top = 26 if w > 120 else 44; rise = 66 if w > 120 else 50
+        k = np.clip((YY - top) / rise, 0, 1); hw = half * np.sqrt(np.clip(1 - (1 - k) ** 1.8, 0, 1)); d = np.abs(XX - cx) - hw
+        ring = wallm & (d >= 0) & (d < 7) & (YY >= top - 2); ring |= wallm & (np.abs(XX - cx) < 10) & (YY < top) & (YY > top - 7)
+        mid.mask(ring & (XX > cx), ST[0]); mid.mask(ring & (XX <= cx), ST[3]); mid.mask(ring & (d >= 5), ST[4])
+        mid.mask(wallm & (d >= 0) & (d < 1.6) & (XX > cx) & (YY >= top), '#d4e0ff'); mid.mask(wallm & (d >= 0) & (d < 1.6) & (XX <= cx) & (YY >= top), ST[5])
+        spring = top + rise
+        for sx in (x0, x1): mid.rect(sx - 8, spring, 16, 5, ST[0]); mid.rect(sx - 8, spring + 5, 16, 3, ST[4])
+        mid.poly([(cx - 5, top - 9), (cx + 5, top - 9), (cx + 3, top + 3), (cx - 3, top + 3)], ST[0]); mid.ell(cx, top - 3, 2.5, 2.5, ST[5]); mid.ell(cx - 1, top - 4, 1, 1, '#d4e0ff')
+        for a in range(-1, 2, 2): icicles(mid, cx + a * half * .42 - 9, cx + a * half * .42 + 9, int(top + rise * .14), int(cx) + a, big=11)
+    # the beams the bells hang from
+    beam(mid, 30, 142, 66, 10); beam(mid, 338, 450, 66, 10); beam(mid, 150, 330, 38, 13)
+    for x, w_, y0 in ((86, 62, 75), (394, 62, 75)):
+        rope(mid, x + 24, y0, 182); mid.rect(x - 3, y0, 6, 8, '#2e1e3c'); bell(mid, x, y0 + 4, w_, 66, int(x))
+    for x in (212, 266): mid.rect(x - 2, 50, 5, 14, '#2e1e3c'); mid.rect(x - 2, 50, 2, 14, '#8a86b0')
+    rope(mid, 284, 50, 186); rope(mid, 196, 50, 170)
+    mid.rect(212, 62, 56, 6, '#4a3254'); mid.rect(212, 62, 56, 1, '#9a7088')
+    bell(mid, 240, 62, 76, 66, 7)
+    mid.light(214, 100, 40, '#70f0b0', .16, 3, 50)
+    # a balustrade closes the arches
+    for x0, x1, w_ in openings:
+        mid.rect(x0 - 2, 172, x1 - x0 + 4, 5, ST[1]); mid.rect(x0 - 2, 170, x1 - x0 + 4, 3, '#e4ecff'); mid.rect(x0 - 2, 173, x1 - x0 + 4, 1, ST[0]); mid.rect(x0 - 2, 177, x1 - x0 + 4, 1, ST[5])
+        for x in range(int(x0) + 6, int(x1) - 4, 13): cyl(mid, x, 194, 5, 16, [ST[0], ST[1], ST[2], ST[4]], -1); mid.rect(x - 1, 184, 7, 3, ST[2]); mid.rect(x - 1, 184, 7, 1, ST[0])
+        mid.rect(x0 - 2, 193, x1 - x0 + 4, 5, ST[2]); mid.rect(x0 - 2, 193, x1 - x0 + 4, 1, ST[0])
+    near = Layer()
+    F = ['#9c9cc4', '#8486b0', '#6c6c9a', '#565482', '#403c6a', '#2c2852']
+    v = .24 + np.clip((YY - 222) / 48, 0, 1) * .5 + noise2(9, W, H, 80, 9) * .12; grad(near, rectm(0, 197, W, 73), F, v, .2)
+    near.rect(0, 196, W, 1, '#d4dcf8'); r = np.random.RandomState(2); y = 198
+    for j, h in enumerate((7, 9, 12, 16, 22)):
+        near.rect(0, y + h - 1, W, 1, F[3 + (j > 1)])
+        x = -int(r.randint(0, 40))
+        while x < W: near.rect(x, y, 1, h, F[3 + (j > 1)]); near.rect(x + 1, y, 1, h - 1, F[max(0, j - 1)]); x += int(r.randint(30, 56)) + j * 9
+        y += h
+    # snow blown in at the edges, and drifts below the arches
+    for cx, cy, rx, ry in ((0, 199, 70, 7), (480, 199, 74, 7), (150, 197, 26, 4), (332, 197, 28, 4), (40, 266, 70, 10), (452, 258, 72, 9)):
+        m = near.ellmask(cx, cy, rx, ry) & (YY >= 196); n_ = noise2(int(cx) + 3, W, H, 14, 5); m &= n_ > -.45; near.mask(m, '#a4b0dc'); near.mask(m & (YY < cy - ry * .1), '#ccd8f8'); near.tint(m & (YY > cy + ry * .4), '#6c70b0', .5)
+    for x in (30, 156, 324, 450):
+        near.light(x, 198, 34, '#ffb860', .42, 4, 14)
+        shadow(near, x + 5, 198, 9, 2, '#181440', .6)
+    for x in (30, 156, 324, 450):   # lanterns on the floor by the piers
+        near.rect(x - 5, 193, 11, 4, '#2e1e3c'); near.rect(x - 4, 182, 9, 11, '#ffc860'); near.rect(x - 2, 184, 3, 7, '#fff4c0'); near.rect(x - 4, 182, 1, 11, '#2e1e3c'); near.rect(x + 4, 182, 1, 11, '#2e1e3c'); near.rect(x, 182, 1, 11, '#7a4a3c'); near.poly([(x - 7, 182), (x, 176), (x + 7, 182)], '#2e1e3c'); near.line(x - 7, 181, x, 175, '#e8f0ff', 2); near.rect(x - 1, 172, 3, 3, '#2e1e3c')
+    fg = Layer()
+    # a great bell close by, half out of the picture, and coils of rope
+    bell(fg, -6, 232, 76, 62, 31); fg.tint(fg.p[..., 3] > 0, '#100c2c', .55)
+    for i in range(5): fg.ell(452, 262 - i * 5, 30 - i * 2, 8, '#2c1c34'); fg.ell(452, 260 - i * 5, 30 - i * 2, 7, '#7a5460'); fg.ell(452, 261 - i * 5, 23 - i * 2, 4.5, '#3c2438')
+    curve(fg, 452, 238, 486, 196, 8, '#7a5460', 3)
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'frost1': frost1, 'frost2': frost2, 'frost3': frost3}
+META = {'frost1': dict(ambient='snow', glow='#d8ecff'), 'frost2': dict(ambient='dust', glow='#a8e0ff'), 'frost3': dict(ambient='snow', glow='#9cf0d0')}
 if __name__ == '__main__': run(ALL)
