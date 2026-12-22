@@ -14,9 +14,7 @@ function fillSlots(root) {
     const e = el.dataset.enemy ? ENEMIES[el.dataset.enemy] : null;
     const id = e ? enemySpr(e) : el.dataset.spr;
     const fb = e ? Art.monster(e.kind, e.c1, e.c2) : Art.hero();
-    const opts = { anim: el.dataset.anim };
-    if (el.closest('.battle')) opts.scale = () => Battle.pxScale || 8;
-    el._spr = mountSprite(el, id, fb, opts);
+    el._spr = mountSprite(el, id, fb, { anim: el.dataset.anim });
     // a new enemy whose pixel art is not drawn yet: an old sprite in new colours
     el.style.filter = e && !Assets.has(e.spr) && e.filter ? e.filter : '';
   });
@@ -32,12 +30,16 @@ const UI = {
   screen: '',
   toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(UI._tt); UI._tt = setTimeout(() => t.classList.remove('show'), ms || 4500); },
   show(html, name) { $('#app').innerHTML = html; UI.screen = name; fillSlots($('#app')); UI.micChanged(); },
-  micChip() { return '<button class="micchip" type="button"><span class="dot"></span><span class="mt"></span><span class="meter"><i></i><i></i><i></i></span></button>'; },
+  micChip() { return '<button class="micchip" type="button"><span class="dot"></span><span class="mi"></span><span class="ms"></span><span class="mt"></span><span class="meter"><i></i><i></i><i></i></span></button>'; },
   micChanged() {
     $$('.micchip').forEach(c => {
       c.classList.toggle('on', Mic.state === 'on'); c.classList.toggle('err', Mic.state === 'err');
       c.querySelector('.mt').textContent = Mic.label();
-      c.onclick = () => { if (Mic.state === 'on') { if (UI.screen !== 'battle') Mic.stop(); } else Mic.start(); };
+      // on phones: an icon and one word; a tap says the whole sentence
+      c.querySelector('.mi').innerHTML = pxIcon(Mic.state === 'on' ? 'mic' : 'micOff');
+      c.querySelector('.ms').textContent = Mic.state === 'on' ? 'On' : Mic.state === 'err' ? 'Problem' : 'Off';
+      c.setAttribute('aria-label', Mic.label());
+      c.onclick = () => { if (c.querySelector('.ms').offsetParent) UI.toast(Mic.label()); if (Mic.state === 'on') { if (UI.screen !== 'battle') Mic.stop(); } else Mic.start(); };
     });
     if (UI.screen === 'practice') Practice.micInfo();
     if (Play.active) Play.keysVisible();
