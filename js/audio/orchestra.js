@@ -3,7 +3,7 @@
 'use strict';
 /* g loudness, pan -1..1, rev how much room, a fade-in, r fade-out (seconds), ring: shortest time a plucked note rings, hold: can be held for ever */
 const INST = {
-  piano: { g: 1, pan: 0, rev: .2, a: .002, r: .3 }, strings: { g: .5, pan: -.18, rev: .42, a: .05, r: .3, hold: 1 }, spic: { g: .7, pan: -.3, rev: .32, a: .002, r: .1 }, pizz: { g: .8, pan: .22, rev: .34, a: .002, r: .15, ring: .5 },
+  piano: { g: 1, pan: 0, rev: .2, a: .002, r: .3 }, strings: { g: .5, pan: -.18, rev: .42, a: .05, r: .3, hold: 1 }, spic: { g: .7, pan: -.3, rev: .32, a: .002, r: .1 }, spic2: { g: .7, pan: -.3, rev: .32, a: .002, r: .1 }, pizz: { g: .8, pan: .22, rev: .34, a: .002, r: .15, ring: .5 },
   trem: { g: .4, pan: -.2, rev: .4, a: .06, r: .3, hold: 1 }, upright: { g: 1.05, pan: .05, rev: .1, a: .002, r: .12 }, flute: { g: .62, pan: .25, rev: .36, a: .02, r: .14, hold: 1 }, oboe: { g: .52, pan: .12, rev: .34, a: .015, r: .12, hold: 1 },
   clarinet: { g: .58, pan: .2, rev: .34, a: .015, r: .12, hold: 1 }, bassoon: { g: .7, pan: .15, rev: .28, a: .005, r: .1 }, horn: { g: .55, pan: -.32, rev: .46, a: .03, r: .25, hold: 1 }, trumpet: { g: .5, pan: .3, rev: .34, a: .01, r: .12, hold: 1 },
   tptstac: { g: .52, pan: .3, rev: .32, a: .002, r: .1 }, mute: { g: .5, pan: .18, rev: .26, a: .008, r: .12, hold: 1 }, trombone: { g: .52, pan: .36, rev: .36, a: .012, r: .14, hold: 1 }, tuba: { g: .85, pan: .2, rev: .26, a: .004, r: .12 },
@@ -50,9 +50,11 @@ const Mix = {
 };
 
 const Orch = {
-  bufs: {}, shift: {}, wait: {}, failed: {},
+  bufs: {}, shift: {}, wait: {}, failed: {}, last: {}, KEEP: 110e6,
   /* loads instruments (names from INST) and drum sets. Resolves when all have arrived or failed */
-  need(names) { return Promise.all([...new Set(names.map(n => HIT_OF[n] || (INST[n] && INST[n].of) || n))].filter(n => ORCHESTRA[n]).map(n => this.load(n))); },
+  need(names) { const want = [...new Set(names.map(n => HIT_OF[n] || (INST[n] && INST[n].of) || n))].filter(n => ORCHESTRA[n]), now = performance.now(); want.forEach(n => { this.last[n] = now; }); return Promise.all(want.map(n => this.load(n))).then(() => this.trim(want)); },
+  /* an iPad has little memory: instruments that were not needed for the longest time are put away (they load again in a moment) */
+  trim(keep) { if (typeof Band !== 'undefined' && Band.playing) keep = keep.concat(Band.list(Band.song).map(n => HIT_OF[n] || (INST[n] && INST[n].of) || n)); const size = n => this.bufs[n].length * 4, have = Object.keys(this.bufs); let sum = have.reduce((a, n) => a + size(n), 0); have.filter(n => keep.indexOf(n) < 0 && n !== 'kit').sort((a, b) => (this.last[a] || 0) - (this.last[b] || 0)).forEach(n => { if (sum > this.KEEP) { sum -= size(n); delete this.bufs[n]; } }); },
   load(n) {
     if (this.bufs[n] || this.failed[n]) return Promise.resolve(); if (this.wait[n]) return this.wait[n];
     let c; try { c = Snd.ensure(); } catch (e) { return Promise.resolve(); }

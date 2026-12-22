@@ -1,7 +1,7 @@
 /* node tests/run.cjs : checks the rules, old saves, the phrase writer and the Studio's note tools */
 const assert = require('assert'), load = require('../tools/load.cjs');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
-const g = load(['config', 'music/theory', 'music/compose', 'music/glyphs', 'music/staff', 'music/songs', 'data/studio-data', 'music/phrasebook', 'data/worlds', 'battle/rules', 'battle/engine', 'core/store', 'studio/notes']);
+const g = load(['config', 'music/theory', 'music/compose', 'music/glyphs', 'music/staff', 'audio/orchestra-data', 'audio/orchestra', 'music/band', 'music/songs', 'data/studio-data', 'music/phrasebook', 'data/worlds', 'battle/rules', 'battle/engine', 'core/store', 'studio/notes']);
 const J = s => JSON.parse(g.run(`JSON.stringify(${s})`));
 g.run('var DEV = false; var UI = { toast() {} };');
 

@@ -96,7 +96,7 @@ const Band = {
   /* the instruments a song needs, for Orch.need */
   list(song) {
     const kit = KITS[song.kit] || KITS.classical, out = new Set(), add = ps => (ps || []).forEach(p => { out.add(p.i); if (p.short) out.add(p.short); if (p.i === 'spic') out.add('spic2'); }), dr = d => Object.keys(d || {}).forEach(k => { if (HIT_OF[k]) out.add(HIT_OF[k]); });
-    add(kit.parts); song.form.forEach(s => { add(s.parts); dr(s.drums); }); (kit.drums || []).concat(kit.drums4 || [], [kit.fill, kit.safe]).forEach(dr); out.add('kit'); return [...out].filter(i => INST[i] || HIT_OF[i] || ORCHESTRA[i]);
+    if (song.form.some(s => !s.parts)) add(kit.parts); song.form.forEach(s => { add(s.parts); dr(s.drums); }); if (song.form.some(s => !s.drums)) (kit.drums || []).concat(kit.drums4 || []).forEach(dr); if (song.form.some(s => !s.nofill)) dr(kit.fill); dr(kit.safe); if (/classical|castle|organ/.test(song.kit)) out.add('timpani'); out.add('kit'); return [...out].filter(i => INST[i] || HIT_OF[i] || ORCHESTRA[i]);
   },
   ready(song, ms) { return Promise.race([Orch.need(this.list(song)), new Promise(ok => setTimeout(ok, ms || 2500))]); },
   /* opts: { song, key, bpm, plan(bar) -> spec, level } */
@@ -108,7 +108,7 @@ const Band = {
     this.home = homeFor(this.key, 30, 36); this.ctx = keyCtx(this.key, this.home);
     this.form = S.form.map(sec => Object.assign({}, sec, { lead: parseLead(sec.lead), counter: parseLead(sec.counter), bassline: parseLead(sec.bass) }));
     this.plan = opts.plan || (bar => this.loopSpec(bar)); this.cache = {}; this.mem = {}; this.next = 0; this.seed = 11; this.startA = c.currentTime + (opts.delay || .18);
-    Orch.need(this.list(S)); Mix.fresh(); if (Snd.music && Snd.music.gain) Snd.music.gain.value = Snd.MUSIC * (S.g || this.kit.g || 1); this.playing = true; clearInterval(this.timer); this.timer = setInterval(() => this.pump(), 40); this.pump(); return true;
+    Orch.need(this.list(S)); if (S.loop !== false) setTimeout(() => { if (this.playing && this.song === S) Orch.need(['win', 'lose', 'levelup'].reduce((a, k) => a.concat(this.list(BAND_SONGS[k])), [])); }, 6000); Mix.fresh();   // the jingles must be ready the moment a fight ends if (Snd.music && Snd.music.gain) Snd.music.gain.value = Snd.MUSIC * (S.g || this.kit.g || 1); this.playing = true; clearInterval(this.timer); this.timer = setInterval(() => this.pump(), 40); this.pump(); return true;
   },
   formLen() { let t = 0; this.form.forEach(s => t += s.chords.length); return t; },
   /* bar n of the song: { sec, bar } */
