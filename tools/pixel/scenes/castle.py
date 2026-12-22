@@ -131,6 +131,129 @@ def castle1():
         fg.rock(x + s_ * 14, 276, 86, 34, ['#5c3c74', '#2c1844', '#1c0e30', '#120824'], x + 5, -1)
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'castle1': castle1}
-META = {'castle1': dict(ambient='rain', glow='#e070d0')}
+VPX, VPY = 240, 134
+def side_pt(side, d, h):
+    """a point on a side wall of the hall. side -1 left, +1 right; d: 0 at the viewer .. 1 at the far wall; h: 0 floor .. 1 top of the picture"""
+    X = 240 + side * (250 + (76 - 250) * d); yf = 244 + (182 - 244) * d; yt = -14 + (48 + 14) * d
+    return (X, yf + (yt - yf) * h)
+
+def quad(side, d0, d1, h0, h1): return [side_pt(side, d0, h0), side_pt(side, d1, h0), side_pt(side, d1, h1), side_pt(side, d0, h1)]
+
+def mirror(l, side, d0, d1, seed):
+    """a tall arched mirror on a side wall, in a gold frame, cracked from one blow"""
+    def arch(g):
+        pts = [side_pt(side, d0 - g, .26 - g), side_pt(side, d1 + g, .26 - g)]
+        for i in range(13):
+            t = i / 12; d = d1 + g - (d1 - d0 + 2 * g) * t; pts.append(side_pt(side, d, .66 + g + (.13 + g * .6) * math.sin(math.pi * t) ** .7))
+        return pts
+    l.poly(arch(.022), '#7c5448'); l.poly(arch(.014), '#e0a860'); l.poly(arch(.006), '#8c6048')
+    m = l.polymask(arch(0)); x0 = side_pt(side, d0, 0)[0]; x1 = side_pt(side, d1, 0)[0]; u = (XX - x0) / (x1 - x0 + .01)
+    l.shade(m, np.clip(.2 + (YY - 50) / 200 + noise2(seed, W, H, 14, 40) * .2 + u * .2, 0, .999), ['#a8b0f0', '#7c80cc', '#5c58a4', '#423c80', '#2c2860'], .2)
+    l.mask(m & ((XX + YY * .6 + seed * 9) % 46 < 5), '#c4ccff'); l.mask(m & ((XX + YY * .6 + seed * 9) % 46 > 8) & ((XX + YY * .6 + seed * 9) % 46 < 10), '#a8b0f0')
+    r = np.random.RandomState(seed); cx, cy = side_pt(side, d0 + (d1 - d0) * r.uniform(.35, .65), r.uniform(.45, .62))
+    tmp = Layer()
+    for i in range(7):
+        a = i * .9 + r.uniform(-.3, .3); x, y = cx, cy
+        for k in range(3):
+            nx, ny = x + math.cos(a + r.uniform(-.4, .4)) * r.uniform(5, 14), y + math.sin(a + r.uniform(-.4, .4)) * r.uniform(7, 18); tmp.line(x, y, nx, ny, '#f4f0ff' if k < 2 else '#c4c0f0'); x, y = nx, ny
+    tmp.ell(cx, cy, 3, 4, '#181440'); tmp.p[~m] = 0; l.over(tmp)
+    top = side_pt(side, (d0 + d1) / 2, .83); l.ell(top[0], top[1], 4, 4, '#e0a860'); l.ell(top[0] - 1, top[1] - 1, 1.6, 1.6, '#ffe8b0')
+
+def armour(l, x, y, h, face, horn=True):
+    """a suit of armour on a plinth holding a long horn. x: middle, y: floor; face: +1 looks right"""
+    k = h / 80.0; M = ('#d8d8f8', '#9c9cd0', '#6a68a4', '#45417a', '#282450')
+    R = lambda u, v, w, hh, c: l.rect(x + u * k, y - (v + hh) * k, max(1, w * k), max(1, hh * k), c)
+    shadow(l, x + 8 * k, y, 20 * k, 3 * k, '#140c2c', .55)
+    R(-15, 0, 30, 9, '#3c2c58'); R(-15, 7, 30, 2, '#8c78a8'); R(-15, 0, 4, 9, '#54406c')
+    for u in (-9, 2):
+        R(u, 9, 7, 20, M[2]); R(u, 9, 2, 20, M[1]); R(u + 5, 9, 2, 20, M[3]); R(u - 1, 9, 9, 4, M[1]); R(u - 1, 21, 9, 4, M[0])
+    R(-11, 27, 22, 7, M[3]); R(-11, 30, 22, 2, '#e0a860')
+    l.poly([(x - 12 * k, y - 56 * k), (x + 12 * k, y - 56 * k), (x + 8 * k, y - 34 * k), (x - 8 * k, y - 34 * k)], M[2])
+    l.poly([(x - 12 * k, y - 56 * k), (x - 3 * k, y - 56 * k), (x - 3 * k, y - 34 * k), (x - 8 * k, y - 34 * k)], M[1]); l.line(x, y - 55 * k, x, y - 36 * k, M[0])
+    for u, c in ((-13, M[1]), (13, M[3])): l.ell(x + u * k, y - 53 * k, 6 * k, 5 * k, c); l.ell(x + (u - 2) * k, y - 55 * k, 3 * k, 2 * k, M[0] if u < 0 else M[2])
+    R(-7, 57, 14, 14, M[2]); l.ell(x, y - 70 * k, 7 * k, 6 * k, M[2]); l.ell(x - 2 * k, y - 71 * k, 4 * k, 4 * k, M[1]); R(-6, 63, 12, 2, '#140c2c'); R(-1, 57, 2, 8, M[3])
+    l.poly([(x - 2 * k, y - 75 * k), (x - face * 11 * k, y - 84 * k), (x - face * 8 * k, y - 74 * k), (x, y - 72 * k)], '#c04888')
+    if horn:
+        GD = ('#fff0b0', '#e8b860', '#a87840')
+        a = (x + face * 3 * k, y - 62 * k); b = (x + face * 25 * k, y - 46 * k)
+        stroke(l, [a, b], [2.5 * k, 4.5 * k], GD[1]); l.line(a[0], a[1] - 1, b[0], b[1] - 2 * k, GD[0]); l.ell(b[0] + face * 2 * k, b[1] + 1 * k, 4 * k, 7 * k, GD[1]); l.ell(b[0] + face * 3 * k, b[1] + 1 * k, 2.4 * k, 5 * k, GD[2]); l.ell(a[0], a[1], 2 * k, 2 * k, GD[0])
+        stroke(l, [(x + face * 11 * k, y - 52 * k), (x + face * 14 * k, y - 55 * k)], [6 * k, 5 * k], M[1])
+        stroke(l, [(x + face * 11 * k, y - 50 * k), (x + face * 6 * k, y - 43 * k), (x + face * 13 * k, y - 52 * k)], [5 * k, 5 * k, 4 * k], M[2])
+
+def chandelier(l, x, y, w, k=1.0):
+    """hanging from the ceiling; y: the height of its ring"""
+    for yy in range(-2, int(y - 16 * k), 4): l.rect(x, yy, 2, 3, '#c89860' if (yy // 4) % 2 else '#8c6448')
+    GD = ('#ffe8a8', '#d8a058', '#8c5c48')
+    for side in (-1, 1):
+        curve(l, x, y - 16 * k, x + side * w / 2, y, 9 * k, GD[1], 2); curve(l, x, y - 6 * k, x + side * w * .26, y + 2, 7 * k, GD[2], 1)
+    l.rect(x - 2, y - 20 * k, 6, 22 * k, GD[1]); l.rect(x - 2, y - 20 * k, 2, 22 * k, GD[0]); l.ell(x + 1, y + 4 * k, 5 * k, 4 * k, GD[1]); l.ell(x, y + 3 * k, 2 * k, 2 * k, GD[0]); l.ell(x + 1, y - 20 * k, 5, 3, GD[2])
+    xs = (-w / 2, -w * .26, w * .26, w / 2)
+    for u in xs:
+        cx = x + u; yy = y if abs(u) > w * .3 else y + 2
+        l.rect(cx - 3, yy - 1, 7, 2, GD[0]); l.rect(cx - 1, yy - 7 * k, 3, 6 * k, '#f8ecd8'); l.ell(cx, yy - 10 * k, 2, 3, '#ffb848'); l.rect(cx, yy - 11 * k, 1, 3, '#fff8d0'); l.poly([(cx - 1, yy + 3), (cx + 3, yy + 3), (cx + 1, yy + 8 * k)], '#c8d0ff')
+    for u in (-w * .38, -w * .13, w * .13, w * .38): l.rect(x + u, y + 8 * k, 2, 3, '#e8ecff')
+    l.light(x, y - 8 * k, w * .9, '#ffc070', .46, 4, w * .6)
+
+def castle2():
+    sky = Layer(); sky.sky([(0, '#0e0920'), (.6, '#1c1238'), (1, '#2c1c4c')], 0, 190, 1.0, 16)
+    far = Layer()
+    # the far wall with its tall moonlit window
+    far.rect(164, 48, 152, 136, '#3c2c64'); grad(far, rectm(164, 48, 152, 136), ['#5c4888', '#4a3874', '#3a2c60', '#2c2050', '#201840'], .3 + np.abs(XX - 240) / 190 + np.clip((100 - YY) / 160, 0, 1) * .5, .2)
+    def arch(x, y0, y1, w):
+        k = np.clip((YY - y0) / (w * .85), 0, 1); return (np.abs(XX - x + .5) <= w / 2 * np.sqrt(np.clip(1 - (1 - k) ** 1.9, 0, 1))) & (YY >= y0) & (YY < y1)
+    far.mask(arch(240, 58, 170, 74), '#8c74b8'); far.mask(arch(240, 62, 170, 66), '#281c50'); w_ = arch(240, 65, 168, 60)
+    grad(far, w_, ['#e8d8ff', '#c0a0f8', '#9c7ce8', '#785cc8', '#54409c'], (YY - 60) / 130 + .08, .5)
+    far.ell(252, 96, 13, 13, '#fffaf0'); far.ell(248, 93, 3, 3, '#e8d8f8'); far.ell(256, 101, 2, 2, '#e8d8f8'); far.mask(w_ & far.ellmask(232, 114, 34, 4), '#b494f0'); far.mask(w_ & far.ellmask(262, 122, 26, 3), '#a484e4')
+    for x in (225, 240, 255): far.mask(w_ & (XX >= x - 1) & (XX < x + 1), '#281c50')
+    for y in (106, 138): far.mask(w_ & (YY >= y) & (YY < y + 2), '#281c50')
+    for x in (184, 296):
+        far.mask(arch(x, 80, 150, 24), '#8c74b8'); far.mask(arch(x, 83, 150, 18), '#281c50'); m2 = arch(x, 85, 148, 14); grad(far, m2, ['#c0a0f8', '#9c7ce8', '#785cc8'], (YY - 85) / 70, .5); far.mask(m2 & (XX == x), '#281c50')
+    far.rect(164, 170, 152, 14, '#2c2050'); far.rect(164, 170, 152, 2, '#7c64a8')
+    far.light(240, 112, 92, '#a080ff', .3, 4)
+    mid = Layer()
+    # side walls running towards the far wall
+    for side, cols in ((-1, ['#6c5494', '#54407c', '#423064', '#30204c']), (1, ['#4c386c', '#3c2c5c', '#2e204a', '#201638'])):
+        wall_ = mid.polymask(quad(side, -.06, 1, -.1, 1.02)); grad(mid, wall_, cols, .2 + np.clip((240 - np.abs(XX - 240)) / 200, 0, 1) * .5 + noise2(side + 5, W, H, 20, 26) * .14, .2)
+        for h in (.12, .9): mid.poly(quad(side, -.06, 1, h, h + .025), '#8c70b4' if side < 0 else '#64508c')
+        mid.poly(quad(side, -.06, 1, -.1, .1), '#2c1c48'); mid.poly(quad(side, -.06, 1, .095, .11), '#9c80bc' if side < 0 else '#6c5890')
+        for d in (0, .27, .63, .99):   # half columns between the mirrors
+            mid.poly(quad(side, d - .03, d + .025, 0, 1.02), '#7a62a4' if side < 0 else '#54407a'); mid.poly(quad(side, d - .03 if side < 0 else d, d - .012 if side < 0 else d + .025, 0, 1.02), '#a48cd0' if side < 0 else '#382a58'); mid.poly(quad(side, d - .038, d + .033, .85, .878), '#c09870'); mid.poly(quad(side, d - .033, d + .028, .878, .9), '#8c6c68'); mid.poly(quad(side, d - .036, d + .031, .1, .14), '#8c70b4' if side < 0 else '#64508c')
+        mirror(mid, side, .07, .21, 3 + side); mirror(mid, side, .36, .56, 8 + side); mirror(mid, side, .72, .9, 13 + side)
+    # beams of the ceiling
+    for d in (.2, .55, .88):
+        a, b = side_pt(-1, d, 1.0), side_pt(1, d, 1.0); mid.rect(a[0], a[1] - 9 + d * 5, b[0] - a[0], 8 - d * 4, '#1c1234'); mid.rect(a[0], a[1] - 2 + d * 2, b[0] - a[0], 1, '#6c5490')
+    for side in (-1, 1):
+        for d in (.27, .63):
+            x, y = side_pt(side, d, .52); torch(mid, x - side * 3, y, 30 - d * 14, 1 - d * .4)
+    chandelier(mid, 240, 50, 62, .9); chandelier(mid, 142, 46, 44, .75); chandelier(mid, 338, 46, 44, .75)
+    near = Layer()
+    # the checkered floor
+    hz = VPY; floor = (YY >= 182) | ((YY >= hz) & near.polymask([(0, 244), (164, 182), (316, 182), (480, 244), (480, 270), (0, 270)]))
+    floor = near.polymask([(-2, 244), (164, 182), (316, 182), (482, 244), (482, 272), (-2, 272)])
+    d = 1.0 / np.maximum(YY - hz, 1); u = (XX - 240) * d; z = d
+    cell = (np.floor(u / .5) + np.floor(z / .0024)).astype(int) % 2
+    light_ = np.clip(1 - np.abs(XX - 240) / 250, 0, 1); v = np.clip(.75 - (YY - 182) / 60, 0, 1) * .3 + (1 - light_) * .35
+    for k, cols in ((0, ['#a090c4', '#9280b8', '#806ea6', '#685890']), (1, ['#7a6aa2', '#6c5c94', '#5a4a7e', '#463868'])):
+        grad(near, floor & (cell == k), cols, v, .2)
+    ed = (cell != np.roll(cell, 1, 0)); near.tint(floor & ed, '#f0e0ff', .1)
+    near.rect(164, 181, 152, 2, '#c8b0e8')
+    # moonlight lies on the floor in a long pane
+    pane = near.polymask([(212, 186), (268, 186), (312, 266), (168, 266)]); near.tint(pane, '#b8a0ff', .2)
+    for y in (204, 236): near.tint(pane & (YY >= y) & (YY < y + 2 + (y > 220)), '#3c2c70', .25)
+    near.tint(pane & (np.abs((XX - 240) * 50 / (YY - 160 + .1)) < 1.2), '#3c2c70', .25)
+    for x in (140, 338): near.light(x, 196, 60, '#ffb060', .24, 4, 16)
+    armour(near, 30, 232, 98, 1); armour(near, 450, 232, 98, -1); armour(near, 120, 197, 62, 1); armour(near, 360, 197, 62, -1)
+    fg = Layer()
+    # a fallen shard of mirror and heavy curtains at both edges
+    for x, s_ in ((0, 1), (480, -1)):
+        pts = [(x, -2), (x + s_ * 70, -2), (x + s_ * 52, 14), (x + s_ * 30, 30), (x + s_ * 20, 66), (x + s_ * 12, 104), (x + s_ * 6, 118), (x + s_ * 14, 150), (x + s_ * 18, 210), (x, 220)]
+        m = fg.polymask(pts); fg.mask(m, '#3c1244')
+        for o, c, ww in ((4, '#6c2464', 3), (14, '#2a0c34', 4), (24, '#541c58', 3), (38, '#2a0c34', 4), (52, '#541c58', 3)): fg.mask(m & (np.abs((XX - x) * s_ - o - np.sin(YY / 23.0) * 2) < ww / 2 + .5), c)
+        stroke(fg, [(x - s_ * 2, 108), (x + s_ * 6, 118), (x + s_ * 13, 114)], [5, 5, 4], '#e0a860'); fg.line(x, 106, x + s_ * 12, 112, '#ffe0a0', 1); fg.rect(x + s_ * 7 - 1, 119, 3, 10, '#e0a860'); fg.ell(x + s_ * 7, 132, 3, 5, '#c89050')
+    for pts in ([(52, 262), (70, 244), (78, 260)], [(78, 264), (90, 256), (88, 268)], [(404, 266), (428, 250), (424, 270)]):
+        fg.poly(pts, '#8c90e0'); fg.line(*pts[0], *pts[1], '#f4f4ff', 1)
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'castle1': castle1, 'castle2': castle2}
+META = {'castle1': dict(ambient='rain', glow='#e070d0'), 'castle2': dict(ambient='dust', glow='#c0a0ff')}
 if __name__ == '__main__': run(ALL)
