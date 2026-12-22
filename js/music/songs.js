@@ -10,11 +10,12 @@ const P8 = ['I', 'V/7', 'vi', 'I/5', 'IV', 'I/3', 'ii7', 'V7sus4 V7'];
 const GREAT_LINES = {
   order:   '0/1 4/2 2/1  1/1 4/2 3/1  2/1 0/2 1/1  2/4  0/1 3/2 1/1  2/1 4/2 2/1  3/1 2/1 1/1 0/1  1/4',
   wind:    '4/1 2/0.5 4/0.5 2/0.5 1/0.5 0/1  1/1 2/0.5 4/0.5 2/0.5 1/0.5 1/1  2/1 4/0.5 2/0.5 1/0.5 0/0.5 0/1  2/2 4/2  0/1 1/0.5 2/0.5 1/0.5 0/0.5 0/1  2/1 1/0.5 2/0.5 4/0.5 2/0.5 4/1  1/1 2/0.5 1/0.5 0/0.5 1/0.5 2/1  1/4',
-  swing:   '4/0.5 5/0.5 4/0.5 2/0.5 4/2  6/0.5 7/0.5 6/0.5 4/0.5 1/2  5/0.5 7/0.5 5/0.5 4/0.5 2/2  4/1 2/1 4/2  3/0.5 5/0.5 7/0.5 5/0.5 3/1 5/1  4/0.5 7/0.5 4/0.5 2/0.5 4/2  5/0.5 3/0.5 1/0.5 3/0.5 5/1 7/1  6/2 4/2',
-  rhythm:  '7/1.5 7/0.5 4/1.5 5/0.5  6/1.5 6/0.5 4/1.5 5/0.5  7/1.5 7/0.5 5/1.5 4/0.5  4/1.5 2/0.5 4/2  5/1.5 5/0.5 3/1.5 4/0.5  4/1.5 7/0.5 4/2  5/1.5 3/0.5 5/1 7/1  6/1.5 4/0.5 6/1 8/1',
+  swing:   '4/0.5 5/0.5 4/0.5 2/0.5 4/2  6/0.5 7/0.5 6/0.5 4/0.5 1/2  5/0.5 7/0.5 5/0.5 4/0.5 2/2  4/1 2/1 4/2  3/0.5 5/0.5 7/0.5 5/0.5 3/1 5/1  4/0.5 7/0.5 4/0.5 2/0.5 4/2  5/0.5 3/0.5 1/0.5 3/0.5 5/1 7/1  7/2 6/2',
+  rhythm:  '7/1.5 7/0.5 4/1.5 5/0.5  6/1.5 6/0.5 4/1.5 5/0.5  7/1.5 7/0.5 5/1.5 4/0.5  4/1.5 2/0.5 4/2  5/1.5 5/0.5 3/1.5 4/0.5  4/1.5 7/0.5 4/2  5/1.5 3/0.5 5/1 7/1  7/1.5 4/0.5 6/1 8/1',
   fire:    '0/0.5 0/0.5 4/1 0/0.5 0/0.5 4/1  1/0.5 1/0.5 4/1 1/0.5 1/0.5 4/1  0/0.5 0/0.5 2/1 0/0.5 0/0.5 5/1  2/0.5 2/0.5 4/1 2/1 4/1  0/0.5 0/0.5 3/1 0/0.5 0/0.5 5/1  2/0.5 2/0.5 4/1 2/0.5 2/0.5 7/1  1/0.5 1/0.5 3/1 1/0.5 1/0.5 5/1  1/0.5 1/0.5 4/1 6/2',
   depth:   '7/2 4/2  6/2 4/2  5/2 2/2  4/2 2/2  3/2 0/2  2/2 0/2  1/2 3/2  4/2 4/2',
   harmony: '2/4  1/4  0/4  0/4  0/4  0/4  0/4  0/2 -1/2',
+  harmonyJazz: '2/4  1/4  0/4  -1/4  0/4  0/4  0/4  0/2 -1/2',
   /* the theme as the band sings it: the same tune, but the second half climbs an octave */
   soar:    '0/1 4/2 2/1  1/1 4/2 3/1  2/1 0/2 1/1  2/3 4/1  5/1 7/2 5/1  4/1 7/2 9/1  10/1 9/1 8/1 7/1  8/4',
   crown:   '7/1 11/2 9/1  8/1 11/2 10/1  9/1 7/2 8/1  9/3 7/1  5/1 7/2 5/1  4/1 7/2 9/1  10/1 9/1 8/1 6/1  7/4'
@@ -25,7 +26,7 @@ const BAND_SONGS = {
     form: [
       { name: 'A', chords: ['I', 'V/7', 'IV', 'V7', 'I', 'vi', 'ii7 V7', 'I'],
         lead: '7/1 4/0.5 4/0.5 7/1 9/1  8/1 6/0.5 6/0.5 8/1 4/1  5/0.5 7/0.5 9/0.5 7/0.5 10/1 9/1  8/0.5 9/0.5 8/0.5 7/0.5 6/2  7/1 4/0.5 4/0.5 7/1 9/1  9/1 7/0.5 7/0.5 9/1 11/1  12/1 10/1 8/0.5 10/0.5 6/1  7/2 r/1 4/1',
-        counter: '2/2 4/2  4/2 1/2  3/1 2/1 1/1 3/1  4/2 3/2  2/2 4/2  0/2 2/2  3/2 1/2  2/1 4/1 0/2' },
+        counter: '2/2 4/2  4/2 1/2  3/1 2/1 0/1 3/1  4/2 3/2  2/2 4/2  0/2 2/2  3/2 1/2  2/1 4/1 0/2' },
       { name: 'B', chords: ['IV', 'I/3', 'II7', 'V', 'IV', 'I/3', 'iv', 'V7'],
         lead: '5/1.5 4/0.5 5/1 7/1  9/2 4/2  8/1 7/0.5 5/0.5 #3/1 5/1  6/0.5 8/0.5 11/0.5 8/0.5 6/1 4/1  5/1.5 4/0.5 5/1 7/1  9/2 11/2  b12/1 10/1 7/1 b5/1  4/0.5 6/0.5 8/0.5 10/0.5 11/1 r/1',
         counter: '0/2 3/2  4/2 0/2  #3/2 1/2  4/1 3/1 1/1 -1/1  0/2 3/2  4/2 7/2  b5/2 3/2  1/2 -1/2' }] },
@@ -40,7 +41,7 @@ const BAND_SONGS = {
         counter: '0/2 2/2  2/2 4/2  b2/4  1/4  0/2 3/2  4/2 2/2  b5/2 3/2  4/4' }] },
   crystal_waltz: { title: 'Crystal Waltz', mode: 'major', meter: 3, kit: 'musicbox', style: 'classical', motif: '0/2 3/1',
     form: [
-      { name: 'A', chords: ['I', 'iii', 'IV', 'I/3', 'ii7', 'V7', 'I', 'V7sus4'], lead: '4/2 7/1  6/2 4/1  5/1 7/1 10/1  9/2 7/1  8/1 7/1 5/1  6/1 8/1 10/1  9/1 8/1 7/1  8/3', counter: '2/3  2/3  0/2 3/1  4/3  3/3  1/2 3/1  4/2 2/1  0/2 -1/1' },
+      { name: 'A', chords: ['I', 'iii', 'IV', 'I/3', 'ii7', 'V7', 'I', 'V7sus4 V7'], lead: '4/2 7/1  6/2 4/1  5/1 7/1 10/1  9/2 7/1  8/1 7/1 5/1  6/1 8/1 10/1  9/1 8/1 7/1  8/3', counter: '2/3  2/3  0/2 3/1  4/3  3/3  1/2 3/1  4/2 2/1  0/2 -1/1' },
       { name: 'B', chords: ['vi', 'iii', 'IV', 'I', 'ii7', 'vi', 'II7', 'V7'], lead: '9/2 7/1  6/2 4/1  5/1 4/1 5/1  4/3  8/2 10/1  9/1 7/1 5/1  #3/1 5/1 8/1  6/2 4/1', counter: '0/3  -1/3  0/3  2/2 4/1  3/3  2/3  1/3  1/2 -1/1' }] },
   /* ---- Bamboo Isles: the royal road (IV V iii vi) ---- */
   bamboo_battle: { title: 'Lantern Shore', mode: 'major', kit: 'pentatonic', style: 'pentatonic', motif: '0/1 -2/0.5 -4/0.5 -2/1 0/1',
@@ -76,7 +77,7 @@ const BAND_SONGS = {
   latin_battle: { title: 'Coral Bossa', mode: 'minor', kit: 'latin', style: 'latin', motif: '0/1.5 -2/0.5 0/1 3/1',
     form: [
       { name: 'A', chords: ['i7', 'iv7', 'iiø7', 'V7', 'i7', 'VImaj7', 'iiø7 V7', 'i7'],
-        lead: '4/1.5 2/0.5 r/0.5 4/0.5 7/1  9/1.5 7/0.5 r/0.5 5/0.5 7/1  8/1.5 7/0.5 5/1 3/1  #6/0.5 8/0.5 4/1 r/0.5 5/0.5 4/1  4/1.5 2/0.5 r/0.5 4/0.5 7/1  9/1.5 7/0.5 r/0.5 4/0.5 5/1  8/0.5 5/0.5 3/1 #6/0.5 8/0.5 4/1  7/1.5 6/0.5 4/2', counter: '2/4  0/4  0/4  -1/4  2/4  2/4  1/2 #-1/2  2/4' },
+        lead: '4/1.5 2/0.5 r/0.5 4/0.5 7/1  9/1.5 7/0.5 r/0.5 5/0.5 7/1  8/1.5 7/0.5 5/1 3/1  #6/0.5 8/0.5 4/1 r/0.5 5/0.5 4/1  4/1.5 2/0.5 r/0.5 4/0.5 7/1  9/1.5 7/0.5 r/0.5 4/0.5 5/1  8/0.5 5/0.5 3/1 #6/0.5 8/0.5 4/1  7/1.5 6/0.5 4/2', counter: '2/4  0/4  0/4  #-1/4  2/4  2/4  1/2 #-1/2  2/4' },
       { name: 'B', chords: ['iv7', 'VII7', 'IIImaj7', 'VImaj7', 'iv7', 'i7/5', 'iiø7', 'V7'],
         lead: '7/0.5 8/0.5 9/1 7/1.5 5/0.5  6/0.5 7/0.5 8/1 6/1.5 3/0.5  4/0.5 6/0.5 9/1 8/1.5 6/0.5  7/1 9/0.5 7/0.5 5/2  10/1.5 9/0.5 7/1 9/1  11/1.5 9/0.5 7/2  12/1 10/0.5 8/0.5 7/1 5/1  #6/0.5 8/0.5 10/0.5 8/0.5 11/1 r/1', counter: '3/4  1/4  2/4  2/4  5/4  4/4  3/4  3/2 1/2' }] },
   latin_boss: { title: 'The Coral Dragon', mode: 'minor', kit: 'latin', style: 'latin', motif: '0/1.5 0/0.5 -3/1.5 -2/0.5',
@@ -90,7 +91,7 @@ const BAND_SONGS = {
     form: [
       { name: 'A', chords: ['i', 'i', 'VI', 'VII', 'i', 'iv', 'VI', 'V'],
         lead: '7/0.5 7/0.5 r/0.5 6/0.5 7/1 4/1  2/0.5 3/0.5 4/1 r/1 3/0.5 2/0.5  7/1.5 9/0.5 7/1 5/1  8/1 10/1 8/1 6/1  11/0.5 11/0.5 r/0.5 9/0.5 11/1 7/1  10/1 12/1 10/1 7/1  9/0.5 12/0.5 11/0.5 12/0.5 9/1 7/1  #6/0.5 8/0.5 11/0.5 8/0.5 #13/2', counter: '0/4  0/4  0/4  1/4  2/4  0/4  2/4  1/4' },
-      { name: 'B', chords: ['VI', 'VII', 'i', 'i', 'iv', 'i/3', 'bII', 'V'],
+      { name: 'B', chords: ['VI', 'VII', 'i', 'i7', 'iv', 'i/3', 'bII', 'V'],
         lead: '9/2 12/1 11/1  10/1.5 8/0.5 6/2  7/1 9/1 11/1 14/1  13/1.5 11/0.5 9/2  12/1 10/0.5 12/0.5 14/2  11/1 9/0.5 11/0.5 7/2  b8/0.5 10/0.5 12/1 b15/1 12/1  11/1 #13/1 15/1 r/1', counter: '2/4  3/4  4/4  4/4  3/4  2/4  3/4  1/4' }] },
   rock_boss: { title: 'The Magma Titan', mode: 'minor', kit: 'rock', style: 'rock', motif: '0/0.5 0/0.5 4/1 0/0.5 0/0.5 4/1',
     form: [
@@ -107,14 +108,14 @@ const BAND_SONGS = {
     form: [
       { name: 'A', chords: ['I', 'V/7', 'iv/b6', 'V7', 'I', 'IV', 'bVI', 'V7sus4 V7'],
         lead: '7/0.5 6/0.5 7/1 4/0.5 2/0.5 0/1  8/0.5 7/0.5 8/1 6/0.5 4/0.5 1/1  b5/0.5 7/0.5 10/0.5 7/0.5 b5/1 3/1  6/0.5 8/0.5 10/0.5 8/0.5 6/1 4/1  7/0.5 6/0.5 7/1 9/0.5 7/0.5 4/1  5/0.5 4/0.5 5/1 10/0.5 9/0.5 7/1  b12/1 b9/0.5 7/0.5 b5/1 7/1  8/1 7/1 6/2', counter: '2/4  4/4  3/4  3/4  2/4  0/4  0/4  3/2 1/2' },
-      { name: 'B', chords: ['vi', 'iii', 'bVI', 'bVII', 'vi', 'ii7', 'bII', 'V7'],
+      { name: 'B', chords: ['vi7', 'iii', 'bVI', 'bVII', 'vi', 'ii7', 'bII', 'V7'],
         lead: '9/1 12/1 11/1 9/1  11/1 9/0.5 8/0.5 6/2  b9/0.5 7/0.5 b5/0.5 7/0.5 b12/2  10/0.5 8/0.5 b6/0.5 8/0.5 b13/2  12/1 9/0.5 12/0.5 14/1 12/1  10/1 12/0.5 10/0.5 8/2  b8/0.5 10/0.5 b12/1 b15/1 b12/1  11/0.5 10/0.5 8/0.5 6/0.5 4/2', counter: '0/4  -1/4  0/4  1/4  2/4  3/4  3/4  1/2 -1/2' }] },
   /* ---- Starlight Arcade ---- */
   chip_battle: { title: 'Pixel Peaks', mode: 'major', kit: 'chip', style: 'chip', motif: '0/0.5 2/0.5 4/1 2/1 0/1',
     form: [
       { name: 'A', chords: ['I', 'V/7', 'vi', 'IV', 'I/3', 'IV', 'bVI bVII', 'I'],
         lead: '7/0.5 9/0.5 11/1 9/0.5 7/0.5 4/1  8/0.5 6/0.5 8/1 11/1 8/1  9/0.5 7/0.5 9/0.5 11/0.5 12/1 9/1  10/0.5 9/0.5 7/0.5 5/0.5 7/2  11/0.5 9/0.5 7/0.5 9/0.5 11/1 14/1  12/1 10/0.5 12/0.5 14/2  b12/0.5 14/0.5 b9/1 b13/0.5 15/0.5 10/1  14/1 11/0.5 14/0.5 14/2', counter: '2/4  4/4  2/4  0/4  4/4  3/4  0/2 1/2  2/4' },
-      { name: 'B', chords: ['vi', 'iii', 'IV', 'I', 'vi', 'iii', 'ii', 'V'],
+      { name: 'B', chords: ['vi', 'iii', 'IVmaj7', 'I', 'vi7', 'iii', 'ii', 'V'],
         lead: '9/1 12/0.5 11/0.5 9/1 7/1  6/1 9/0.5 8/0.5 6/1 4/1  5/0.5 7/0.5 10/0.5 7/0.5 9/1 7/1  11/3 r/1  12/1 14/0.5 12/0.5 11/1 9/1  11/1 13/0.5 11/0.5 9/1 6/1  8/0.5 10/0.5 12/0.5 10/0.5 8/1 12/1  11/0.5 13/0.5 15/0.5 13/0.5 11/2', counter: '0/4  2/4  0/4  2/2 4/2  2/4  4/4  3/4  4/4' }] },
   chip_boss: { title: 'The Mecha Maestro', mode: 'major', kit: 'chip', style: 'chip', motif: '0/1 -2/0.5 0/0.5 2/1 0/1',
     form: [
@@ -157,12 +158,12 @@ const LAND_SONGS = { meadow: ['order', 'classical', 84], bamboo: ['wind', 'penta
 const holes = (str, keep) => { let b = 0; return str.trim().split(/\s+/).map(t => { const d = +t.split('/')[1], bar = Math.floor(b / 4 + 1e-6); b += d; return keep.indexOf(bar % 8) >= 0 ? t : 'r/' + d; }).join(' '); };
 const up = (str, k) => str.replace(/(^|\s)(#|b)?(-?\d+)\//g, (m, a, acc, n) => `${a}${acc || ''}${+n + k}/`);
 Object.keys(LAND_SONGS).forEach(w => {
-  const [id, kit, bpm] = LAND_SONGS[w], jazz = kit === 'jazz', ch = jazz ? ['Imaj7', 'V7/7', 'vi7', 'iii7', 'IVmaj7', 'iii7', 'ii7', 'V7sus4 V7'] : kit === 'pentatonic' ? ['Imaj9', 'V/7', 'vi7', 'iii7', 'IVmaj7', 'I/3', 'ii7', 'V7sus4'] : P8, line = id === 'depth' || id === 'harmony' ? GREAT_LINES.order : GREAT_LINES[id], k4 = kit === 'baroque' ? 'organ' : kit;
-  BAND_SONGS['lost_' + w] = { title: 'A land without its song', mode: 'major', kit: 'lost', style: 'classical', bpm: 66, key: w === 'castle' ? 'Am' : 'D', form: [{ name: 'A', chords: ch, lead: holes(line, [0, 1, 4]), counter: GREAT_LINES.harmony, dyn: .9 }, { name: 'B', chords: ['vi', 'iii', 'IV', 'I/3', 'ii7', 'vi', 'IV', 'V7sus4'], lead: holes(GREAT_LINES.order, [2, 3, 6]), dyn: .8 }] };
+  const [id, kit, bpm] = LAND_SONGS[w], jazz = kit === 'jazz', ch = jazz ? ['Imaj7', 'V7/7', 'vi7', 'iii7', 'IVmaj7', 'Imaj7/3', 'ii7', 'V7sus4 V7'] : kit === 'pentatonic' ? ['Imaj9', 'V/7', 'vi7', 'iii7', 'IVmaj7', 'I/3', 'ii7', 'V7sus4 V7'] : P8, har = jazz || kit === 'pentatonic' ? GREAT_LINES.harmonyJazz : GREAT_LINES.harmony, line = id === 'depth' || id === 'harmony' ? GREAT_LINES.order : GREAT_LINES[id], k4 = kit === 'baroque' ? 'organ' : kit;
+  BAND_SONGS['lost_' + w] = { title: 'A land without its song', mode: 'major', kit: 'lost', style: 'classical', bpm: 66, key: w === 'castle' ? 'Am' : 'D', form: [{ name: 'A', chords: ch, lead: holes(line, [0, 1, 4]), counter: har, dyn: .9 }, { name: 'B', chords: ['vi', 'iii', 'IVmaj7', 'I/3', 'ii7', 'vi', 'IV', 'V7sus4'], lead: holes(GREAT_LINES.order, [2, 3, 6]), dyn: .8 }] };
   if (w === 'castle') Object.assign(BAND_SONGS.lost_castle, { mode: 'minor', form: [{ name: 'A', chords: ['i', 'V/#7', 'i/7', 'IV/#6', 'VI', 'i/5', 'iiø7', 'V7'], lead: holes(BAND_SONGS.castle_boss.form[0].lead, [0, 1, 4, 5]), counter: '2/4 1/4 4/4 3/4 2/4 2/4 3/4 1/4' }] });
   BAND_SONGS['free_' + w] = { title: 'Song of the free land', mode: 'major', kit: k4 === 'organ' ? 'baroque' : k4, style: 'classical', bpm, key: { meadow: 'D', bamboo: 'G', neon: 'F', coast: 'D', volcano: 'G', frost: 'C', arcade: 'G', castle: 'D' }[w], form: [
-    { name: 'A', chords: ch, lead: up(line, id === 'fire' || id === 'wind' ? 7 : id === 'order' ? 0 : 0), counter: GREAT_LINES.harmony, lv: 1 }, { name: 'B', chords: ch, lead: GREAT_LINES.soar, counter: id === 'wind' ? up(GREAT_LINES.wind, 7) : GREAT_LINES.harmony, lv: 2 },
-    { name: 'C', chords: ['vi', 'iii', 'IV', 'I/3', 'ii7', 'vi', jazz ? 'iv7 bVII7' : 'II7', 'V7sus4 V7'], lead: '9/1.5 8/0.5 7/1 5/1  6/1.5 5/0.5 4/2  5/1 7/1 9/1.5 7/0.5  4/3 4/1  8/1.5 7/0.5 5/1 3/1  9/1.5 7/0.5 5/2  ' + (jazz ? '7/1 b5/1 b6/1 8/1' : '#3/1 5/1 8/1 9/1') + '  8/2 6/2', lv: 1 }, { name: 'A2', chords: ch.slice(0, 7).concat(['V7sus4 V7']), lead: GREAT_LINES.crown.replace(/10\/1 9\/1 8\/1 6\/1\s+7\/4$/, '10/1 9/1 8/1 7/1  8/2 6/2'), counter: up(line, id === 'rhythm' || id === 'swing' ? 0 : 0), lv: 2 }] };
+    { name: 'A', chords: ch, lead: up(line, id === 'fire' || id === 'wind' ? 7 : id === 'order' ? 0 : 0), counter: har, lv: 1 }, { name: 'B', chords: ch, lead: GREAT_LINES.soar, counter: id === 'wind' ? up(GREAT_LINES.wind, 7) : har, lv: 2 },
+    { name: 'C', chords: ['vi', 'iii', 'IVmaj7', 'I/3', 'ii7', 'vi', jazz ? 'iv7 bVII7' : 'II7', 'V7sus4 V7'], lead: '9/1.5 8/0.5 7/1 5/1  6/1.5 5/0.5 4/2  5/1 7/1 9/1.5 7/0.5  4/3 4/1  8/1.5 7/0.5 5/1 3/1  9/1.5 7/0.5 5/2  ' + (jazz ? '7/1 b5/1 b6/1 8/1' : '#3/1 5/1 8/1 9/1') + '  8/2 6/2', lv: 1 }, { name: 'A2', chords: ch.slice(0, 7).concat(['V7sus4 V7']), lead: GREAT_LINES.crown.replace(/10\/1 9\/1 8\/1 6\/1\s+7\/4$/, '10/1 9/1 8/1 7/1  8/2 6/2'), counter: up(line, id === 'rhythm' || id === 'swing' ? 0 : 0), lv: 2 }] };
 });
 
 /* ---- title, story, victory, ending ---- */
@@ -178,9 +179,9 @@ Object.assign(BAND_SONGS, {
   story: { title: 'Once in Melodia', mode: 'major', kit: 'lost', style: 'classical', key: 'F', bpm: 72, form: [
     { name: 'A', chords: P8, drums: {}, lead: GREAT_LINES.order, counter: GREAT_LINES.harmony, parts: [{ r: 'lead', i: 'celesta', oct: 12, v: .72 }, { r: 'comp', i: 'harp', s: 'arp8', n: 3, lo: 55, hi: 84, v: .46 }, { r: 'counter', i: 'strings', v: .42 }, S_('strings', .24)] },
     { name: 'B', chords: ['vi', 'V/7', 'bVI', 'V', 'vi', 'IV', 'iv', 'V7sus4 V7'], drums: {}, lead: '9/1.5 8/0.5 7/2  8/1.5 7/0.5 6/2  b9/1.5 7/0.5 b5/2  6/4  9/1.5 8/0.5 7/2  5/1 7/1 10/2  b5/1 7/1 10/2  8/2 6/2', counter: '0/4  4/4  0/4  1/4  2/4  0/4  0/4  0/2 -1/2', parts: [{ r: 'lead', i: 'oboe', v: .7 }, { r: 'comp', i: 'harp', s: 'roll', n: 3, lo: 50, hi: 84, v: .5 }, { r: 'pad', i: 'trem', n: 3, lo: 52, hi: 72, v: .36 }, { r: 'counter', i: 'choir', v: .4 }, { r: 'bass', i: 'strings', s: 'pedal', lo: 36, v: .5 }] }] },
-  win: { title: 'Victory', mode: 'major', kit: 'classical', style: 'classical', key: 'C', bpm: 138, loop: false, form: [{ name: 'A', nofill: true, chords: ['I V/7', 'IV V7', 'I', 'I'], lv: 3, dyn: .95, drums: { msnare: 'x.xxx.x.x.xxx.xx', bdrumS: 'x.......x.......', clash: 'x...............' }, lead: '7/0.5 11/1 9/0.5 8/0.5 11/1 10/0.5  9/0.5 7/0.5 8/1 11/2  14/4  r/4', parts: [{ r: 'lead', i: 'trumpet', short: 'tptstac', v: .84 }, { r: 'lead', i: 'horn', oct: -12, v: .6 }, { r: 'lead', i: 'glock', oct: 12, v: .4 }, { r: 'comp', i: 'harp', s: 'arp16', n: 3, lo: 60, hi: 96, v: .44 }, { r: 'bass', i: 'tuba', s: 'march', lo: 34, v: .8 }, S_('strings', .5), S_('choir', .36)] }] },
+  win: { title: 'Victory', mode: 'major', kit: 'classical', style: 'classical', key: 'C', bpm: 138, loop: false, form: [{ name: 'A', nofill: true, chords: ['I V/7', 'IV V7', 'I', 'I'], lv: 3, dyn: .95, drums: { msnare: 'x.xxx.x.x.xxx.xx', bdrumS: 'x.......x.......', clash: 'x...............' }, lead: '7/0.5 11/1 9/0.5 8/0.5 11/1 10/0.5  10/0.5 7/0.5 8/1 11/2  14/4  r/4', parts: [{ r: 'lead', i: 'trumpet', short: 'tptstac', v: .84 }, { r: 'lead', i: 'horn', oct: -12, v: .6 }, { r: 'lead', i: 'glock', oct: 12, v: .4 }, { r: 'comp', i: 'harp', s: 'arp16', n: 3, lo: 60, hi: 96, v: .44 }, { r: 'bass', i: 'tuba', s: 'march', lo: 34, v: .8 }, S_('strings', .5), S_('choir', .36)] }] },
   freed: { title: 'The noise lifts', mode: 'major', kit: 'classical', style: 'classical', key: 'D', bpm: 82, loop: false, form: [{ name: 'A', nofill: true, chords: ['bVI', 'bVII', 'I', 'V/7', 'vi', 'IV', 'V7sus4 V7', 'I', 'I'], lv: 2, dyn: .95, drums: { bdrumS: 'x...............', triM: 'x.......x.......' }, lead: '7/2 b9/2  8/2 10/2  9/1 11/2 9/1  8/1 11/2 10/1  9/1 7/2 8/1  10/2 12/2  11/2 10/1 8/1  7/4  r/4', parts: [{ r: 'lead', i: 'strings', oct: 0, v: .8 }, { r: 'lead', i: 'choir', v: .5 }, { r: 'lead', i: 'trumpet', v: .5 }, { r: 'comp', i: 'harp', s: 'arp8', n: 3, lo: 57, hi: 92, v: .54 }, { r: 'bass', i: 'strings', s: 'pedal', lo: 36, v: .6 }, { r: 'bass', i: 'trombone', s: 'pedal', lo: 38, v: .4 }, S_('strings', .36), { r: 'guide', i: 'horn', lo: 55, hi: 70, v: .56 }] }] },
-  lose: { title: 'Rest', mode: 'minor', kit: 'classical', style: 'classical', key: 'Am', bpm: 70, loop: false, form: [{ name: 'A', nofill: true, chords: ['i', 'VI', 'iv V', 'i'], lv: 0, dyn: 1.2, drums: {}, lead: '0/1 4/2 2/1  5/2 4/2  3/1 2/1 1/2  0/4', parts: [{ r: 'lead', i: 'piano', oct: 0, v: .8 }, { r: 'comp', i: 'piano', s: 'roll', n: 3, lo: 45, hi: 72, v: .5 }, S_('strings', .4), { r: 'lead', i: 'clarinet', oct: -12, v: .4 }] }] },
+  lose: { title: 'Rest', mode: 'minor', kit: 'classical', style: 'classical', key: 'Am', bpm: 70, loop: false, form: [{ name: 'A', nofill: true, chords: ['i', 'VImaj7', 'iv V', 'i'], lv: 0, dyn: 1.2, drums: {}, lead: '0/1 4/2 2/1  5/2 4/2  3/1 2/1 1/2  0/4', parts: [{ r: 'lead', i: 'piano', oct: 0, v: .8 }, { r: 'comp', i: 'piano', s: 'roll', n: 3, lo: 45, hi: 72, v: .5 }, S_('strings', .4), { r: 'lead', i: 'clarinet', oct: -12, v: .4 }] }] },
   levelup: { title: 'Level up', mode: 'major', kit: 'classical', style: 'classical', key: 'C', bpm: 150, loop: false, form: [{ name: 'A', nofill: true, nocrash: true, chords: ['I IV', 'I'], lv: 2, drums: { triM: 'x...x...x.......' }, lead: '0/0.5 2/0.5 4/0.5 7/0.5 9/0.5 10/0.5 11/1  14/4', parts: [{ r: 'lead', i: 'glock', oct: 12, v: .7 }, { r: 'lead', i: 'harp', oct: 0, v: .8 }, { r: 'lead', i: 'flute', oct: 12, v: .5 }, S_('strings', .4)] }] }
 });
 /* the ending: the seven songs join one after another, then all together */
