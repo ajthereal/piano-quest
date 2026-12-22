@@ -12,7 +12,7 @@ const Settings = {
       <label class="row">Timing delay <input type="range" id="seLat" min="0" max="300" step="5" value="${d.lat}"> <span id="seLatTxt">${d.lat} ms</span></label>
       <p class="muted small">Put the iPad or iPhone on the piano stand. No sound on iPhone? Turn off silent mode. The Practice Room has the mic check and a timing check.</p>
       <p class="muted small">Your microphone sound never leaves this device and is never recorded. Version ${CONFIG.version}</p>
-      ${CONFIG.edition === 'family' ? '<p><a class="btn small link" href="studio.html">Composer Studio (for Dad)</a></p>' : ''}<p class="muted small"><a href="privacy.html">Privacy</a> · <a href="credits.html">Credits</a></p>
+      <p class="muted small"><a href="privacy.html">Privacy</a> · <a href="credits.html">Credits</a></p>
       <div class="row-end"><button class="btn danger small" id="seReset">Reset progress</button>${Profiles.list().length > 1 && !FAMILY.some(f => f.id === Store.who) ? '<button class="btn danger small" id="seDel">Remove this bard</button>' : ''}<button class="btn gold" id="seOk">Done</button></div>`);
     $('#seTempo', o).value = String(d.tempo); $('#seKeys', o).value = d.keys;
     const chInfo = () => { $('#seChInfo', o).textContent = CHALLENGE[$('#seCh', o).value].about; };

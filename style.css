@@ -453,3 +453,4 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: #ffd166; }
 @media (max-width: 520px) { .battle .staff-box:empty { min-height: 17vh; } }
 .dlg a { color: #9fd8ff; } a.btn.link { display: inline-flex; align-items: center; text-decoration: none; color: #fff; }
 .select-screen h2 { text-shadow: 0 3px 0 #0c1033; }
+.title-screen .sub { padding: 10px 24px; margin: -6px 0 0; -webkit-touch-callout: none; }

@@ -13,7 +13,7 @@ const Studio = {
   render() {
     this.halt();
     const tabs = [['judge', 'Judge'], ['play', 'Play it in'], ['songs', 'Songs'], ['send', 'Send']];
-    UI.show(`<div class="screen studio"><div class="topbar"><span class="area-name">Composer Studio</span>${UI.micChip()}</div>
+    UI.show(`<div class="screen studio"><div class="topbar"><a class="btn small ghost link" href="index.html">Game</a><span class="area-name">Composer Studio</span>${UI.micChip()}</div>
       <div class="st-tabs">${tabs.map(t => `<button class="btn small${t[0] === this.tab ? ' gold' : ''}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div><div class="st-body" id="st"></div></div>`, 'studio');
     $$('[data-t]').forEach(b => b.onclick = () => { this.tab = b.dataset.t; this.render(); });
     ({ judge: Judging, play: PlayIn, songs: SongDesk, send: Sending })[this.tab].render($('#st'));

@@ -2,7 +2,7 @@
 
 A small JRPG for learning to read music. The Noise King stole all the music; a young bard wins it back by reading notes on the staff and playing them on a real piano, in time with the band.
 
-- `index.html`: the game. `studio.html`: the Composer Studio, where AJ steers the music.
+- `index.html`: the game. `studio.html`: the Composer Studio, where AJ steers the music. It is hidden: hold "The Stolen Songs" on the title screen for 3 seconds, or open the address.
 - Plain scripts, no build step for the web. `?dev` opens every land.
 
 | Folder | What is in it |
