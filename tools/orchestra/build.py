@@ -32,25 +32,24 @@ NOTES = {
   'spic2':    dict(src=[('vsco', 'Strings/Cello Section/spic/', r'_v2_RR2'), ('vsco', 'Strings/Violin Section/Spic/', r'_v2_rr2')], split=[55], lo=36, hi=90, step=4, len=.55, q=5),
   'pizz':     dict(src=[('vsco', 'Strings/Cello Section/pizzT/', r'_v2_RR1'), ('vsco', 'Strings/Violin Section/Pizz/', r'_v2_rr1')], split=[57], lo=36, hi=90, step=4, len=1.1, q=5),
   'trem':     dict(src=[('vsco', 'Strings/Cello Section/trem/', r'v[23].*\.wav'), ('vsco', 'Strings/Violin Section/Trem/', r'v2.*\.wav')], split=[57], lo=40, hi=84, step=6, len=3.6, q=6),
-  'upright':  dict(src=[('vsco', 'Strings/Solo Contrabass/Pizz/', r'_v3_rr1')], lo=26, hi=62, step=4, len=1.7, q=5),
+  'upright':  dict(src=[('vsco', 'Strings/Solo Contrabass/Pizz/', r'_v[123]_rr1')], lo=26, hi=62, step=3, len=1.7, q=5, loud=True),
   'flute':    dict(src=[('vsco', 'Woodwinds/Flute/susvib/', r'_v1_1')], lo=58, hi=98, step=3, len=3.6, q=6),
   'oboe':     dict(src=[('vsco', 'Woodwinds/Oboe/Vib/', r'_v3_')], lo=56, hi=92, step=3, len=3.2, q=6),
   'clarinet': dict(src=[('vsco', 'Woodwinds/Clarinet/susLong/', r'_v2_')], lo=48, hi=88, step=3, len=3.2, q=6),
   'bassoon':  dict(src=[('vsco', 'Woodwinds/Bassoon/stac/', r'_v[23]_rr1')], lo=34, hi=68, step=4, len=.7, q=6),
-  'horn':     dict(src=[('vsco', 'Brass/F Horn/sus/', r'_v2_1')], lo=38, hi=79, step=4, len=3.6, q=6),
+  'horn':     dict(src=[gm('french_horn')], lo=40, hi=80, step=4, len=3.2, q=6, exact=True),
   'trumpet':  dict(src=[('vsco', 'Brass/Trumpet/sus/', r'_v3_rr1')], lo=54, hi=86, step=3, len=2.8, q=6),
   'tptstac':  dict(src=[('vsco', 'Brass/Trumpet/stac/', r'_v3_rr1')], lo=54, hi=86, step=3, len=.5, q=6),
   'mute':     dict(src=[('vsco', 'Brass/Trumpet/harmonM-sus/', r'\.wav')], lo=54, hi=86, step=4, len=2.6, q=6),
   'trombone': dict(src=[('vsco', 'Brass/Tenor Trombone/sus/', r'_v3_1')], lo=34, hi=67, step=4, len=2.8, q=6),
   'tuba':     dict(src=[('vsco', 'Brass/Tuba/stac/', r'_v[23]_rr1')], lo=28, hi=55, step=4, len=.7, q=6),
   'harp':     dict(src=[('vsco', 'Strings/Harp/', r'_mf')], lo=36, hi=100, step=4, len=2.4, q=6),
-  'glock':    dict(src=[('vcsl', ST + 'Glockenspiel/', r'medium')], lo=72, hi=112, step=4, len=1.8, q=5),
-  'vibes':    dict(src=[('vcsl', ST + 'Vibraphone/Soft Mallets/', r'_v2_')], lo=50, hi=92, step=3, len=2.6, q=6),
-  'marimba':  dict(src=[('vcsl', ST + 'Marimba/', r'_med_')], lo=40, hi=98, step=4, len=1.0, q=5),
-  'xylo':     dict(src=[('vcsl', ST + 'Xylophone/Hard Mallets/', r'_ff_')], lo=60, hi=104, step=4, len=.7, q=5),
-  'tbell':    dict(src=[('vcsl', ST + 'Tubular Bells 1/', r'_f+_')], lo=55, hi=80, step=2, len=3.6, q=6),
-  'timpani':  dict(src=[('vsco', 'Percussion/Timpani/', r'_Hit_v3_rr1')], lo=30, hi=62, step=1, len=1.9, q=5, free=True),
-  'timproll': dict(src=[('vsco', 'Percussion/Timpani/Rolls/', r'_v3_')], lo=30, hi=62, step=1, len=3.0, q=6, free=True),
+  'glock':    dict(src=[('vcsl', ST + 'Glockenspiel/', r'medium')], lo=72, hi=112, step=4, len=1.8, q=5, exact=True),
+  'vibes':    dict(src=[('vcsl', ST + 'Vibraphone/Soft Mallets/', r'_v2_')], lo=50, hi=92, step=3, len=2.6, q=6, exact=True),
+  'marimba':  dict(src=[('vcsl', ST + 'Marimba/', r'_med_')], lo=40, hi=98, step=4, len=1.0, q=5, exact=True),
+  'xylo':     dict(src=[('vcsl', ST + 'Xylophone/Hard Mallets/', r'_ff_')], lo=60, hi=104, step=4, len=.7, q=5, exact=True),
+  'tbell':    dict(src=[('vcsl', ST + 'Tubular Bells 1/', r'_f+_')], lo=55, hi=80, step=2, len=3.6, q=6, exact=True),
+  'timpani':  dict(src=[gm('timpani')], lo=36, hi=60, step=4, len=1.9, q=5, exact=True),
   'organ':    dict(src=[('vcsl', 'Aerophones/Edge-blown Aerophones/Pipe Organ/Loud Pedal/', r'\.wav'), ('vcsl', 'Aerophones/Edge-blown Aerophones/Pipe Organ/Loud/', r'\.wav')], split=[48], lo=24, hi=88, step=5, len=3.6, q=6),
   'harpsi':   dict(src=[('vcsl', Z + 'Harpsichord, French/Sustains/', r'_rr1')], lo=36, hi=90, step=4, len=2.0, q=5),
   'recorder': dict(src=[('vcsl', 'Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/', r'Main')], lo=62, hi=94, step=3, len=2.8, q=6),
@@ -183,6 +182,9 @@ def finish(x, sec, level=None, rms=None):
         pk = np.abs(x).max(); x = x * (.97 / pk) if pk > .97 else x
     else: x *= level / (np.abs(x).max() or 1)
     return x
+def speak(x, want):
+    """cut a slow start so the note reaches its body after `want` ms at most. Returns (samples, ms until it speaks)"""
+    w = int(.01 * SR); y = x[:int(1.2 * SR)]; e = np.sqrt(np.convolve(y * y, np.ones(w) / w, 'same')); i = int(np.argmax(e > .45 * e.max())); cut = max(0, i - int(want * SR / 1000)); return x[cut:], int((i - cut) / SR * 1000)
 def pack(name, parts, q):
     """parts: [(info, samples)]. A click marks time 0, so the game can find where the decoder really starts."""
     gap = np.zeros(int(.05 * SR)); head = np.zeros(int(.12 * SR)); head[int(.02 * SR):int(.02 * SR) + 24] = .9
@@ -200,7 +202,7 @@ def notes(args):
         det = []
         for f in fs:
             x = trim(read(f)); nm = name_midi(f); seg = x[int(.08 * SR):int(.08 * SR) + 20000] if len(x) > .5 * SR else x[int(.02 * SR):]
-            f0 = yin(seg, 26, 2400) if len(seg) > 6000 else yin(np.pad(seg, (0, 6000)), 40, 2400)
+            f0 = 0 if s.get('exact') and s['src'][0][0] == 'gm' else yin(seg, 26, 2400) if len(seg) > 6000 else yin(np.pad(seg, (0, 6000)), 40, 2400)
             det.append([f, x, nm, 69 + 12 * np.log2(f0 / 440) if f0 else None])
         if not s.get('free'):
             off = [round((m - nm) / 12) * 12 for _, _, nm, m in det if nm is not None and m is not None and abs(((m - nm + 6) % 12) - 6) < 1]
@@ -211,16 +213,24 @@ def notes(args):
                 if nm is None: continue
                 mid = nm + off; hz = 440 * 2 ** ((mid - 69) / 12); seg = x[int(.1 * SR):int(.1 * SR) + 24000] if len(x) > .7 * SR else x
                 r = yin(seg if len(seg) > 9000 else np.pad(seg, (0, 9000)), hz * .92, hz * 1.09); c = 69 + 12 * np.log2(r / 440) if r else mid
-                mid = c if abs(c - mid) < .7 else mid
+                mid = c if abs(c - mid) < .7 and not s.get('exact') and s['src'][grp][0] != 'gm' else mid
             if mid is not None: got.append((mid, grp, x, os.path.basename(f)))
     if s.get('split'):   # which section plays which part of the range
         b = [-1] + s['split'] + [999]; got = [g for g in got if b[g[1]] <= g[0] < b[g[1] + 1]]
+    if s.get('loud'):
+        best = {}
+        for g in got:
+            v = int(re.search(r'_v(\d)', g[3])[1]); k = round(g[0])
+            if k not in best or v > best[k][0]: best[k] = (v, g)
+        got = [g for _, g in best.values()]
     got.sort(key=lambda g: g[0]); got = [g for g in got if s['lo'] - 3 <= g[0] <= s['hi'] + 3]
     keep = []
     for g in got:
         if not keep or g[0] - keep[-1][0] >= s['step'] - .6: keep.append(g)
-    idx, size, sec = pack(name, [({'m': round(g[0], 2)}, finish(g[2], s['len'], rms=.16)) for g in keep], s['q'])
-    return name, {'notes': [[i['m'], i['o'], i['d']] for i in idx]}, size, sec, ' '.join(f"{g[0]:.1f}" for g in keep)
+    want = s.get('speak', 22 if s['len'] <= 1.3 else 60); parts = []
+    for g in keep: x, ms = speak(g[2], want); parts.append(({'m': round(g[0], 2), 'a': ms}, finish(x, s['len'], rms=.16)))
+    idx, size, sec = pack(name, parts, s['q'])
+    return name, {'notes': [[i['m'], i['o'], i['d'], i['a']] for i in idx]}, size, sec, ' '.join(f"{g[0]:.1f}" for g in keep)
 def hits(args):
     name, s, src = args; parts = []
     for key, (mix, sec, level) in s.items():
@@ -262,7 +272,7 @@ def main():
         for name, d, size, sec, note in list(ex.map(notes, jobs)) + list(ex.map(hits, hj)):
             data[name] = d; tot += size; print(f'{name:10} {size / 1024:6.0f} KB {sec:5.1f}s  {note[:150]}')
     body = ',\n'.join(f' {json.dumps(k)}: {json.dumps(v, separators=(",", ":"))}' for k, v in sorted(data.items()))
-    open(data_file, 'w').write('/* ==== ORCHESTRA DATA: made by tools/orchestra/build.py, do not edit by hand ====\n   notes: [midi, start, length]. hits: key: [start, length] (seconds in assets/orchestra/<name>.mp3) */\n\'use strict\';\nconst ORCHESTRA = {\n' + body + '\n};\n')
+    open(data_file, 'w').write('/* ==== ORCHESTRA DATA: made by tools/orchestra/build.py, do not edit by hand ====\n   notes: [midi, start, length, ms until it speaks]. hits: key: [start, length] (seconds in assets/orchestra/<name>.mp3) */\n\'use strict\';\nconst ORCHESTRA = {\n' + body + '\n};\n')
     print(f'{tot / 1e6:.1f} MB')
 
 if __name__ == '__main__': main()
