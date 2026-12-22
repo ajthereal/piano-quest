@@ -79,6 +79,13 @@ def coast1():
     for bx, by, s_ in ((134, 170, 1), (278, 168, .9)):   # little sailing boats
         mid.poly([(bx - 13 * s_, by), (bx + 14 * s_, by), (bx + 9 * s_, by + 4 * s_), (bx - 9 * s_, by + 4 * s_)], '#5a2c50'); mid.rect(bx - 13 * s_, by, 27 * s_, 1, '#ffc090'); mid.line(bx, by, bx, by - 24 * s_, '#4a2448')
         mid.poly([(bx + 2, by - 23 * s_), (bx + 14 * s_, by - 3), (bx + 2, by - 3)], '#ffe0c0'); mid.poly([(bx - 2, by - 18 * s_), (bx - 11 * s_, by - 3), (bx - 2, by - 3)], '#d8849c'); mid.rect(bx - 10 * s_, by + 6 * s_, 20 * s_, 1, '#704468')
+    # a palm islet in the middle of the bay, and gulls heading home
+    mid.ell(178, 172, 26, 4, '#4c3460'); mid.ell(176, 170, 19, 4, '#6c4c70'); mid.rect(156, 175, 44, 1, '#f8c8a0')
+    for px, h, lean in ((172, 22, -6), (184, 16, 7)):
+        stroke(mid, bez([(px, 169), (px - lean * .2, 169 - h * .6), (px + lean, 169 - h)], 10), '#4a2448', 2)
+        for k, (dx, dy) in enumerate(((-11, 3), (-7, -5), (2, -7), (10, -3), (11, 5))): stroke(mid, bez([(px + lean, 169 - h), (px + lean + dx * .6, 169 - h + dy - 4), (px + lean + dx, 169 - h + dy)], 8), '#3c2c54', 2)
+    for gx_, gy_, q_ in ((150, 92, 6), (166, 100, 4), (282, 80, 5), (297, 87, 3)):
+        stroke(mid, bez([(gx_ - q_, gy_), (gx_ - q_ * .5, gy_ - q_ * .6), (gx_, gy_)], 6), '#4a2c5c'); stroke(mid, bez([(gx_, gy_), (gx_ + q_ * .5, gy_ - q_ * .6), (gx_ + q_, gy_)], 6), '#4a2c5c'); mid.rect(gx_ - 1, gy_, 3, 2, '#4a2c5c')
     # ---- near: sand, bar, drums, boards and palms
     near = Layer(); SA = ['#ffe6a8', '#f4bc80', '#d8946c', '#b47064', '#8c5460', '#603c56']
     edge = 196 + noise1(17, W, 70) * 2.4; m = yy >= edge[None, :]

@@ -109,7 +109,7 @@ def neon2():
     mid = Layer(); CUR = ['#ff6a70', '#d0344e', '#a02046', '#741840', '#4e1036', '#30092a']
     x0, x1 = 82, 354
     fold = np.sin((xx - x0) / 5.4 + np.sin((xx - x0) / 17.0) * 1.3 + noise2(7, W, H, 30, 70) * 1.1)
-    v = .58 - fold * .3 + np.clip(np.hypot((xx - 218) / 200.0, (yy - 140) / 140.0) - .25, 0, 1) * .5
+    v = .66 - fold * .2 + np.clip(np.hypot((xx - 218) / 200.0, (yy - 140) / 140.0) - .25, 0, 1) * .5
     cur = (xx >= x0) & (xx < x1) & (yy >= 26) & (yy < 184); mid.shade(cur, np.clip(v, 0, .999), CUR)
     # the valance with its gold fringe
     for i in range(8):
@@ -236,7 +236,7 @@ def neon3():
     far.light(240, 172, 220, '#e070a0', .3, 4, 34)
     row(176, 4, 30, ['#564490', '#3c337a'], ['#ffd890', '#ff9eb0', '#8fd8ff'], .26, 2)
     row(190, 2, 24, ['#3c3478', '#282660'], ['#ffe7a3', '#ffb765', '#ff7ab0', '#6fe0ff'], .3, 3, 14, 32)
-    for x, c in ((24, '#ff5fae'), (150, '#4fe3ff'), (206, '#ffd24f'), (300, '#7dffb0'), (452, '#ff5fae')): far.rect(x, 177, 12, 3, c); far.light(x + 6, 178, 12, c, .5, 3, 9)
+    for x, y, c in ((26, 168, '#ff5fae'), (152, 172, '#4fe3ff'), (206, 176, '#ffd24f'), (300, 170, '#7dffb0'), (452, 166, '#ff5fae')): far.rect(x - 1, y - 1, 7, 9, '#1c1a48'); note(far, x + 2, y, c, 1); far.light(x + 3, y + 3, 10, c, .45, 3)
     # ---- mid: the neighbour roofs, water tower, billboard, chimneys, the weather vane
     mid = Layer(); BD = ['#8a78c8', '#584c94', '#3c3474', '#282458', '#181640']; BRK = ['#a86090', '#7c4074', '#5a2c60', '#3e1e4c', '#281438']
     def outline_block(x, y, w, h, cols): mid.rect(x, y, w, h, cols[2]); mid.rect(x + w - 3, y, 3, h, cols[1]); mid.rect(x, y, 2, h, cols[3])
@@ -264,6 +264,9 @@ def neon3():
     for x, y0, w, h in ((327, 56, 3, 74), (454, 56, 3, 74), (330, 53, 124, 3)): mid.rect(x, y0, w, h, '#ff6fbc'); mid.rect(x + 1 if w < h else x, y0 if w < h else y0 + 1, 1 if w < h else w, h if w < h else 1, '#ffe0f4')
     mid.rect(324, 130, 136, 4, BD[2]); mid.rect(324, 130, 136, 1, BD[0]); [mid.rect(x, 120, 1, 10, BD[1]) for x in range(326, 462, 11)]; mid.rect(324, 120, 136, 1, BD[1])
     for x in range(348, 448, 32): mid.line(x, 130, x, 136, BD[4]); mid.rect(x - 3, 136, 7, 3, BD[4]); mid.rect(x - 2, 139, 5, 1, '#fff0b0'); mid.light(x, 142, 13, '#ffd070', .45, 3)
+    for x in (436, 444): mid.rect(x, 132, 2, 54, BD[1])
+    for y in range(136, 186, 6): mid.rect(437, y, 8, 1, BD[1])
+    CT = '#140e30'; mid.ell(356, 116, 9, 5, CT); mid.ell(348, 112, 4, 4, CT); mid.poly([(344, 111), (345, 105), (348, 109)], CT); mid.poly([(349, 109), (352, 105), (352, 112)], CT); stroke(mid, bez([(364, 118), (372, 120), (370, 128), (374, 132)], 10), CT, 2); mid.rect(346, 112, 1, 1, '#ffe070'); mid.rect(350, 112, 1, 1, '#ffe070')
     # chimneys
     def chimney(x, y, w, top, pots=2):
         mid.rect(x, top, w, y - top, BRK[2]); mid.bricks(x, y, w, y - top, [BRK[1], BRK[3]], 8, 4, x, .55); mid.rect(x + w - 3, top, 3, y - top, BRK[1]); mid.rect(x, top, 3, y - top, BRK[3]); mid.rect(x - 3, top - 4, w + 6, 4, BD[2]); mid.rect(x - 3, top - 4, w + 6, 1, BD[0])
