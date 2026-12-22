@@ -4,21 +4,16 @@
    Layout: rows of N bars (page), or one long strip (scroll). */
 'use strict';
 const SG = { G: 7, LINE: 14, BEAT: 66, BARPAD: 26, STAFF_H: 56, GAP: 72 };
-const TREBLE_CLEF = 'M 15 68 C 9 74 13 82 21 80 C 29 78 27 68 26 58 L 31 6 C 32 -6 36 -14 40 -10 C 44 -5 38 6 30 14 C 20 24 8 32 10 44 C 12 56 30 56 34 46 C 37 38 28 32 22 38 C 17 43 22 50 28 48';
-const BASS_CLEF = 'M 9 14 C 9 3 18 -1 25 1 C 37 4 39 20 31 31 C 25 39 15 45 4 51';
 const SHARP_STEPS = [38, 35, 39, 36, 33, 37, 34];   // treble: F5 C5 G5 D5 A4 E5 B4 (bass: 14 steps lower)
 const FLAT_STEPS = [34, 37, 33, 36, 32, 35, 31];
 function accPath(sign, x, y) {
-  if (sign === '#') return `<g class="accg" transform="translate(${x} ${y})"><path d="M-3 -13 V12 M3 -14 V11" stroke-width="1.8"/><path d="M-7 -2 L7 -6 M-7 6 L7 2" stroke-width="3.6"/></g>`;
-  if (sign === 'b') return `<g class="accg" transform="translate(${x} ${y})"><path d="M-4 -18 V6" stroke-width="1.8"/><path d="M-4 6 C 7 0 8 -9 -4 -3" stroke-width="2.6" fill="none"/></g>`;
-  return `<g class="accg" transform="translate(${x} ${y})"><path d="M-3.5 -13 V5 M3.5 -5 V13" stroke-width="1.8"/><path d="M-3.5 -2 L3.5 -4 M-3.5 5 L3.5 3" stroke-width="3.6"/></g>`;
+  const k = sign === '#' ? 'sharp' : sign === 'b' ? 'flat' : 'natural';
+  return glyph(k, x - GLYPH[k].w / 2, y, 'accg');
 }
-function restPath(dur, x, yTop) {
-  const y = yTop;
-  if (dur >= 4) return `<rect class="rest" x="${x - 8}" y="${y + 14}" width="16" height="7"/>`;
-  if (dur >= 2) return `<rect class="rest" x="${x - 8}" y="${y + 21}" width="16" height="7"/>`;
-  if (dur >= 1) return `<path class="rest-q" d="M${x - 3} ${y + 10} L${x + 5} ${y + 20} L${x - 2} ${y + 28} L${x + 5} ${y + 38} C${x - 6} ${y + 34} ${x - 6} ${y + 44} ${x + 1} ${y + 46}"/>`;
-  return `<g class="rest-e"><circle cx="${x - 3}" cy="${y + 22}" r="3.6"/><path d="M${x - 3} ${y + 22} C${x + 1} ${y + 25} ${x + 5} ${y + 22} ${x + 6} ${y + 19} L${x - 1} ${y + 40}"/></g>`;
+/* rests hang from (whole) or sit on (half) their own lines; y0 is the staff's top line */
+function restPath(dur, x, y0) {
+  const k = dur >= 4 ? 'restW' : dur >= 2 ? 'restH' : dur >= 1 ? 'restQ' : 'restE';
+  return glyph(k, x - GLYPH[k].w / 2, y0 + (dur >= 4 ? SG.LINE : SG.LINE * 2), 'rest');
 }
 
 const Staff = {
@@ -34,14 +29,13 @@ const Staff = {
     let s = '';
     for (let i = 0; i < 5; i++) s += `<line class="sl" x1="${x0}" x2="${x1}" y1="${y0 + i * SG.LINE}" y2="${y0 + i * SG.LINE}"/>`;
     if (headW) {
-      if (clef === 'bass') s += `<g transform="translate(${x0 + 8} ${y0})"><path class="clef bassclef" d="${BASS_CLEF}"/><circle class="clefdot" cx="10" cy="14" r="5"/><circle class="clefdot" cx="42" cy="7" r="2.6"/><circle class="clefdot" cx="42" cy="21" r="2.6"/></g>`;
-      else s += `<g transform="translate(${x0 + 8} ${y0 - 6}) scale(1.05)"><path class="clef" d="${TREBLE_CLEF}"/></g>`;
+      s += clef === 'bass' ? glyph('bass', x0 + 10, y0 + SG.LINE, 'clef') : glyph('treble', x0 + 10, y0 + SG.LINE * 3, 'clef');
       const k = KEYS[sc.key], shift = clef === 'bass' ? -14 : 0, top = Staff.top(clef);
       for (let i = 0; i < nAcc; i++) {
         const d = (k.sig > 0 ? SHARP_STEPS[i] : FLAT_STEPS[i]) + shift;
         s += accPath(k.sig > 0 ? '#' : 'b', x0 + 62 + i * 13, y0 + (top - d) * SG.G);
       }
-      if (opts.time !== false) { const tx = x0 + 60 + nAcc * 13 + 14; s += `<text class="ts" x="${tx}" y="${y0 + 26}" text-anchor="middle">4</text><text class="ts" x="${tx}" y="${y0 + 54}" text-anchor="middle">4</text>`; }
+      if (opts.time !== false) { const tx = x0 + 60 + nAcc * 13 + 14; const gx = tx - GLYPH.four.w / 2; s += glyph('four', gx, y0 + SG.LINE, 'ts') + glyph('four', gx, y0 + SG.LINE * 3, 'ts'); }
     }
     return s;
   },
@@ -66,7 +60,7 @@ const Staff = {
       for (let ld = top + 2; ld <= nt.d; ld += 2) { const ly = yOf(ld); g += `<line class="ledger" x1="${x - 13}" x2="${x + 13}" y1="${ly}" y2="${ly}"/>`; }
       if (nt.sign) g += accPath(nt.sign, x - 18, y);
       const hollow = nt.dur >= 2;
-      g += `<ellipse class="head${hollow ? ' hollow' : ''}" cx="${x}" cy="${y}" rx="8.2" ry="6" transform="rotate(-20 ${x} ${y})"/>`;
+      const hk = nt.dur >= 4 ? 'headW' : hollow ? 'headH' : 'headB'; g += glyph(hk, x - GLYPH[hk].w / 2, y, 'head');
       const dotted = Math.abs(nt.dur - 1.5) < 1e-6 || Math.abs(nt.dur - 3) < 1e-6 || Math.abs(nt.dur - 0.75) < 1e-6;
       if (dotted) { const onLine = (top - nt.d) % 2 === 0; g += `<circle class="dot" cx="${x + 14}" cy="${onLine ? y - 5 : y}" r="2.6"/>`; }
       if (nt.dur < 4) {
@@ -84,7 +78,7 @@ const Staff = {
         // a stem reaches at least the middle line
         if (pair[i] === undefined && Math.abs(nt.d - mid) > 6) y2 = up ? Math.min(y2, yOf(mid)) : Math.max(y2, yOf(mid));
         g += `<line class="stem" x1="${sx}" x2="${sx}" y1="${y}" y2="${y2}"/>`;
-        if (nt.dur <= 0.5 && pair[i] === undefined) g += up ? `<path class="flag" d="M${sx} ${y2} c1 9 14 13 13 27"/>` : `<path class="flag" d="M${sx} ${y2} c1 -9 14 -13 13 -27"/>`;
+        if (nt.dur <= 0.5 && pair[i] === undefined) g += glyph(up ? 'flagUp' : 'flagDown', sx - 1, y2);
       }
       if (opts.names) g += `<text class="nname" x="${x}" y="${opts.nameY}" text-anchor="middle">${stepName(nt.d, nt.alter)}</text>`;
       g += '</g>';

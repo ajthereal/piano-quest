@@ -2625,6 +2625,97 @@
     }
    },
    "source": "monsters3"
+  },
+  "kitten": {
+   "file": "sprites/kitten/kitten_sheet.png",
+   "frame_w": 28,
+   "frame_h": 24,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 5,
+     "durations_ms": [
+      700,
+      420,
+      600,
+      420,
+      130
+     ]
+    },
+    "cast": {
+     "row": 1,
+     "frames": 2,
+     "durations_ms": [
+      200,
+      200
+     ]
+    },
+    "hurt": {
+     "row": 2,
+     "frames": 2,
+     "durations_ms": [
+      260,
+      200
+     ]
+    },
+    "cheer": {
+     "row": 3,
+     "frames": 4,
+     "durations_ms": [
+      140,
+      170,
+      140,
+      140
+     ]
+    }
+   },
+   "source": "kitten"
+  },
+  "kitten_map": {
+   "file": "sprites/kitten/kitten_map_sheet.png",
+   "frame_w": 16,
+   "frame_h": 13,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 4,
+     "durations_ms": [
+      800,
+      500,
+      600,
+      130
+     ]
+    },
+    "walk_left": {
+     "row": 1,
+     "frames": 4,
+     "durations_ms": [
+      130,
+      130,
+      130,
+      130
+     ]
+    },
+    "walk_right": {
+     "row": 2,
+     "frames": 4,
+     "durations_ms": [
+      130,
+      130,
+      130,
+      130
+     ]
+    },
+    "idle_right": {
+     "row": 3,
+     "frames": 2,
+     "durations_ms": [
+      800,
+      500
+     ]
+    }
+   },
+   "source": "kitten_map"
   }
  },
  "images": {

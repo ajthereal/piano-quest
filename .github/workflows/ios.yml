@@ -1,0 +1,43 @@
+# Builds the iPhone and iPad app on a Mac in the cloud (no Mac needed at home).
+# "check" compiles it and needs no Apple account. "testflight" signs it and sends it to App Store Connect.
+# See docs/APP_STORE.md for the four secrets.
+name: iPhone and iPad app
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: check (does it compile?) or testflight (send to Apple)
+        type: choice
+        options: [check, testflight]
+        default: check
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run www && npx cap sync ios
+      - name: Compile only
+        if: inputs.what == 'check'
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Sign and send to TestFlight
+        if: inputs.what == 'testflight'
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in KEY_ID ISSUER KEY_P8 TEAM; do if [ -z "${!v}" ]; then echo "::error::The secret for $v is missing. See docs/APP_STORE.md"; exit 1; fi; done
+          K="$RUNNER_TEMP/key.p8"; printf '%s' "$KEY_P8" > "$K"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/pq.xcarchive" DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}" archive
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>$TEAM</string><key>signingStyle</key><string>automatic</string></dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/pq.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}"

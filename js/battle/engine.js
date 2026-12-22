@@ -104,12 +104,19 @@ class Plan {
   put(mode, extra) { const b = this.next++; this.bars[b] = Object.assign({ mode, bar: b }, extra || {}); return b; }
   band(n, extra) { for (let i = 0; i < n; i++) this.put('band', Object.assign({ form: this.formBar() }, extra || {})); }
   intro(n) { this.band(n, { intro: true }); }
-  /* write the next phrase */
-  compose() {
+  /* write the next phrase. x: { chords (keep these), soft (fewer notes, for calm magic) } */
+  compose(x) {
+    x = x || {};
     const d = this.def, P = d.bars || 1, solo = (this.song.solo && this.song.solo[P]) || [['I']];
-    const prog = solo[Math.floor(Math.random() * solo.length)].slice();
-    const tier = Math.max(1, (d.tier || 1) - this.drop);
-    const ph = Composer.compose({ tier, key: this.key, bars: P, chords: prog, style: d.style || this.song.style || 'classical', density: Math.max(0.1, (d.density || 0.4) - this.drop * 0.15) });
+    const prog = x.chords || solo[Math.floor(Math.random() * solo.length)].slice();
+    // the gentle help: one step of notes easier, but the clef never changes in the middle of a battle
+    const hands = (d.tier || 1) >= 5, tier = Math.max(1, (d.tier || 1) - (hands ? 0 : this.drop)), style = d.style || this.song.style || 'classical';
+    if (!x.chords && typeof Phrasebook !== 'undefined') {   // now and then, a phrase a person wrote or loved in the Composer Studio
+      const own = Phrasebook.pick({ tier, bars: P, style, key: this.key });
+      if (own) return own;
+    }
+    const ph = Composer.compose({ tier, key: this.key, bars: P, chords: prog, style, favour: d.favour,
+      density: Math.max(0.1, (d.density || 0.4) - this.drop * (hands ? 0.3 : 0.15) - (x.soft || 0)) });
     ph.dropped = this.drop > 0;
     return ph;
   }
@@ -130,6 +137,14 @@ class Plan {
     rec.end = start + P * 4;
     this.phrases.push(rec);
     return rec;
+  }
+  /* magic was chosen for a phrase that is about to appear: write it again in that magic's style, over the same chords */
+  recast(rec, x) {
+    const old = rec.evs;
+    rec.ph = this.compose(Object.assign({ chords: rec.ph.chords }, x));
+    this.judge.ev = this.judge.ev.filter(e => old.indexOf(e) < 0);
+    rec.evs = this.judge.add(rec.ph, rec.start, this.beatPerf);
+    this.judge.ev.sort((a, b) => a.t - b.t);
   }
   /* plan until at least bar `upTo` exists */
   ensure(upTo) {

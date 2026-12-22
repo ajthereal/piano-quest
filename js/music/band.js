@@ -211,12 +211,12 @@ const Band = {
       if (k && k !== '.') Drum.hit(k, t, 0.9, M);
     }
     // sub bass on each beat (low enough that the pitch detector cannot hear it), dropped when the left hand plays the bass
-    if (pos % 4 === 0 && !sp.lh) {
+    if (pos % 4 === 0 && !sp.lh && !sp.quiet) {
       const root = 28 + mod(chord.rootPc - 4, 12);   // E1..D#2
       Snd.tone('square', root, t, q * (sp.mode === 'listen' ? 2.2 : 1.6), 0.1, M, { a: 0.004, r: 0.05 }, true);
     }
     // high chord ticks: never a pitch class the player should play right now
-    if (sp.mode === 'listen' && kit.sparkle.indexOf(pos) >= 0) {
+    if (sp.mode === 'listen' && !sp.quiet && kit.sparkle.indexOf(pos) >= 0) {
       const beat = bar * 4 + pos / 4, avoid = (sp.avoid && sp.avoid(beat)) || [];
       const tones = chord.pcs.filter(pc => avoid.indexOf(pc) < 0).slice(0, 2);
       tones.forEach((pc, i) => {

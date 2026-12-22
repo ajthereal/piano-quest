@@ -1,0 +1,7 @@
+{
+  "appId": "com.alvacy.pianoquest",
+  "appName": "Piano Quest",
+  "webDir": "www",
+  "backgroundColor": "#141a3a",
+  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false }
+}

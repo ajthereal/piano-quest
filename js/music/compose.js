@@ -66,8 +66,8 @@
   function pickCell(tier, style, wantN, final) { const { ok, w } = cellsFor(tier, style, wantN, final); return wpick(ok, w); }
 
   /* bar rhythm plan: motif A, then repeat / vary / contrast, last bar a cadence cell */
-  function rhythmPlan(bars, tier, style, density) {
-    const nWant = 2 + density * 4.5;   // notes per bar
+  function rhythmPlan(bars, tier, style, density, taste) {
+    const nWant = Math.max(1.5, 2 + density * 4.5 + ((taste && taste.busy) || 0));   // notes per bar
     if (bars === 1) return [pickCell(tier, style, nWant, true)];
     const A = pickCell(tier, style, nWant, false);
     const out = [A];
@@ -248,6 +248,22 @@
     return out;
   }
 
+  /* what the composer (a person) asked for in the Studio: numbers around 0, each about -1..1
+     smooth: fewer leaps. lively: more movement and range. ending: a clear walk home. busy: notes per bar */
+  function tasteScore(mel, sl, t) {
+    const n = mel.length; let leaps = 0, still = 0;
+    for (let i = 1; i < n; i++) { const a = Math.abs(mel[i].s - mel[i - 1].s); if (a > 2) leaps++; if (a === 0) still++; }
+    const ss = mel.map(m => m.s), span = Math.max(...ss) - Math.min(...ss);
+    let x = -(t.smooth || 0) * 2.5 * leaps + (t.lively || 0) * (0.7 * Math.min(6, span) - 2.5 * still);
+    if (t.ending && n > 1) { const last = mod(mel[n - 1].s, 7), step = Math.abs(mel[n - 1].s - mel[n - 2].s) === 1; x += t.ending * ((last === 0 ? 2 : -1) + (step ? 1.5 : 0) + (sl[n - 1].dur >= 2 ? 1 : -0.5)); }
+    return x;
+  }
+  /* bring in the notes this player still finds tricky (midi numbers), without breaking the tune */
+  function favourScore(mel, ctx, midis) {
+    let hit = 0; mel.forEach(m => { if (midis.indexOf(ctx.spell(m.s, m.shift).midi) >= 0) hit++; });
+    return Math.min(3, hit) * 2.2;
+  }
+
   /* one candidate melody: a guided random walk */
   function walk(sl, ch, ctx, P, sLo, sHi, seedFrom) {
     const mel = [];
@@ -375,10 +391,11 @@
     const P = { tier, bars, leap: td.leap + (styleName === 'jazz' ? 1 : 0), span: td.span, cadence, styleDef, bass, acc: td.acc * styleDef.chroma,
       pentaSet: ctx.minor ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5], sLo, sHi };
     if (tier === 1) { P.leap = 2; }
+    const taste = spec.taste || (typeof Phrasebook !== 'undefined' ? Phrasebook.taste(styleName) : null);
     let best = null, bestSc = -1e9, pool = [];
     const N = spec.tries || 70;
     for (let t = 0; t < N; t++) {
-      if (t % 12 === 0 || !P.plan) P.plan = rhythmPlan(bars, tier, styleName, density);
+      if (t % 12 === 0 || !P.plan) P.plan = rhythmPlan(bars, tier, styleName, density, taste);
       const sl = slotsOf(P.plan);
       if (td.hand === 'both' && sl.some(s => s.rest && s.pos === 0)) { P.plan = null; continue; }
       const snd = sl.filter(s => !s.rest);
@@ -395,7 +412,9 @@
       }
       const mel = walk(sl, ch, ctx, P, sLo, sHi, seed);
       addChroma(mel, sl, ch, ctx, P);
-      const sc = score(mel, snd, ch, ctx, P) + rnd() * 0.5;
+      let sc = score(mel, snd, ch, ctx, P) + rnd() * 0.5;
+      if (taste) sc += tasteScore(mel, snd, taste);
+      if (spec.favour) sc += favourScore(mel, ctx, spec.favour);
       pool.push({ sc, mel, sl });
       if (sc > bestSc) { bestSc = sc; best = { mel, sl }; }
     }
@@ -433,6 +452,6 @@
     return [...map.values()].sort((a, b) => a.beat - b.beat);
   }
 
-  const API = { compose, TIER, CELLS, STYLE, eventsOf, setRandom(f) { rnd = f; } };
+  const API = { compose, TIER, CELLS, STYLE, eventsOf, leftHand, signs, setRandom(f) { rnd = f; } };
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, { Composer: API });
 })(typeof window !== 'undefined' ? window : globalThis);
