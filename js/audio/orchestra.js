@@ -67,7 +67,7 @@ const Orch = {
     if (!I) return; const src = I.of || inst, buf = this.bufs[src], out = Mix.chan(inst, I.pan, I.rev, o.bus);
     if (!buf) { SYNTH.plain(midi, t, dur, vel * I.g, out, I.hold); return; }
     const N = ORCHESTRA[src].notes; let n = N[0]; for (let i = 1; i < N.length; i++) if (Math.abs(N[i][0] - midi) < Math.abs(n[0] - midi)) n = N[i];
-    const rate = Math.pow(2, (midi - n[0]) / 12 + ((I.cents || 0) + (o.cents || 0)) / 1200), pre = n[3] / 1000 / rate, at = Math.max(c.currentTime, t - pre), avail = n[2] / rate, off = Math.max(0, n[1] + (this.shift[src] || 0)), v = Math.max(.0002, I.g * Math.pow(vel, 1.25));
+    const rate = Math.pow(2, (midi - n[0]) / 12 + ((I.cents || 0) + (o.cents || 0)) / 1200), pre = n[3] / 1000 / rate, at = Math.max(c.currentTime, t - pre), avail = n[2] / rate, off = Math.max(0, n[1] + (this.shift[src] || 0)), v = Math.max(.0002, I.g * Math.pow(vel, 1.25) * (o.gain || 1));
     let end = t + Math.max(dur, I.ring || 0), dst = out;
     if (vel < .82 || o.dark) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.min(18000, (o.dark ? .5 : 1) * (900 + 13000 * vel * vel + midi * 22)); f.connect(out); dst = f; }   // softer is also darker
     const seg = (s0, from, len, fin, fout, stop) => {
