@@ -3,124 +3,133 @@ import os, sys, math
 sys.path.insert(0, os.path.dirname(__file__))
 from kit2 import *
 
-def cube(l, x, y, s, cols, h=None, d=None):
-    """one block: x, y its top left front corner. cols: top, light, face, shade, seam. Shows its right side and top"""
-    t, lt, f, sh, sm = cols; h = h or s; d = int(d if d is not None else max(3, s // 4)); x, y = int(x), int(y); s, h = int(s), int(h)
-    l.poly([(x + s, y), (x + s + d, y - d * .6), (x + s + d, y + h - d * .6), (x + s, y + h)], sh)
+def cube(l, x, y, s, cols, d=None):
+    """one smooth voxel: x, y its top left front corner. cols: top, light, face, shade. Shows its right side and top"""
+    t, lt, f, sh = cols; x, y, s = int(x), int(y), int(s); d = int(d if d is not None else max(3, s // 3))
+    l.poly([(x + s, y), (x + s + d, y - d * .6), (x + s + d, y + s - d * .6), (x + s, y + s)], sh)
     l.poly([(x, y), (x + d, y - d * .6), (x + s + d, y - d * .6), (x + s, y)], t)
-    l.rect(x, y, s, h, f); l.rect(x, y, s, 2, lt); l.rect(x, y, 2, h, lt); l.rect(x, y + h - 1, s, 1, sm); l.rect(x + s - 1, y, 1, h, sm)
+    l.rect(x, y, s, s, f); l.rect(x, y, s, 2, lt); l.rect(x, y, 2, s, lt)
 
-def landmass(l, x, y, cols_n, rows, s, grass, dirt, seed=1, lip=True):
-    """a square hill: cols_n blocks wide, rows high, standing on y. grass cubes on top"""
-    r = np.random.RandomState(seed)
-    for j in range(rows):
-        for i in range(cols_n - 1, -1, -1) if False else range(cols_n):
-            bx, by = x + i * s, y - (j + 1) * s; top = j == rows - 1
-            cube(l, bx, by, s, (grass[0] if top else dirt[0], dirt[1], dirt[2], dirt[3], dirt[4]), d=s // 4)
-            for k in range(2): l.rect(bx + r.randint(3, max(4, s - 6)), by + r.randint(5, max(6, s - 4)), 3, 2, dirt[3] if k else dirt[1])
-            if top and lip:
-                l.rect(bx, by, s, 4, grass[1]); l.rect(bx, by, s, 1, grass[0])
-                for gx in range(bx, bx + s, 4): l.rect(gx, by + 4, 2, 2 + int(r.randint(0, 3)), grass[2])
-                l.poly([(bx + s, by), (bx + s + s // 4, by - s // 4 * .6), (bx + s + s // 4, by - s // 4 * .6 + 5), (bx + s, by + 5)], grass[3])
+TEAL = ('#b8fff0', '#70e8d8', '#30bcb8', '#1c8494')
+MINT = ('#e8ffd8', '#c4f8c8', '#8ce0b0', '#54ac94')
+CORAL = ('#ffe0d0', '#ffb4a4', '#fc8488', '#c8566c')
+PINK = ('#ffe4f4', '#ffbce4', '#f884c8', '#bc549c')
+AQUA = ('#d8fcff', '#a0f0f8', '#50d0e8', '#2c94bc')
 
-def cube_tree(l, x, y, s, leaf, trunk, seed=1):
-    """a tree of cubes standing on y; s: size of the crown"""
-    r = np.random.RandomState(seed); th = int(s * .7); tw = max(4, int(s * .26))
-    block(l, x - tw / 2, y, tw, th, max(2, tw // 2), trunk)
-    def crown(dx, by, w):
-        cube(l, x - w / 2 + dx, by - w, w, leaf, d=max(3, w // 4))
-        for i in range(int(w / 5)): l.rect(x - w / 2 + dx + r.randint(3, max(4, w - 5)), by - w + r.randint(3, max(4, w - 5)), 3, 3, leaf[1] if i % 2 else leaf[3])
-    crown(0, y - th, int(s)); crown(int(s * .08), y - th - int(s), int(s * .6))
+def bars(l, x0, x1, base, hfun, w, gap, seg, air=None, t=0, seed=1, peaks=True):
+    """a rolling hill made of equaliser columns: stacked lights with a floating peak cap"""
+    r = np.random.RandomState(seed); kinds = (TEAL, MINT, CORAL, MINT, TEAL); i = 0
+    for x in range(x0, x1, w + gap):
+        c = kinds[(i + int(r.rand() * 2)) % 5]; i += 1
+        if air: c = tuple(mix(k, air, t) for k in c)
+        n = max(1, int(round(hfun(x + w / 2) / seg))); d = max(2, w // 4)
+        for k in range(n):
+            y = base - (k + 1) * seg
+            l.rect(x, y + 1, w, seg - 1, c[2]); l.rect(x, y + 1, w, 1, c[1]); l.rect(x, y + 1, 1, seg - 1, c[1]); l.rect(x + w, y + 1, d, seg - 1, c[3])
+        top = base - n * seg
+        l.poly([(x, top + 1), (x + d, top - d * .6 + 1), (x + w + d, top - d * .6 + 1), (x + w, top + 1)], c[0])
+        if peaks and r.rand() < .55:
+            y = top - seg - int(r.randint(0, 3)); l.rect(x, y, w, 3, c[1]); l.rect(x, y, w, 1, c[0]); l.rect(x + w, y - 1, d, 3, c[3])
 
-def block_cloud(l, x, y, u, rows, cols=('#ffffff', '#e8f6ff', '#bfe0fa')):
-    """a cloud of squares. rows: list of (offset, width) in units from top to bottom"""
-    for j, (o, w) in enumerate(rows): l.rect(x + o * u, y + j * u, w * u, u, cols[0] if j == 0 else cols[1])
-    o, w = rows[-1]; l.rect(x + o * u, y + len(rows) * u - 3, w * u, 3, cols[2])
-    for j, (o, w) in enumerate(rows): l.rect(x + (o + w) * u - 3, y + j * u, 3, u, cols[2]); l.rect(x + o * u, y + j * u, w * u, 2, cols[0])
+def speaker_cube(l, x, y, s, cols):
+    cube(l, x, y, s, cols)
+    cx, cy = x + s / 2, y + s / 2; r = s * .34
+    l.ell(cx, cy, r + 1.5, r + 1.5, cols[0]); l.ell(cx, cy, r, r, '#34286c'); l.ell(cx, cy, r * .68, r * .68, cols[3]); l.ell(cx, cy, r * .34, r * .34, cols[1]); l.put(cx - 1, cy - 2, '#ffffff')
 
-def note_block(l, x, y, s):
-    cube(l, x, y, s, ('#fff6b0', '#ffe878', '#ffc83c', '#d8862c', '#a8581c'))
-    quaver(l, x + s * .3, y + s * .72, '#a8581c', max(1, s // 14), True); quaver(l, x + s * .3 - 1, y + s * .72 - 1, '#fffdf0', max(1, s // 14), True)
-    for u, v in ((3, 3), (s - 5, 3), (3, s - 5), (s - 5, s - 5)): l.rect(x + u, y + v, 2, 2, '#a8581c')
+def cube_tree(l, x, y, s, leaf, seed=1):
+    """a tree of voxels standing on y; s: size of the crown"""
+    r = np.random.RandomState(seed); th = int(s * .75); tw = max(4, int(s * .22))
+    block(l, x - tw / 2, y, tw, th, max(2, tw // 2), ('#d8c8ff', '#9c84d8', '#6c54ac', '#c4b0f4'))
+    for dx, by, w in ((0, y - th, s), (s * .1, y - th - s, s * .62)):
+        w = int(w); cube(l, x - w / 2 + dx, by - w, w, leaf)
+        for i in range(int(w / 6)): l.rect(x - w / 2 + dx + r.randint(3, max(4, w - 5)), by - w + r.randint(3, max(4, w - 5)), 3, 3, leaf[1] if i % 2 else leaf[3])
 
-def stripe_sun(l, cx, cy, r):
-    m = l.ellmask(cx, cy, r, r)
-    for k, c in enumerate(('#fff8c0', '#ffee7a', '#ffd84a', '#ffb83c', '#ff9440', '#ff7454')):
-        l.mask(m & (YY >= cy - r + k * r / 3) & (YY < cy - r + (k + 1) * r / 3 + 1), c)
-    for i, yy in enumerate(range(int(cy), int(cy + r), 6)): l.p[m & (YY >= yy) & (YY < yy + 1 + i)] = 0
+def shape_cloud(l, x, y, u, art, cols=('#ffffff', '#f4ecff', '#cfc0f4')):
+    """a cloud of little squares in the shape of a music sign"""
+    for j, row in enumerate(art):
+        for i, ch in enumerate(row):
+            if ch != '#': continue
+            l.rect(x + i * u, y + j * u, u, u, cols[1])
+            if j == 0 or art[j - 1][i] != '#': l.rect(x + i * u, y + j * u, u, 2, cols[0])
+            if j == len(art) - 1 or art[j + 1][i] != '#': l.rect(x + i * u, y + (j + 1) * u - 2, u, 2, cols[2])
+NOTES = ['...#######', '...#######', '...#.....#', '...#.....#', '...#.....#', '.###...###', '####..####', '.##....##.']
+EIGHTH = ['...##..', '...###.', '...#.##', '...#..#', '...#...', '.###...', '####...', '.##....']
+REST = ['.##..', '..##.', '...##', '..###', '.###.', '.##..', '..##.', '.####', '##...', '##...', '.##..']
+
+def vinyl_sun(l, cx, cy, r):
+    """a record of warm light: grooves, a label with a hole, and slats cut across its lower half"""
+    m = l.ellmask(cx, cy, r, r); d = np.hypot(XX - cx, YY - cy)
+    grad(l, m, ['#fffbd8', '#ffe9a0', '#ffc880', '#ffa078', '#f87890'], (YY - cy + r) / (2 * r), .5)
+    for k in (.52, .68, .84): l.tint(m & (np.abs(d - r * k) < .8), '#d85878', .4)
+    l.ell(cx, cy, r * .34, r * .34, '#fc7c98'); l.ell(cx, cy, r * .28, r * .28, '#ff9cb4'); quaver(l, cx - 3, cy + 5, '#fff4f8', 1); l.ell(cx + 4, cy, 2, 2, '#6c3c7c')
+    l.tint(m & (np.abs((XX - cx) + (YY - cy)) < 5) & (d > r * .4), '#ffffff', .4)
+    for i, yy in enumerate(range(int(cy + r * .45), int(cy + r), 5)): l.p[m & (YY >= yy) & (YY < yy + 1 + i)] = 0
+
+def key_slab(l, x, y, n, kw=9, h=10, pattern=0):
+    """a floating stretch of keyboard: white keys seen from above with the black keys, a deep front edge"""
+    w = n * kw; dp = 12
+    l.poly([(x, y), (x + 7, y - dp), (x + w + 7, y - dp), (x + w, y)], '#fbf8ff')
+    l.poly([(x + w, y), (x + w + 7, y - dp), (x + w + 7, y - dp + h), (x + w, y + h)], '#8c7cc4')
+    l.rect(x, y, w, h, '#d4caf4'); l.rect(x, y, w, 2, '#ffffff'); l.rect(x, y + h - 3, w, 3, '#9c8cd4')
+    for i in range(n):
+        kx = x + i * kw
+        if i: l.line(kx, y, kx + 7, y - dp, '#a498d0', 1); l.rect(kx, y + 2, 1, h - 2, '#a498d0')
+        if i and (i + pattern) % 7 not in (0, 3):
+            l.poly([(kx - 1, y - 4), (kx + 3, y - dp), (kx + 8, y - dp), (kx + 4, y - 4)], '#40307c'); l.rect(kx - 1, y - 4, 5, 3, '#2c2060')
+    for i, c in enumerate((TEAL, CORAL, PINK)): l.rect(x + w / 2 - 10 + i * 8, y + h, 4, 3, c[2]); l.light(x + w / 2 - 8 + i * 8, y + h + 4, 9, c[1], .5, 3)
 
 def arcade1():
-    L = -1
-    sky = Layer(); sky.sky([(0, '#2f7fe0'), (.34, '#4fb0f4'), (.62, '#8fdcf8'), (1, '#e0fbf0')], 0, 178, 1.0, 18); sky.light(84, 62, 58, '#fff0a0', .5, 4)
-    block_cloud(sky, 148, 36, 8, [(3, 4), (1, 8), (0, 11)]); block_cloud(sky, 372, 22, 9, [(2, 3), (1, 7), (0, 10)]); block_cloud(sky, 6, 100, 6, [(2, 3), (0, 9)]); block_cloud(sky, 330, 86, 5, [(2, 4), (0, 9)]); block_cloud(sky, 204, 82, 4, [(2, 3), (0, 8)])
-    far = Layer(); air = '#a8e4f4'; stripe_sun(far, 84, 62, 24)
-    # stepped blue mountains
-    r = np.random.RandomState(9)
-    for base, shade_, u, hs in ((180, .5, 12, 1.0), (188, .26, 10, .62)):
-        top_c, face, side = mix('#8ad8b0', air, shade_), mix('#4f9cc8', air, shade_), mix('#3a74b0', air, shade_)
-        for cx, h, w in (((40, 80, 9), (150, 56, 7), (262, 40, 6), (356, 70, 8), (462, 90, 8)) if hs == 1.0 else ((0, 70, 6), (108, 60, 6), (222, 46, 5), (318, 56, 6), (420, 74, 7))):
-            n = w
-            for k in range(n):
-                hw = (n - k) * u; y = base - (k + 1) * (h * hs / n)
-                far.rect(cx - hw, y, hw * 2, h * hs / n + 1, face); far.rect(cx, y, hw, h * hs / n + 1, side); far.rect(cx - hw, y, hw * 2, 3, top_c)
-    far.rect(0, 180, W, 20, mix('#4f9cc8', air, .4))
+    sky = Layer(); sky.sky([(0, '#5458c8'), (.3, '#7c84e4'), (.55, '#a8c0f8'), (.78, '#e8c0ec'), (1, '#f8dce4')], 0, 180, 1.0, 22)
+    sky.stars(5, 26, 40, ('#ffffff', '#d4d0ff', '#a8a4f0')); sky.light(82, 62, 60, '#ffe0b0', .5, 5)
+    far = Layer(); air = '#a4a4e4'
+    vinyl_sun(far, 82, 62, 27)
+    shape_cloud(far, 140, 22, 5, NOTES); shape_cloud(far, 396, 18, 6, EIGHTH); shape_cloud(far, 344, 46, 4, REST); shape_cloud(far, 206, 62, 3, EIGHTH); shape_cloud(far, 12, 112, 3, NOTES)
+    bars(far, -6, 490, 190, lambda x: 58 + 26 * math.sin(x / 47.0 + 1) + 10 * math.sin(x / 19.0), 10, 4, 7, air, .55, 3)
+    bars(far, -2, 490, 196, lambda x: 32 + 16 * math.sin(x / 33.0 + 4) + 6 * math.sin(x / 13.0), 9, 3, 6, air, .3, 8)
     mid = Layer()
-    GR = ('#c8f47c', '#86dc4c', '#5cbc44', '#3c9448'); DT = ('#e8a860', '#f0b068', '#cc8448', '#9c5c40', '#704038')
-    GRf = tuple(mix(c, air, .16) for c in GR); DTf = tuple(mix(c, air, .16) for c in DT)
-    LEAF = ('#b4f070', '#80d858', '#4cb44c', '#2f8850', '#1f6448'); TR = ('#e0a060', '#a86840', '#784434', '#f0b878')
-    landmass(mid, -16, 196, 3, 4, 22, GRf, DTf, 2); landmass(mid, 50, 196, 2, 2, 22, GRf, DTf, 3)
-    landmass(mid, 424, 196, 4, 3, 22, GRf, DTf, 4); landmass(mid, 402, 196, 1, 2, 22, GRf, DTf, 5)
-    landmass(mid, 150, 196, 3, 1, 20, GRf, DTf, 6)
-    cube_tree(mid, 14, 108, 26, LEAF, TR, 1); cube_tree(mid, 72, 152, 18, LEAF, TR, 2); cube_tree(mid, 448, 130, 24, LEAF, TR, 3); cube_tree(mid, 186, 176, 20, LEAF, TR, 4); cube_tree(mid, 413, 152, 14, LEAF, TR, 5)
-    # the floating island with the waterfall: the landmark
-    ix, iy, s = 248, 92, 18
-    for i, depth in enumerate((1, 2, 3, 2, 1)):
-        for j in range(depth - 1, -1, -1):
-            cube(mid, ix + i * s, iy + j * s, s, (GR[0] if j == 0 else DT[0], DT[1], DT[2], DT[3], DT[4]), d=4)
-            mid.rect(ix + i * s + 4 + (i * 5 + j * 3) % 8, iy + j * s + 8 + (i + j) % 3 * 2, 3, 2, DT[3])
-    for i in range(5):
-        mid.rect(ix + i * s, iy, s, 4, GR[1]); mid.rect(ix + i * s, iy, s, 1, GR[0])
-        for gx in range(0, s, 4): mid.rect(ix + i * s + gx, iy + 4, 2, 2 + (gx + i * 7) % 3, GR[2])
-    cube_tree(mid, ix + 16, iy - 2, 18, LEAF, TR, 7); cube_tree(mid, ix + 80, iy - 2, 13, LEAF, TR, 8)
-    note_block(mid, ix + 40, iy - 24, 20)
-    # water: columns of pale and deeper blue squares from the island to a pool
-    wx = ix + 38
-    mid.rect(wx - 2, iy, 24, 5, '#d8f8ff')
-    r = np.random.RandomState(31)
-    for k, c in enumerate(('#b4ecfc', '#6cccf4', '#8cdcf8', '#48ace8', '#3890d8')):
-        x = wx + k * 4; mid.rect(x, iy + 4, 4, 194 - iy - 4, c)
-        for y in range(iy + 6 + (k * 7) % 11, 188, 15): mid.rect(x, y, 4, 4 + r.randint(0, 4), '#e8fcff' if r.rand() < .55 else '#3890d8')
-    for dx, dy, q in ((-10, 184, 8), (-3, 180, 6), (16, 183, 7), (24, 186, 8), (5, 187, 9), (-16, 190, 5), (34, 191, 5)): mid.rect(wx + dx, dy, q, q, '#ffffff'); mid.rect(wx + dx, dy + q - 2, q, 2, '#b4ecfc')
-    mid.rect(wx - 34, 192, 90, 6, '#48ace8'); mid.rect(wx - 34, 192, 90, 2, '#c8f4ff')
-    # small floating platforms and coins shaped like notes
-    for x, y, n in ((112, 112, 3), (362, 124, 3), (188, 66, 1)):
-        if n == 1: note_block(mid, x, y, 20); continue
-        for i in range(n): cube(mid, x + i * 16, y, 16, (GR[0], DT[1], DT[2], DT[3], DT[4]), h=12, d=4); mid.rect(x + i * 16, y, 16, 3, GR[1]); mid.rect(x + i * 16, y, 16, 1, GR[0])
-    for x, y in ((122, 98), (142, 94), (374, 110), (394, 108)):
-        mid.ell(x, y, 7, 8, '#a8601c'); mid.ell(x - 1, y - 1, 6, 7, '#ffd040'); mid.rect(x, y - 5, 2, 8, '#a86010'); mid.ell(x - 1, y + 3, 2.6, 2, '#a86010'); mid.line(x + 2, y - 5, x + 3, y - 2, '#a86010', 1); mid.rect(x - 4, y - 5, 2, 3, '#ffffff')
-    landmass(mid, 98, 198, 2, 1, 18, GR, DT, 11); landmass(mid, 346, 198, 2, 1, 18, GR, DT, 12)
+    bars(mid, -10, 96, 198, lambda x: 92 - x * .7, 17, 6, 10, None, 0, 4, False)
+    mid.tint(rectm(0, 150, W, 50), '#4c3c88', .08)
+    bars(mid, 402, 490, 198, lambda x: 22 + (x - 402) * .85, 17, 6, 10, None, 0, 6, False)
+    cube_tree(mid, 14, 107, 22, PINK, 1); cube_tree(mid, 62, 146, 17, AQUA, 2); cube_tree(mid, 455, 130, 22, AQUA, 3); cube_tree(mid, 411, 172, 15, PINK, 4)
+    # the landmark: a floating keyboard that carries a great speaker cube and pours light
+    ix, iy = 238, 100
+    for dx, s_, c in ((18, 20, TEAL), (42, 26, MINT), (72, 18, CORAL)): cube(mid, ix + dx, iy + 10, s_, c, 5)
+    key_slab(mid, ix - 6, iy, 12, 9, 10)
+    speaker_cube(mid, ix + 34, iy - 36, 30, CORAL); speaker_cube(mid, ix + 6, iy - 24, 18, TEAL); speaker_cube(mid, ix + 76, iy - 26, 20, AQUA)
+    for x, y in ((284, 46), (268, 58), (312, 56)): quaver(mid, x, y, '#ffffff', 1, x > 300)
+    # the fall: small cubes of light blue tumbling into a pool
+    wx = ix + 4; r = np.random.RandomState(31)
+    mid.rect(wx - 2, iy + 10, 22, 190 - iy - 10, '#a8ecfc')
+    for y in range(iy + 8, 190, 6):
+        for k in range(3):
+            c = AQUA if r.rand() < .7 else TEAL; x = wx - 1 + k * 7 + int(r.randint(-1, 2))
+            cube(mid, x, y + int(r.randint(-1, 2)), 5, (c[0], c[0] if r.rand() < .4 else c[1], c[1] if r.rand() < .5 else c[2], c[3]), 2)
+    mid.ell(wx + 9, 192, 42, 5, '#70d4f0'); mid.ell(wx + 7, 191, 32, 3, '#d8fcff')
+    for dx, dy, q in ((-14, 183, 8), (-4, 186, 6), (18, 182, 9), (30, 187, 6), (-24, 189, 5), (10, 189, 5)): cube(mid, wx + dx, dy, q, AQUA, 3)
+    # smaller keyboards to hop along, and speakers on the ground
+    key_slab(mid, 112, 124, 5, 8, 8, 2); key_slab(mid, 344, 134, 5, 8, 8, 4); key_slab(mid, 176, 78, 3, 8, 7, 1)
+    cube_tree(mid, 132, 112, 11, AQUA, 7); speaker_cube(mid, 356, 108, 16, PINK); cube(mid, 186, 58, 10, MINT)
+    for x, y, s_, c in ((108, 178, 18, AQUA), (127, 184, 12, PINK), (352, 176, 20, TEAL), (374, 183, 13, CORAL)): speaker_cube(mid, x, y, s_, c)
     near = Layer()
-    # the road: a calm floor of pale stone squares between grass edges
-    near.rect(0, 196, W, 5, GR[2]); near.rect(0, 196, W, 2, GR[0]); near.rect(0, 201, W, 1, GR[3])
-    P = ['#e4c498', '#cfa87e', '#bc946e', '#8c684c']
-    near.rect(0, 202, W, 22, P[2])
-    for j, (y, h, w) in enumerate(((202, 10, 28), (212, 12, 36))):
-        for i, x in enumerate(range(-j * 17, W, w)): c = P[1] if (i + j) % 2 else P[2]; near.rect(x, y, w, h, c); near.rect(x, y, w - 1, 1, P[0]); near.rect(x + w - 1, y, 1, h, P[3]); near.rect(x, y + h - 1, w, 1, P[3])
-    near.rect(0, 224, W, 6, GR[2]); near.rect(0, 224, W, 2, GR[0])
-    for x in range(0, W, 6): near.rect(x, 230, 3, 2 + (x * 7) % 4, GR[2])
-    near.rect(0, 230, W, 2, GR[3])
-    r = np.random.RandomState(4)
-    for j, y in enumerate((230, 250)):
-        for x in range(-6 - j * 12, W, 24):
-            cube(near, x, y + 1, 24, (GR[3], DT[1] if j == 0 else DT[2], DT[2] if j == 0 else DT[3], DT[3], DT[4]), h=20, d=0)
-            near.rect(x + r.randint(4, 16), y + r.randint(5, 15), 4, 3, DT[3] if j == 0 else DT[4]); near.rect(x + r.randint(4, 16), y + r.randint(5, 15), 3, 2, DT[0] if j == 0 else DT[1])
-    for x in range(0, W, 6): near.rect(x, 231, 3, 1 + (x * 5) % 4, GR[2])
-    for x, c in ((26, '#ff6090'), (58, '#ffe040'), (132, '#ffffff'), (166, '#ff6090'), (312, '#ffe040'), (392, '#ffffff'), (446, '#ff6090')):   # square flowers
-        near.rect(x + 1, 222, 2, 6, GR[3]); near.rect(x - 1, 218, 6, 6, c); near.rect(x + 1, 220, 2, 2, '#ffb020')
+    # the walkway: large smooth tiles of pale cyan and lilac
+    A_ = ('#b4e4ec', '#9cd0e0', '#7cb0cc'); L_ = ('#ccc0f0', '#b8acE4', '#9488c8')
+    near.rect(0, 196, W, 34, A_[1])
+    for j, (y, h, w) in enumerate(((196, 14, 44), (210, 20, 56))):
+        for i, x in enumerate(range(-j * 30 - 8, W, w)):
+            c = A_ if (i + j) % 2 else L_; near.rect(x, y, w, h, c[1]); near.rect(x + 1, y + 1, w - 2, 1, c[0]); near.rect(x + 1, y + 1, 1, h - 2, c[0]); near.rect(x, y + h - 1, w, 1, c[2]); near.rect(x + w - 1, y, 1, h, c[2])
+    near.rect(0, 196, W, 1, '#f4ffff')
+    # the front edge, lit from inside, and the deep below with its own quiet equaliser
+    near.rect(0, 230, W, 7, '#8074c0'); near.rect(0, 230, W, 2, '#e8e0ff'); near.rect(0, 237, W, 33, '#3c3480')
+    for i, x in enumerate(range(6, W, 24)):
+        c = (TEAL, MINT, CORAL, PINK)[i % 4]; near.rect(x, 233, 12, 2, c[1]); near.light(x + 6, 235, 10, c[1], .4, 2, 6)
+    r = np.random.RandomState(9)
+    for i, x in enumerate(range(2, W, 14)):
+        c = (TEAL, MINT, CORAL, PINK)[(i // 3) % 4]; n = int(2 + 2 * abs(math.sin(i * .7)) + r.randint(0, 2))
+        for k in range(n): y = 264 - k * 5; near.rect(x, y, 10, 4, mix(c[2], '#3c3480', .25 + k * .06)); near.rect(x, y, 10, 1, mix(c[1], '#3c3480', .3))
     fg = Layer()
-    D = ('#4cb44c', '#3c9448', '#2c7444', '#1f5840', '#143c34')
-    for x, y, s_ in ((-12, 244, 34), (22, 254, 24), (-6, 220, 18), (452, 248, 36), (430, 258, 22), (470, 226, 18)): cube(fg, x, y, s_, D)
-    cube(fg, -8, -8, 36, D); cube(fg, 28, -10, 22, D); cube(fg, -8, 28, 18, D); cube(fg, 454, -8, 34, D); cube(fg, 434, -10, 18, D)
+    D = ('#8c70c8', '#6c54a8', '#4c3c88', '#342868')
+    for x, y, s_ in ((-12, 244, 32), (20, 256, 22), (-6, 222, 16), (450, 246, 36), (430, 260, 20), (470, 224, 16)): speaker_cube(fg, x, y, s_, D)
+    for x, y, s_, c in ((-8, -8, 30, PINK), (22, -10, 18, AQUA), (-6, 24, 14, TEAL), (456, -8, 32, AQUA), (440, -8, 16, PINK)): cube(fg, x, y, s_, tuple(mix(k, '#4c3c88', .42) for k in c))
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
 def chip(l, x, y, w, h, cols, win, seed, d=9, pins=True):

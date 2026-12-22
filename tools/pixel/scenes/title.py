@@ -119,13 +119,13 @@ def title():
         mid.poly([(x - 1, y - 7), (x + w / 2, y - 17), (x + w + 1, y - 7)], c); mid.poly([(x + w * .3, y - 7), (x + w / 2, y - 17), (x + w * .7, y - 7)], '#fff4e0'); mid.rect(x + w / 2, y - 21, 1, 4, '#6c4a74'); mid.rect(x + w / 2 + 1, y - 21, 4, 2, '#ffd048')
     curve(mid, 360, 168, 397, 170, 5, '#6c4a74')
     for i, x in enumerate(range(364, 396, 6)): mid.rect(x, 171 + int(math.sin(math.pi * (i + .6) / 6) * 4), 2, 2, ['#ffe060', '#ff80a8', '#70e0f0'][i % 3])
-    # the tower of blocks
-    x, y = 448, 165
-    mid.ell(x + 5, y + 2, 17, 5, G[1])
-    for i, (w, c) in enumerate(((18, '#e88c58'), (14, '#f4c04c'), (14, '#6cc454'), (10, '#48a8e0'), (10, '#9c6cd8'), (6, '#f46c8c'))):
-        by = y - i * 9; bx = x + 5 - w / 2
-        mid.rect(bx, by - 9, w, 9, A(c, .08)); mid.rect(bx, by - 9, w, 2, mix(c, '#fff8e0', .55)); mid.rect(bx + w * .66, by - 7, w * .34 + 1, 7, mix(c, '#3c2458', .4)); mid.rect(bx + 2, by - 5, 2, 2, '#fff8e0')
-    mid.rect(x + 4, y - 60, 1, 6, '#6c4a74'); mid.rect(x + 5, y - 60, 6, 4, '#ffe060')
+    # the arcade land: equaliser columns and a floating cube
+    x, y = 436, 165
+    mid.ell(x + 15, y + 2, 21, 5, G[1])
+    for i, (h, c) in enumerate(((22, '#30bcb8'), (40, '#fc8488'), (52, '#8ce0b0'), (34, '#f884c8'), (18, '#50d0e8'))):
+        bx = x + i * 6
+        for yy in range(y - h, y, 5): mid.rect(bx, yy + 1, 4, 4, A(c, .08)); mid.rect(bx, yy + 1, 4, 1, mix(c, '#ffffff', .5)); mid.rect(bx + 4, yy + 1, 1, 4, mix(c, '#3c2458', .35))
+    mid.rect(x + 11, y - 66, 8, 8, '#ffbce4'); mid.rect(x + 11, y - 66, 8, 2, '#ffffff'); mid.rect(x + 19, y - 67, 3, 8, '#bc549c')
     # nearer woods that drop away below the hilltop
     land(mid, [(0, 170), (44, 178), (90, 188), (150, 186), (200, 194), (260, 192), (330, 196), (400, 190), (440, 188), (480, 178)], [A(c, .02) for c in ('#c0cc60', '#709c54', '#447c54', '#2c6054', '#204a50')], 17, 215)
     dots(mid, 0, 130, 186, 202, '#2c6454', '#6c9c54', 41, 40, 9); dots(mid, 360, 480, 190, 204, '#2c6454', '#6c9c54', 43, 34, 9); dots(mid, 130, 360, 196, 204, '#2c6454', '#5c8c54', 45, 28, 8)

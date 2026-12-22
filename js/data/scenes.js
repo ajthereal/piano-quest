@@ -3,7 +3,7 @@
    ambient: particles in the air. top, bottom: colours that continue the picture above and below. */
 'use strict';
 const SCENE_ART = {
-  arcade1: {"ground": 208, "layers": ["sky", "far", "mid", "near", "fg"], "par": [0, 0.2, 0.5, 1, 1.3], "ambient": "bits", "top": "#2f7fe0", "bottom": "#9c5c40", "glow": "#fff4a0"},
+  arcade1: {"ground": 208, "layers": ["sky", "far", "mid", "near", "fg"], "par": [0, 0.2, 0.5, 1, 1.3], "ambient": "bits", "top": "#5458c8", "bottom": "#3c3480", "glow": "#fff4a0"},
   arcade2: {"ground": 208, "layers": ["sky", "far", "mid", "near", "fg"], "par": [0, 0.2, 0.5, 1, 1.3], "ambient": "bits", "top": "#050a1e", "bottom": "#163a46", "glow": "#60f0e0"},
   arcade3: {"ground": 208, "layers": ["sky", "far", "mid", "near", "fg"], "par": [0, 0.2, 0.5, 1, 1.3], "ambient": "stars", "top": "#1e2448", "bottom": "#282c50", "glow": "#80d8ff"},
   castle1: {"ground": 208, "layers": ["sky", "far", "mid", "near", "fg"], "par": [0, 0.2, 0.5, 1, 1.3], "ambient": "rain", "top": "#43286c", "bottom": "#3a2e54", "glow": "#e070d0"},

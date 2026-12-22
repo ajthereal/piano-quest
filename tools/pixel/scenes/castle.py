@@ -76,9 +76,12 @@ def castle1():
         mid.rect(x0, y0 - h, w, h, CS[2]); mid.rect(x0, y0 - h, w * .34, h, CS[1]); mid.rect(x0, y0 - h, w, 2, CS[0]); mid.rect(x0 + w - 8, y0 - h, 8, h, CS[3])
         for i in range(int(x0), int(x0 + w - 5), 11): mid.rect(i, y0 - h - 6, 7, 7, CS[2] if i > x0 + w * .34 else CS[1]); mid.rect(i, y0 - h - 6, 7, 1, CS[0])
     mid.bricks(cx - 74, 172, 148, 56, [CS[3], CS[1]], 10, 5, 4, .16)
-    # two eyes of windows above a gate like a mouth
+    # two sound holes, as on a violin, glow above a gate like a mouth
     for side in (-1, 1):
-        ex = cx + side * 22; mid.poly([(ex - 9 * side - 0, 96), (ex + 9 * side, 92), (ex + 7 * side, 101), (ex - 6 * side, 102)], '#140c28'); mid.poly([(ex - 6 * side, 97), (ex + 7 * side, 94), (ex + 5 * side, 100), (ex - 5 * side, 100)], '#ff70c0'); mid.light(ex, 98, 17, '#ff50b0', .5, 3)
+        ex = cx + side * 24; pts = [(ex + side * 4, 87), (ex + side * 1, 86), (ex - side * 1, 90), (ex, 96), (ex + side * 1, 102), (ex - side * 1, 106), (ex - side * 4, 105)]
+        mid.light(ex, 96, 15, '#ff50b0', .4, 3)
+        for (a0, b0), (c0, d0) in zip(pts, pts[1:]): mid.line(a0, b0, c0, d0, '#ff8cd0', 2)
+        mid.ell(*pts[0], 2, 2, '#ffc0e8'); mid.ell(*pts[-1], 2, 2, '#ffc0e8'); mid.rect(ex - 3, 96, 7, 1, '#ffc0e8')
     mid.ell(cx, 148, 38, 34, CS[0]); mid.rect(cx - 38, 148, 76, 26, CS[0])
     mid.ell(cx, 149, 34, 31, CS[3]); mid.rect(cx - 34, 149, 68, 25, CS[3])
     mouth = mid.ellmask(cx, 150, 30, 28) | rectm(cx - 30, 150, 61, 24)
