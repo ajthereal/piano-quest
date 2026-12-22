@@ -114,6 +114,145 @@ def frost1():
     for x, w in ((24, 80), (462, 90)): fg.ell(x, 274, w / 2 + 6, 13, '#aebce6'); fg.ell(x - 6, 273, w / 2 - 4, 9, '#cdd9f4')
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'frost1': frost1}
-META = {'frost1': dict(ambient='snow', glow='#d8ecff')}
+def pointed(x, y0, y1, w):
+    """mask of a tall pointed window: x middle, y0 the tip, y1 the sill"""
+    hh = w * .9; k = np.clip((YY - y0) / hh, 0, 1); half = w / 2 * np.sqrt(np.clip(1 - (1 - k) ** 2, 0, 1))
+    return (np.abs(XX - x + .5) <= half) & (YY >= y0) & (YY < y1)
+
+GLASS = ('#ff6a8a', '#ffb24a', '#ffe478', '#62d8a0', '#4cc4f4', '#7a7cf0', '#c070e8')
+
+def stained(l, x, y0, y1, w, seed, bright=1.0):
+    r = np.random.RandomState(seed)
+    l.mask(pointed(x, y0 - 6, y1 + 3, w + 12), '#8c96cc'); l.mask(pointed(x, y0 - 4, y1 + 3, w + 8), '#4a4c86'); l.mask(pointed(x, y0 - 1, y1 + 1, w + 2), '#1c1a44')
+    m = pointed(x, y0, y1, w)
+    # panes: two lancets of diamonds under a round rose
+    u = (XX - x + 64); v = (YY - y0); a = (u + v) // 7; b = (u - v + 700) // 7
+    for i, c in enumerate(GLASS):
+        cell = ((a * 3 + b * 5 + seed) % len(GLASS)) == i; l.mask(m & cell, c)
+    l.mask(m & (((u + v) % 7 == 0) | ((u - v + 700) % 7 == 0)), '#2a2256')
+    cy = y0 + w * .62; rr = w * .34
+    l.ell(x, cy, rr + 2, rr + 2, '#1c1a44')
+    for i in range(8):
+        an = i * math.pi / 4; l.poly([(x, cy), (x + math.cos(an) * rr, cy + math.sin(an) * rr), (x + math.cos(an + .7) * rr, cy + math.sin(an + .7) * rr)], GLASS[(i + seed) % len(GLASS)])
+    l.ell(x, cy, rr * .34, rr * .34, '#fff6d8')
+    l.rect(x - 1, cy + rr + 2, 2, y1 - cy - rr - 2, '#1c1a44')
+    for yy in range(int(cy + rr + 16), int(y1), 24): l.rect(x - w / 2, yy, w, 2, '#1c1a44')
+    l.tint(m & (XX < x - w * .1) & ((XX - x) * .9 + (YY - y0) * .35 > -w * .1), '#ffffff', .22)
+    l.rect(x - w / 2 - 7, y1 + 3, w + 14, 4, '#aab4e4'); l.rect(x - w / 2 - 7, y1 + 6, w + 14, 2, '#3c3c74'); icicles(l, x - w / 2 - 6, x + w / 2 + 4, y1 + 8, seed, big=7)
+
+def column_stone(l, x, y0, y1, w, cols, light=-1):
+    cyl(l, x - w / 2, y1, w, y1 - y0, cols, light)
+    for yy, k in ((y0, 4), (y0 + 6, 2), (y1 - 10, 2), (y1 - 4, 4)): cyl(l, x - w / 2 - k, yy + 5, w + 2 * k, 5, cols, light); l.rect(x - w / 2 - k, yy + 5, w + 2 * k, 1, cols[-1])
+
+def icepipe(l, x, ybot, h, w, cols=('#f4fdff', '#c4ecfc', '#8cc8f0', '#5c98d8', '#3c6cb4', '#2c4c90')):
+    """one organ pipe of clear ice with a pointed foot, a mouth and a cap"""
+    hi, a, b, c, d, e = cols; x, w = int(x), int(w); top = int(ybot - h)
+    cyl(l, x, ybot - 10, w, h - 10, [hi, a, b, c, d], -1)
+    l.poly([(x, ybot - 10), (x + w, ybot - 10), (x + w / 2 + 2, ybot), (x + w / 2 - 2, ybot)], c); l.poly([(x, ybot - 10), (x + w * .4, ybot - 10), (x + w / 2 - 1, ybot), (x + w / 2 - 2, ybot)], a)
+    my = ybot - 24; l.rect(x, my - 1, w, 2, d); l.poly([(x + 2, my + 6), (x + w / 2, my), (x + w - 2, my + 6)], e); l.rect(x + 2, my + 6, w - 3, 1, hi)
+    l.rect(x, top, w, 2, hi); l.rect(x - 1, top - 2, w + 2, 2, a); l.rect(x + w * .24, top + 6, 1, max(2, h * .4), '#ffffff')
+
+def candles(l, x, y, hs, seed, glow_r=26):
+    """a stand of candles; y is the floor"""
+    n = len(hs); w = n * 6
+    l.rect(x - w / 2 - 1, y - 4, w + 2, 2, '#c89a58'); l.rect(x - w / 2 - 1, y - 4, w + 2, 1, '#f0d088'); l.rect(x - 1, y - 4, 3, 5, '#8a6440'); l.rect(x - 5, y, 11, 2, '#6a4830')
+    for i, h in enumerate(hs):
+        cx = x - w / 2 + 2 + i * 6; l.rect(cx, y - 4 - h, 3, h, '#f4e8d8'); l.rect(cx + 2, y - 4 - h, 1, h, '#b8a0b8'); l.rect(cx, y - 4 - h, 3, 1, '#ffffff'); l.put(cx + 1, y - 5 - h, '#4a2a3a')
+        l.ell(cx + 1, y - 8 - h, 2, 3, '#ffb040'); l.rect(cx + 1, y - 9 - h, 1, 3, '#fff6c0')
+    l.light(x, y - 8 - max(hs), glow_r, '#ffb860', .5, 4)
+
+def frost2():
+    sky = Layer(); sky.sky([(0, '#0e0c2a'), (.4, '#1e1c4c'), (.75, '#34346c'), (1, '#484c84')], 0, 196, 1.0, 20)
+    far = Layer()
+    # the stone wall and its blind arches
+    far.rect(0, 0, W, 198, '#3a3870')
+    v = .3 + np.abs(XX - 240) / 560 + np.clip((120 - YY) / 240, 0, 1) * .8 + noise2(3, W, H, 26, 18) * .08; grad(far, rectm(0, 0, W, 198), ['#4c4c8c', '#423f7e', '#3a3670', '#2e2a60', '#222050', '#181640'], v, .2)
+    r = np.random.RandomState(8)
+    for j, y in enumerate(range(20, 198, 12)):
+        for x in range(-20 + (j % 2) * 16, W, 32):
+            if r.rand() < .55: far.tint(rectm(x, y, 31, 1), '#141238', .4); far.tint(rectm(x, y + 1, 1, 11), '#141238', .4)
+    # the ribs of the vault
+    for x0, x1 in ((-60, 90), (90, 390), (390, 540)):
+        cx = (x0 + x1) / 2; half = (x1 - x0) / 2; rise = 70 if half > 100 else 46
+        pts = [(cx - half + half * 2 * i / 80, 62 - rise * (1 - abs(i / 40 - 1) ** 1.7)) for i in range(81)]
+        far.poly(pts + [(x, y + 7) for x, y in pts[::-1]], '#201e48'); far.poly([(x, y - 1) for x, y in pts] + [(x, y + 2) for x, y in pts[::-1]], '#646aac')
+    far.rays(52, 80, '#b8a0ff', 3, 4, .5, 190, math.pi / 2 - .55, .2); far.rays(428, 80, '#90c8ff', 5, 4, .5, 190, math.pi / 2 + .55, .2)
+    mid = Layer()
+    for x, sd in ((52, 2), (428, 5)): stained(mid, x, 42, 152, 36, sd)
+    for x, sd in ((112, 4), (368, 1)): stained(mid, x, 66, 138, 22, sd)
+    for x in (52, 428): mid.light(x, 96, 56, '#c8b0ff', .2, 3, 80)
+    # the organ: a case of dark wood and gold round pipes of ice
+    WD = ('#8a78b0', '#5c4a8c', '#44346c', '#2e2250', '#1e1638'); GD = ('#fff0b0', '#e8c070', '#a87c4c')
+    mid.poly([(146, 172), (146, 78), (168, 66), (190, 78), (190, 62), (216, 50), (240, 22), (264, 50), (290, 62), (290, 78), (312, 66), (334, 78), (334, 172)], WD[3])
+    for x0, x1, top, base in ((148, 188, 80, 164), (192, 214, 66, 150), (218, 262, 48, 150), (266, 288, 66, 150), (292, 332, 80, 164)):
+        mid.rect(x0, top, x1 - x0, base - top, WD[4])
+    def group(x0, w, hs, base):
+        for i, h in enumerate(hs): icepipe(mid, x0 + i * (w + 1), base, h, w)
+    group(149, 7, (70, 78, 84, 78, 70), 160); group(293, 7, (70, 78, 84, 78, 70), 160)
+    group(193, 6, (72, 66, 60), 146); group(267, 6, (60, 66, 72), 146)
+    group(219, 8, (78, 90, 102, 90, 78), 148)
+    # gold crests over each tower of pipes
+    for cx, y, half in ((168, 72, 24), (312, 72, 24), (240, 40, 28)):
+        mid.poly([(cx - half, y + 6), (cx, y - 12), (cx + half, y + 6), (cx + half - 7, y + 6), (cx, y - 5), (cx - half + 7, y + 6)], GD[1]); mid.line(cx - half, y + 5, cx, y - 12, GD[0], 2); mid.line(cx, y - 12, cx + half, y + 5, GD[2], 2)
+        mid.ell(cx, y - 15, 3, 3, GD[1]); mid.ell(cx - 1, y - 16, 1.4, 1.4, '#ffffff')
+    for x in (146, 190, 290, 334):
+        mid.rect(x - 3, 74, 6, 98, WD[1]); mid.rect(x - 3, 74, 2, 98, WD[0]); mid.rect(x + 2, 74, 1, 98, WD[3]); mid.rect(x - 4, 70, 8, 4, GD[1]); mid.rect(x - 4, 70, 8, 1, GD[0]); mid.ell(x, 67, 3, 3, GD[1])
+    # the keyboard loft
+    mid.rect(142, 160, 196, 6, GD[1]); mid.rect(142, 160, 196, 1, GD[0]); mid.rect(142, 165, 196, 1, GD[2])
+    mid.rect(146, 166, 188, 30, WD[2])
+    for x in range(150, 330, 23): mid.rect(x, 170, 18, 22, WD[3]); mid.rect(x, 170, 18, 1, WD[4]); mid.rect(x, 191, 18, 1, WD[0]); mid.poly([(x + 3, 190), (x + 3, 178), (x + 9, 172), (x + 15, 178), (x + 15, 190)], WD[4])
+    mid.rect(206, 164, 68, 22, WD[1]); mid.rect(206, 164, 68, 1, WD[0])
+    for j, y in enumerate((168, 177)):
+        mid.rect(210 + j * 0, y, 60, 6, '#eef4ff'); mid.rect(210, y + 5, 60, 1, '#8890c0')
+        for i in range(29):
+            x = 212 + i * 2
+            if i % 7 not in (2, 6): mid.rect(x, y, 1, 4, '#241c48')
+    mid.rect(144, 196, 192, 3, WD[4])
+    icicles(mid, 143, 204, 166, 5, big=10); icicles(mid, 276, 336, 166, 6, big=10)
+    mid.light(240, 104, 92, '#8cd8ff', .26, 4)
+    # columns stand in front of the wall
+    CO = ['#a8b0e0', '#8488c4', '#6a6cac', '#525294', '#3c3a78']
+    for x in (84, 396):
+        shadow(mid, x + 9, 120, 9, 90, '#14123a', .3); column_stone(mid, x, 40, 197, 17, CO)
+        for yy in range(62, 182, 11): mid.tint(rectm(x - 8, yy, 17, 1), '#1c1a48', .3)
+    for x in (10, 470): column_stone(mid, x, 26, 199, 24, CO)
+    near = Layer()
+    # floor of big tiles in perspective
+    FL = ['#9498cc', '#8084ba', '#6c6ea8', '#585894', '#46447c', '#343262']
+    vp, hz = 240, 150
+    d = 1.0 / np.maximum(YY - hz, 1); u = (XX - vp) * d * 100; z = d * 1000
+    cell = (np.floor(u / 44) + np.floor(z / 4.2)).astype(int) % 2
+    fm = YY >= 196
+    grad(near, fm, FL, .2 + cell * .2 + np.clip((YY - 214) / 56, 0, 1) * .34 + np.abs(XX - 240) / 900, .2)
+    edge = (np.floor(u / 44) != np.roll(np.floor(u / 44), 1, 1)) | (np.floor(z / 4.2) != np.roll(np.floor(z / 4.2), 1, 0))
+    near.tint(fm & edge, '#1c1a48', .34)
+    near.rect(0, 196, W, 1, '#c4c8f0'); near.rect(0, 197, W, 1, '#54548c')
+    # colour thrown from the windows across the floor: a slanted pane of light for each, in small coloured squares
+    for x0, lean, sd, wd in ((34, 1.1, 2, 34), (126, .7, 4, 20), (354, -.7, 1, 20), (446, -1.1, 5, 34)):
+        t = (YY - 201) / 46.0; u = XX - (x0 + lean * t * 52); half = wd / 2 * (1 + t * .5); m = (t >= 0) & (t < 1) & (np.abs(u) < half * np.clip((1 - t) * 3, 0, 1) ** .5)
+        cell = (np.floor((u + 60) / 9) + np.floor(t * 4) * 2 + sd).astype(int) % 7
+        for i, c in enumerate(GLASS): near.tint(m & (cell == i) & (np.abs((u + 60) % 9 - 4.5) < 3.6) & (np.abs((t * 4) % 1 - .5) < .41), c, .34)
+    # the carpet to the keys
+    cm = near.polymask([(212, 196), (268, 196), (330, 270), (150, 270)]); near.tint(cm, '#3c6cc0', .5); 
+    for a, b in ((212, 150), (268, 330)): near.line(a, 196, b, 270, '#d8c080', 2); near.line(a + (6 if a < 240 else -6), 196, b + (14 if a < 240 else -14), 270, '#9a80a0', 1)
+    for x in (130, 350):
+        shadow(near, x + 6, 197, 14, 2.5, '#1a1844', .5); candles(near, x, 196, (12, 19, 25, 17, 10), x)
+    # frost creeping in from the walls
+    for cx, cy, rx, ry in ((0, 198, 46, 6), (480, 198, 50, 6), (84, 198, 18, 3), (396, 198, 18, 3)):
+        k = near.ellmask(cx, cy, rx, ry) & (YY >= 195); near.tint(k & (noise2(cx + 5, W, H, 4) > -.2), '#e8f8ff', .75)
+    fg = Layer()
+    D = ['#54508c', '#35336a', '#232250', '#181640', '#100e2c']
+    for x, s_ in ((12, 1), (468, -1)):
+        # a pew end with a candle stand
+        fg.rect(x - 24, 238, 48, 36, D[2]); fg.rect(x - 24, 238, 48, 3, D[0]); fg.ell(x, 238, 14, 8, D[2]); fg.ell(x, 236, 10, 5, D[1]); fg.rect(x - 18, 248, 36, 26, D[3])
+        candles(fg, x + s_ * 34, 262, (14, 22, 16), 3, 30)
+    for x, s_ in ((0, 1), (480, -1)):
+        pts = [(x, -2), (x + s_ * 92, -2), (x + s_ * 66, 7), (x + s_ * 40, 13), (x + s_ * 20, 24), (x + s_ * 8, 46), (x, 52)]
+        fg.poly(pts, D[3])
+        for (a, b), (c, d) in zip(pts[1:], pts[2:]): fg.line(a, b, c, d, D[1], 2)
+        for (a, b) in ((64, 7), (52, 10), (44, 11), (30, 17), (24, 21)): icicles(fg, x + s_ * a - 4, x + s_ * a + 4, b, a + 3, big=13 + a % 11)
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'frost1': frost1, 'frost2': frost2}
+META = {'frost1': dict(ambient='snow', glow='#d8ecff'), 'frost2': dict(ambient='dust', glow='#a8e0ff')}
 if __name__ == '__main__': run(ALL)
