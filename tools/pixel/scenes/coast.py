@@ -287,6 +287,143 @@ def coast2():
         for a_, ln in ((14, 30), (44, 16)): x = x0 + s_ * a_; fg.line(x, 20, x, 20 + ln, G[2]); [fg.rect(x - 2 + (k % 2) * 3, 24 + k * 6, 3, 3, G[1]) for k in range(ln // 6)]; fg.rect(x - 2, 20 + ln, 4, 4, '#d83c98')
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'coast1': coast1, 'coast2': coast2}
-META = {'coast1': dict(ambient=None, glow='#ffd08a'), 'coast2': dict(ambient='confetti', glow='#fff2c0')}
+def coral(l, x, y, ln, ang, cols, seed, t=5, depth=0):
+    """a branching coral growing up from (x, y). cols: light, mid, dark"""
+    r = np.random.RandomState(seed); ex, ey = x + math.sin(ang) * ln, y - math.cos(ang) * ln
+    l.line(x, y, ex, ey, cols[1], t); l.line(x + t * .3, y, ex + t * .3, ey, cols[2], max(1, t // 3)); l.line(x - t * .3, y, ex - t * .3, ey, cols[0], max(1, t // 3))
+    if depth >= 2 or ln < 6: l.ell(ex, ey, t * .55 + .6, t * .55 + .6, cols[1]); l.rect(ex - 1, ey - 1, 2, 2, cols[0]); return
+    for i, a in enumerate((-.62, .6, 0) if depth == 0 else (-.5, .52)):
+        k = 1.0 if a else .55; bx, by = x + (ex - x) * k, y + (ey - y) * k
+        coral(l, bx, by, ln * r.uniform(.62, .8), ang * .5 + a + r.uniform(-.15, .15), cols, seed * 3 + i + 1, max(2, t - 1), depth + 1)
+
+def brain(l, x, y, rx, ry, cols, seed):
+    yy, xx = grid(); m = l.ellmask(x, y, rx, ry) & (yy <= y)
+    v = .5 + (xx - x) / rx * .32 + (yy - (y - ry)) / ry * .4 - .2; l.shade(m, np.clip(v, 0, .999), cols)
+    w = np.sin(xx / 2.3 + noise2(seed, W, H, 7, 5) * 5) + np.sin(yy / 2.1 + noise2(seed + 1, W, H, 6, 6) * 5); l.shade(m & (np.abs(w) < .42), np.clip(v + .28, 0, .999), cols)
+
+def tubes(l, x, y, cols, seed, s=1.0):
+    r = np.random.RandomState(seed)
+    for dx, h in ((-11, 20), (10, 16), (-3, 34), (4, 25), (-7, 11)):
+        h *= s * r.uniform(.85, 1.1); w = max(5, int(7 * s)); a = x + dx * s
+        l.rect(a - w / 2, y - h, w, h, cols[1]); l.rect(a - w / 2, y - h, 2, h, cols[0]); l.rect(a + w / 2 - 2, y - h, 2, h, cols[2]); l.ell(a, y - h, w / 2 + .5, 2, cols[0]); l.ell(a, y - h, w / 2 - 1.5, 1, cols[3])
+
+def harpfan(l, x, y, h, cols, seed, flip=1):
+    """a sea fan grown in the shape of a harp: pillar, curved neck, soundboard and strings of weed"""
+    f = flip; a = (x - 16 * f, y - 6); top = (x - 19 * f, y - h); tip = (x + 22 * f, y - h * .84)
+    neck = bez([top, (x - 2 * f, y - h - 10), (x + 6 * f, y - h * .7), tip], 30); board = bez([a, (x + 14 * f, y - h * .34), tip], 30)
+    for i in range(2, 29, 4):
+        px, py = neck[i]
+        lo = min(board, key=lambda p: abs(p[0] - px))
+        if lo[1] > py: l.line(px, py, px, lo[1], cols[0])
+    for i, k in enumerate((.3, .55, .8)): l.line(a[0], y - h * k, a[0] + 30 * f * (1 - k), y - h * k - 8, cols[2])
+    stroke(l, [a, top], cols[2], 5); stroke(l, [(a[0] - 1, a[1]), (top[0] - 1, top[1])], cols[1], 2)
+    stroke(l, neck, cols[2], 4); stroke(l, [(p, q - 1) for p, q in neck], cols[1], 2); stroke(l, board, cols[2], 6); stroke(l, [(p - f, q - 2) for p, q in board], cols[1], 2)
+    l.ell(top[0], top[1], 4, 4, cols[1]); l.ell(top[0] - 1, top[1] - 1, 2, 2, cols[0])
+    l.line(a[0], a[1], x - 8 * f, y + 3, cols[2], 5); l.line(a[0], a[1], x - 23 * f, y + 3, cols[2], 3)
+
+def fish(l, x, y, s, face, c, c2=None):
+    f = face; l.ell(x, y, 3 * s, 1.7 * s, c); l.poly([(x - 2.4 * s * f, y), (x - 4.8 * s * f, y - 2 * s), (x - 4.8 * s * f, y + 2 * s)], c)
+    if s >= 2: l.rect(x - .4 * s, y - 1.6 * s, max(1, s * .6), 3.2 * s, c2 or c); l.put(x + 1.8 * s * f, y - .4 * s, '#101830'); l.rect(x - s, y - 2 * s, 2 * s, 1, c)
+
+def coast3():
+    L = -1   # light from the surface, a little to the left
+    yy, xx = grid()
+    sky = Layer(); sky.sky([(0, '#9ff4e4'), (.1, '#58d4dc'), (.3, '#2c9ccc'), (.52, '#1c68ac'), (.72, '#184488'), (1, '#172c64')], 0, H, 1.0, 30)
+    w = np.sin(xx / 9.0 + noise2(2, W, H, 34, 8) * 5 + yy / 3.0) + np.sin(xx / 13.0 - noise2(3, W, H, 30, 9) * 5 - yy / 4.0)
+    sky.mask((yy < 30) & (w > 1.25 + yy / 40.0), '#c8fff0'); sky.mask((yy < 14) & (w > .7 + yy / 14.0) & (w <= 1.25 + yy / 40.0), '#9cf0e4')
+    sky.light(150, -30, 190, '#c0fff0', .6, 7, 150); sky.rays(150, -90, '#c8fff0', 8, 10, 1.25, 380, math.pi * .5, .42)
+    # ---- far: blue reef shapes and shoals
+    far = Layer()
+    def reef(base, amp, scale, seed, col, rim):
+        top = base - crag1(seed, W, scale, 4) * amp - np.abs(noise1(seed + 1, W, 7)) * 7; m = yy >= top[None, :]; far.mask(m, col); far.mask(m & (yy < top[None, :] + 2), rim)
+    reef(168, 78, 96, 41, '#1f6098', '#2c7cac')
+    for x, h in ((24, 44), (44, 30), (330, 36), (452, 50)): far.ell(x, 150 - h, 6, 8, '#1f6098'); far.line(x, 150 - h, x, 170, '#1f6098', 4)
+    reef(184, 42, 52, 43, '#1c4c84', '#2a6898')
+    r = np.random.RandomState(44)
+    for cx_, cy_, n, face, c in ((90, 74, 30, 1, '#1c588c'), (356, 56, 40, -1, '#1f6498'), (268, 116, 18, 1, '#24609c'), (434, 108, 14, -1, '#2c74a8')):
+        for i in range(n):
+            x = int(cx_ + r.normal() * 22); y = int(cy_ + r.normal() * 9 + (x - cx_) * .12 * face)
+            if i % 3 == 0: fish(far, x, y, 1.5, face, c); far.rect(x - 2, y - 2, 4, 1, '#58accc')
+            else: far.rect(x - 2, y, 4, 1 + i % 2, c); far.put(x - 3 * face, y - 1, c); far.put(x - 3 * face, y + 1, c); far.put(x + face, y - 1, '#4ca0c4')
+    # ---- mid: the sunken ship and its drum, the harp fans
+    mid = Layer(); HL = ['#8cc0b0', '#5c8c90', '#3f6478', '#2c4664', '#1e2e4c', '#141f3a']
+    def deck(x): return 138 + (x - 268) * .16 - (max(0, x - 330) / 56.0) ** 2 * 28 - (max(0, 210 - x) / 40.0) ** 2 * 16
+    # masts and torn sail first, behind the hull
+    mid.line(244, 140, 228, 42, HL[4], 5); mid.line(243, 140, 227, 42, HL[2], 1); mid.line(196, 72, 268, 60, HL[4], 3); mid.line(196, 71, 268, 59, HL[2])
+    sail = mid.polymask([(202, 72), (262, 62), (266, 96), (254, 90), (250, 110), (238, 96), (226, 118), (222, 100), (208, 108), (206, 90)]); mid.shade(sail, np.clip(.4 + (xx - 200) / 130.0 + np.sin(xx / 5.0) * .14, 0, .999), ['#b8e0d0', '#84b8bc', '#5c8ca4', '#40688c'])
+    for a, b, q in ((222, 84, 4), (246, 76, 5), (236, 92, 3)): hole = mid.ellmask(a, b, q, q * 1.3); mid.p[hole] = 0
+    mid.line(228, 44, 180, deck(184), HL[3]); mid.line(228, 44, 326, deck(326), HL[3])
+    mid.line(322, 148, 334, 94, HL[4], 4); mid.line(321, 148, 333, 94, HL[2]); mid.line(316, 104, 350, 110, HL[4], 2)
+    hull = [(x, deck(x)) for x in range(176, 387, 3)] + [(380, 140), (366, 170), (344, 188), (222, 190), (196, 176), (180, 150)]
+    hm = mid.polymask(hull); v = .28 + (yy - np.vectorize(deck)(xx)) / 76.0 + np.clip((xx - 280) / 320.0, -.1, .25) + noise2(46, W, H, 24, 3) * .14; mid.shade(hm, np.clip(v, 0, .999), HL)
+    for off in (7, 17, 29, 41):
+        for x in range(180, 382):
+            y = int(deck(x) + off + (x - 280) ** 2 / 2600.0)
+            if 0 <= y < H and hm[y, x]: mid.put(x, y, HL[4]); mid.put(x, y + 1, HL[1] if off < 24 else HL[2])
+    for x in range(178, 387): y = int(deck(x)); mid.rect(x, y - 2, 1, 4, HL[1]); mid.put(x, y - 2, HL[0])
+    for x in range(184, 380, 13): y = int(deck(x)); mid.rect(x, y - 9, 3, 8, HL[3]); mid.rect(x, y - 9, 1, 8, HL[1])
+    stroke(mid, [(x, deck(x) - 10) for x in range(184, 381, 4)], HL[2], 2)
+    for x in (214, 240, 320, 346): y = int(deck(x)) + 21; mid.ell(x, y, 7, 7, HL[1]); mid.ell(x, y, 5, 5, HL[5]); mid.rect(x - 3, y - 3, 2, 2, '#70d8d0')
+    hole = mid.polymask([(270, 160), (282, 154), (294, 164), (304, 160), (300, 178), (286, 184), (272, 176)]); mid.mask(hole, '#0c1430'); mid.mask(hole & ~np.roll(hole, 1, 0), HL[4])
+    for x in (278, 288, 297): mid.line(x, 164, x - 2, 180, HL[3], 2)
+    # the great drum, still on deck
+    dx, dy = 282, int(deck(282)) - 4
+    mid.rect(dx - 22, dy - 30, 44, 30, '#a8486c'); mid.rect(dx - 22, dy - 30, 12, 30, '#e07888'); mid.rect(dx + 10, dy - 30, 12, 30, '#682c5c')
+    for a in range(-18, 19, 9): mid.line(dx + a, dy - 28, dx + a + 4, dy - 4, '#ffd880'); mid.line(dx + a + 8, dy - 28, dx + a + 4, dy - 4, '#c89048')
+    for y in (dy - 30, dy - 3): mid.rect(dx - 24, y, 48, 4, '#d8a850'); mid.rect(dx - 24, y, 48, 1, '#fff0a8')
+    mid.ell(dx, dy - 31, 23, 6, '#d8a850'); mid.ell(dx, dy - 32, 21, 5, '#f4e8d0'); mid.ell(dx - 5, dy - 33, 11, 2.5, '#fffcf0'); note(mid, dx + 6, dy - 34, '#a86878', 1)
+    mid.line(dx + 24, dy - 2, dx + 38, dy - 36, '#e8c080', 2); mid.ell(dx + 39, dy - 38, 3, 3, '#fff0d0')
+    for a, b, rx in ((188, 140, 9), (256, 136, 7), (372, 134, 10), (338, 186, 16), (206, 182, 14)): mid.clump(a, b, rx, rx * .45, ['#90d0a0', '#50a088', '#307070', '#204c60'], a, L, 2)
+    mid.tint(mid.p[..., 3] > 0, '#1c5c9c', .2)
+    # sand bank under the ship
+    bank = 183 + noise1(47, W, 80) * 6; bm = yy >= bank[None, :]; mid.shade(bm, np.clip(.2 + (yy - bank[None, :]) / 40.0, 0, .999), ['#8cb8b8', '#6894a8', '#4c7498', '#3a5884']); 
+    for a, b, w_, s_ in ((174, 192, 20, 1), (196, 197, 30, 2), (300, 196, 24, 3), (330, 193, 14, 4), (250, 198, 12, 5)): mid.rock(a, b, w_, w_ * .5, ['#84b4c0', '#5c84a4', '#406490', '#2c4874'], s_, L, ['#90c8b0', '#58989c', '#38707c'])
+    harpfan(mid, 148, 190, 78, ['#f0c8ff', '#c070d8', '#7c3ca4'], 3, 1); harpfan(mid, 408, 190, 92, ['#ffd0c0', '#ff7c88', '#b83c70'], 4, -1); harpfan(mid, 44, 186, 58, ['#ffe4a0', '#ff9c50', '#c05058'], 5, 1)
+    def weed(l, x, y, h, cols, seed, w=3):
+        r = np.random.RandomState(seed); ph = r.uniform(0, 6)
+        for j in range(int(h)):
+            a = x + math.sin(j / 9.0 + ph) * (3 + j * .05); ww = max(1, int(w * (1 - j / h) + 1)); l.rect(a, y - j, ww, 1, cols[1]); l.put(a, y - j, cols[0])
+            if j % 9 == 4: s_ = 1 if (j // 9) % 2 else -1; l.line(a, y - j, a + s_ * 6, y - j - 6, cols[1], 2); l.line(a, y - j - 1, a + s_ * 5, y - j - 6, cols[0])
+    for x, h, s_ in ((10, 96, 1), (78, 54, 2), (110, 34, 3), (378, 44, 4), (446, 110, 5), (468, 66, 6)): weed(mid, x, 194, h, ['#68d0a0', '#2c8880'], s_)
+    brain(mid, 108, 192, 22, 18, ['#ffc8d8', '#e07cb0', '#9c4c98', '#603880'], 5); brain(mid, 366, 192, 18, 14, ['#fff0a8', '#e8b060', '#a8686c', '#704870'], 6)
+    mid.light(282, 110, 100, '#a0f8e8', .24, 4, 70)
+    # ---- near: the sand floor and the coral gardens
+    near = Layer(); SA = ['#f4ecc8', '#d4c8b0', '#a8a4a8', '#7c80a0', '#586090', '#3c4478']
+    edge = 196 + noise1(48, W, 50) * 2.4; m = yy >= edge[None, :]
+    near.shade(m, np.clip(.3 + np.clip((yy - 222) / 50.0, 0, 1) * .34 + noise2(49, W, H, 70, 7) * .12, 0, .999), SA, .3); near.mask(m & (yy < edge[None, :] + 1.5), SA[0])
+    r = np.random.RandomState(50)
+    for j, y in enumerate((204, 212, 222, 233, 246, 261)):   # ripples in the sand
+        x = r.randint(-20, 20)
+        while x < W:
+            wd = r.randint(16 + j * 4, 40 + j * 8); c = 1 if y < 224 else 2
+            for i in range(wd): yw = y + int(round(math.sin(i / wd * math.pi) * -(1 + j * .5))) + r.randint(0, 1) * 0; near.put(x + i, yw, SA[c + 1 + (j > 3)]); near.put(x + i, yw - 1, SA[c - 1 + (j > 3)])
+            x += wd + r.randint(12, 40)
+    # light dancing on the floor
+    cw = np.sin(xx / 8.0 + noise2(51, W, H, 30, 9) * 6) + np.sin(yy / 3.4 + noise2(52, W, H, 26, 8) * 6)
+    near.tint((np.abs(cw) < .14) & (yy > 199), '#b8fff0', .3)
+    OR = ['#ffd890', '#ff8c50', '#c04858']; PI = ['#ffd0e0', '#ff6c9c', '#b03478']; VI = ['#e0c8ff', '#a870e0', '#5c3c9c']; YE = ['#fff8b0', '#f0c848', '#b07840']
+    for x, y, rx in ((24, 204, 38), (452, 204, 44), (76, 202, 20), (398, 202, 18)): shadow(near, x, y, rx, 5, '#182050', .55)
+    coral(near, 30, 202, 28, -.12, PI, 3, 6); coral(near, 462, 202, 30, .1, OR, 5, 6); coral(near, 4, 204, 20, .2, VI, 7, 5); coral(near, 424, 202, 19, -.2, VI, 9, 4)
+    tubes(near, 66, 204, ['#fff8b0', '#f0b848', '#b06848', '#60304c'], 2, 1.0); tubes(near, 444, 207, ['#e0c8ff', '#a060d8', '#60389c', '#2c1c5c'], 4, .9)
+    brain(near, 14, 214, 25, 18, ['#c8ffd0', '#68c8a0', '#388888', '#285070'], 8); brain(near, 476, 218, 22, 19, ['#ffc8d8', '#e8688c', '#a83c78', '#60286c'], 9)
+    coral(near, 98, 202, 13, .1, OR, 11, 3); coral(near, 400, 204, 12, -.1, PI, 13, 3)
+    for x, y, c in ((150, 232, '#ff8c70'), (330, 248, '#f0c060')):
+        for a in range(5): ang = a / 5 * 2 * math.pi - math.pi / 2; near.line(x, y, x + math.cos(ang) * 9, y + math.sin(ang) * 6, c, 3); near.put(x + math.cos(ang) * 5, y + math.sin(ang) * 3, '#fff0d0')
+    for x, y, s_ in ((88, 240, 6), (268, 236, 4), (400, 232, 5), (228, 258, 5)):
+        near.ell(x, y, s_, s_ * .75, '#f8d8d0'); near.rect(x - s_, y + 2, s_ * 2 + 1, 2, '#8c6c98'); [near.line(x, y + s_ * .7, x + d, y - s_ * .6, '#c890a8') for d in (-s_ + 1, -s_ // 3, s_ // 3, s_ - 1)]
+    near.rock(56, 244, 40, 19, ['#a8c0d0', '#6c80a8', '#465488', '#2c3466'], 3, L); near.rock(424, 242, 48, 22, ['#a8c0d0', '#6c80a8', '#465488', '#2c3466'], 4, L)
+    tubes(near, 46, 232, ['#ffd0e0', '#ff6c9c', '#b03478', '#5c1c58'], 6, .7); coral(near, 434, 224, 14, .1, YE, 15, 4)
+    fish(near, 58, 98, 3, 1, '#ffb438', '#fff4e0'); fish(near, 80, 114, 2, 1, '#ff8438', '#fff4e0'); fish(near, 432, 76, 3, -1, '#ffd83c', '#283870'); fish(near, 454, 92, 2, -1, '#ffd83c', '#283870')
+    for x, y, q_ in ((120, 130, 3), (116, 116, 2), (122, 104, 1), (356, 100, 3), (361, 84, 2), (357, 72, 1), (30, 56, 2), (466, 44, 3)):
+        near.ell(x, y, q_ + 1, q_ + 1, '#a8f0f0'); hole = near.ellmask(x, y, q_, q_); near.p[hole] = 0; near.put(x - 1, y - q_, '#ffffff')
+    # ---- fg: dark coral and weed
+    fg = Layer(); DK = ['#3c4c84', '#24305c', '#1a2248', '#101834']
+    for x, h, s_ in ((6, 150, 21), (26, 92, 22), (474, 166, 23), (452, 80, 24)): weed(fg, x, 272, h, ['#2c6078', '#163458'], s_, 5)
+    coral(fg, 34, 276, 26, .2, [DK[0], DK[1], DK[2]], 31, 7); coral(fg, 448, 278, 28, -.2, ['#5c3c7c', '#382458', '#24163c'], 33, 7)
+    for pts, s_ in (([(-4, 270), (-4, 236), (18, 232), (34, 248), (56, 254), (70, 270)], 71), ([(484, 270), (484, 228), (462, 236), (448, 252), (424, 256), (410, 270)], 72)):
+        m = fg.polymask(pts); facets(fg, m, ['#3c4c84', '#2c3868', '#202850', '#171d3e', '#0f1430'], s_, 16, 1.0); fg.mask(m & ~np.roll(m, 1, 0), '#5c8cb0')
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'coast1': coast1, 'coast2': coast2, 'coast3': coast3}
+META = {'coast1': dict(ambient=None, glow='#ffd08a'), 'coast2': dict(ambient='confetti', glow='#fff2c0'), 'coast3': dict(ambient='bubbles', glow='#90f8e8')}
 if __name__ == '__main__': run(ALL, META)
