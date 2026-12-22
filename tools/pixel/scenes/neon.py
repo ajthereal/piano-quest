@@ -2,6 +2,7 @@
 import os, sys, math
 sys.path.insert(0, os.path.dirname(__file__))
 from paint import *
+from extra import trunk, shadow, vgrad, note, bez, stroke, grid
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'assets', 'scenes')
 LIT = ['#ffe7a3', '#ffd070', '#ffb765', '#ff9e7a']; DARK = ['#2a2358', '#241d4d', '#332a68']
 
@@ -59,8 +60,152 @@ def neon1():
     for i in range(3): fg.line(0, 8 + i * 5, 150, 20 + i * 9, D[2]); 
     return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
 
-ALL = {'neon1': neon1}
-META = {'neon1': dict(ambient='rain', glow='#ff9ed0')}
+WOOD = ['#f0b478', '#c07848', '#8a4a3a', '#5a2c34', '#38182a', '#220e1e']
+BRASS = ['#fff6c0', '#f0c860', '#c08a3c', '#7a4e2c', '#452a24']
+
+def table(l, x, yb, s=1.0, cloth=('#f0e4f0', '#c9b0d8', '#8a6ca8', '#56407c')):
+    """a round cafe table with a candle, standing on yb"""
+    shadow(l, x, yb, 20 * s, 3 * s, '#12081c', .6)
+    l.ell(x, yb - 1, 9 * s, 2.5 * s, '#38182a'); l.rect(x - 1 * s, yb - 20 * s, 3 * s, 19 * s, '#5a2c34'); l.rect(x + s, yb - 20 * s, s, 19 * s, '#c07848')
+    top = yb - 22 * s; l.ell(x, top + 2 * s, 19 * s, 5 * s, cloth[3]); l.poly([(x - 19 * s, top), (x + 19 * s, top), (x + 17 * s, top + 8 * s), (x + 10 * s, top + 6 * s), (x + 3 * s, top + 9 * s), (x - 5 * s, top + 6 * s), (x - 12 * s, top + 9 * s), (x - 17 * s, top + 7 * s)], cloth[2]); l.ell(x, top, 19 * s, 5 * s, cloth[1]); l.ell(x, top - s * .6, 14 * s, 3 * s, cloth[0])
+    l.light(x, top - 9 * s, 26 * s, '#ffb050', .65, 5, 20 * s); l.rect(x - 2 * s, top - 6 * s, 5 * s, 6 * s, '#b05068'); l.rect(x - 2 * s, top - 6 * s, s, 6 * s, '#f0a0a8'); l.rect(x, top - 9 * s, s, 3 * s, '#fff0c0'); l.rect(x - .4 * s, top - 11 * s, 1 + s, 3 * s, '#ffc850'); l.put(x, top - 10 * s, '#ffffe8')
+    l.rect(x + 8 * s, top - 7 * s, 4 * s, 4 * s, '#e05878'); l.rect(x + 8 * s, top - 7 * s, 4 * s, s, '#ffc0d0'); l.rect(x + 9.5 * s, top - 3 * s, s, 3 * s, '#e8d8f0')
+
+def chair(l, x, yb, face=1, s=1.0, c=('#c07848', '#8a4a3a', '#5a2c34', '#38182a')):
+    b = x - face * 7 * s
+    for lx in (b, x + face * 7 * s): l.rect(lx - s, yb - 14 * s, 2 * s, 14 * s, c[2]); 
+    l.rect(x - 9 * s, yb - 16 * s, 18 * s, 3 * s, c[1]); l.rect(x - 9 * s, yb - 16 * s, 18 * s, s, c[0]); l.rect(b - s, yb - 34 * s, 2 * s, 19 * s, c[2]); stroke(l, bez([(b - 4 * s, yb - 32 * s), (b, yb - 37 * s), (b + 4 * s, yb - 32 * s)], 8), c[1], max(1, int(2 * s))); l.rect(b - 4 * s, yb - 26 * s, 8 * s, 2 * s, c[1])
+
+def neon2():
+    L = 1
+    yy, xx = grid()
+    sky = Layer(); BR = ['#6a3450', '#582a48', '#48223e', '#361a34']
+    sky.rect(0, 0, W, H, '#2a1230'); sky.bricks(0, 200, W, 200, BR[:3], 14, 7, 5, .9)
+    fall = np.clip(np.hypot((xx - 240) / 300.0, (yy - 120) / 190.0) - .25, 0, 1); q = np.floor(fall * 6) / 6 * .8; sky.p[..., :3] = (sky.p[..., :3] * (1 - q[..., None]) + np.array(rgb('#140a20')) * q[..., None]).astype(np.uint8)
+    # ---- far: the neon note on the brick, a framed record, the bar's shelves
+    far = Layer()
+    def tube(pts, c, core, t=3): stroke(far, pts, mix(c, '#2a1230', .35), t + 2); stroke(far, pts, c, t); stroke(far, pts, core, 1)
+    far.light(44, 92, 68, '#ff4fb0', .0, 1)
+    nx, ny = 36, 62
+    for cx_, cy_ in ((nx - 6, ny + 50), (nx + 22, ny + 42)):
+        tube([(cx_ + math.cos(a) * 9, cy_ + math.sin(a) * 6.5) for a in np.linspace(0, 2 * math.pi, 30)], '#ff5fb8', '#ffe0f4')
+    tube([(nx + 3, ny + 50), (nx + 3, ny + 8), (nx + 31, ny), (nx + 31, ny + 42)], '#ff5fb8', '#ffe0f4'); tube([(nx + 3, ny + 18), (nx + 31, ny + 10)], '#4fe3ff', '#e8ffff')
+    far.light(48, 96, 74, '#ff4fb0', .42, 6); 
+    for x, y_ in ((12, 148), (50, 154)):
+        far.rect(x, y_ - 16, 24, 24, BRASS[3]); far.rect(x + 1, y_ - 15, 22, 22, '#1c0c22'); far.ell(x + 12, y_ - 4, 9, 9, '#0c0612'); far.ell(x + 12, y_ - 4, 7, 7, '#241430'); far.ell(x + 12, y_ - 4, 3, 3, '#e0586c' if x < 30 else '#40b8c0'); far.put(x + 12, y_ - 4, '#fff0e0'); far.rect(x + 1, y_ - 15, 22, 1, BRASS[1])
+    # the bar's wall: a mirror and shelves full of bottles
+    far.rect(372, 46, 112, 122, WOOD[4]); far.rect(375, 49, 108, 116, '#2c1838'); far.rect(372, 46, 112, 3, WOOD[2]); far.rect(372, 46, 3, 122, WOOD[3])
+    for d_ in (0, 26, 58): far.line(382 + d_, 162, 426 + d_, 50, '#3c2450', 5)
+    far.light(428, 108, 74, '#ffb050', .55, 6)
+    r = np.random.RandomState(9); BC = [('#8ff0d0', '#2f9a80', '#1a5058'), ('#ffd078', '#d0803c', '#70381c'), ('#ff98b0', '#c83c68', '#681c48'), ('#a8c8ff', '#4868c8', '#283070'), ('#f0ffb0', '#98b840', '#485824')]
+    for shelf in (82, 114, 146):
+        x = 379
+        while x < 478:
+            c = BC[r.randint(5)]; w = int(r.choice([5, 6, 7])); h = int(r.randint(13, 22)); nk = int(r.randint(4, 7))
+            far.rect(x, shelf - h + nk, w, h - nk, c[1]); far.rect(x + 1, shelf - h + nk - 1, w - 2, 1, c[1]); far.rect(x + w // 2 - 1, shelf - h, 2, nk, c[1]); far.rect(x + w // 2 - 1, shelf - h - 1, 2, 2, BRASS[1]); far.rect(x, shelf - h + nk, 1, h - nk, c[0]); far.rect(x + w - 1, shelf - h + nk, 1, h - nk, c[2])
+            far.rect(x + 1, shelf - 8, w - 2, 4, '#f4e4d0'); far.light(x + w / 2, shelf - 6, 8, c[1], .35, 3); x += w + int(r.randint(2, 4))
+        far.rect(375, shelf, 108, 3, WOOD[1]); far.rect(375, shelf, 108, 1, WOOD[0]); far.rect(375, shelf + 3, 108, 2, WOOD[5]); far.light(428, shelf + 4, 70, '#ffd890', .3, 3, 8)
+    # ---- mid: the stage
+    mid = Layer(); CUR = ['#ff6a70', '#d0344e', '#a02046', '#741840', '#4e1036', '#30092a']
+    x0, x1 = 82, 354
+    fold = np.sin((xx - x0) / 5.4 + np.sin((xx - x0) / 17.0) * 1.3 + noise2(7, W, H, 30, 70) * 1.1)
+    v = .58 - fold * .3 + np.clip(np.hypot((xx - 218) / 200.0, (yy - 140) / 140.0) - .25, 0, 1) * .5
+    cur = (xx >= x0) & (xx < x1) & (yy >= 26) & (yy < 184); mid.shade(cur, np.clip(v, 0, .999), CUR)
+    # the valance with its gold fringe
+    for i in range(8):
+        a = x0 + i * 34; sag = bez([(a, 42), (a + 17, 62), (a + 34, 42)], 20); m = mid.polymask([(a, 22), (a + 34, 22)] + sag[::-1]); mid.shade(m, np.clip(.45 + (yy - 40) / 40.0 - np.sin((xx - a) / 34 * math.pi) * .25, 0, .999), CUR)
+        stroke(mid, sag, BRASS[2], 2); stroke(mid, [(p, q - 1) for p, q in sag], BRASS[1])
+        for p, q in sag[1::2]: mid.rect(p, q + 1, 1, 3, BRASS[3])
+        mid.ell(a, 43, 3, 3, BRASS[1]); mid.rect(a - 1, 45, 3, 6, BRASS[2])
+    mid.rect(x0 - 8, 18, x1 - x0 + 16, 7, WOOD[3]); mid.rect(x0 - 8, 18, x1 - x0 + 16, 1, BRASS[1]); mid.rect(x0 - 8, 24, x1 - x0 + 16, 1, BRASS[3])
+    for x, s_ in ((x0 - 8, 1), (x1 - 6, -1)):
+        for y in range(25, 184):
+            w = 14 + (10 if y < 120 else 0) * max(0, (120 - y) / 95.0) - (6 if 128 < y < 140 else 0)
+            a = x if s_ > 0 else x + 14 - w
+            for i in range(int(w)): mid.put(a + i, y, CUR[[2, 1, 2, 3, 4, 3][(i + int(y / 26)) % 6]])
+        mid.rect(x, 130, 14, 5, BRASS[2]); mid.rect(x, 130, 14, 1, BRASS[0])
+    # spotlights: two warm beams from the rail
+    for sx_, tx in ((136, 172), (306, 270)):
+        k = (yy > 30) & (yy < 184); t = np.clip((yy - 30) / 154.0, 0, 1); cxr = sx_ + (tx - sx_) * t; half = 6 + t * 40
+        mid.add(np.where(k, np.clip(1.25 - np.abs(xx - cxr) / half, 0, 1) * (.95 - t * .35), 0), '#ffcf7a', 4, .34)
+        mid.rect(sx_ - 5, 24, 11, 8, '#24101c'); mid.rect(sx_ - 4, 31, 9, 3, '#fff0b8'); mid.rect(sx_ - 5, 24, 11, 1, BRASS[2])
+    # the stage itself
+    mid.rect(74, 182, 288, 4, WOOD[1]); mid.rect(74, 182, 288, 1, WOOD[0]); mid.rect(74, 186, 288, 11, WOOD[3])
+    for x in range(80, 360, 20): mid.rect(x, 188, 15, 7, WOOD[4]); mid.rect(x, 188, 15, 1, WOOD[5]); mid.rect(x, 194, 15, 1, WOOD[2])
+    for x in range(84, 360, 22): mid.rect(x, 186, 4, 2, '#fff0b0'); mid.light(x + 2, 186, 9, '#ffc860', .5, 3, 7)
+    for cx_ in (172, 270): mid.light(cx_, 184, 56, '#ffd080', .5, 4, 8)
+    # the grand piano: black lacquer, lid propped open
+    PI = ['#e8c8f0', '#7c5a98', '#3c2458', '#24143c', '#140a26']
+    shadow(mid, 152, 183, 52, 3, '#12081c', .65)
+    for lx, ly in ((110, 182), (146, 179), (176, 182)): mid.rect(lx - 2, 160, 5, ly - 160 - 2, PI[3]); mid.rect(lx + 1, 160, 2, ly - 162, PI[1]); mid.rect(lx - 2, ly - 3, 5, 2, BRASS[2])
+    mid.poly([(102, 147), (106, 143), (184, 143), (184, 164), (140, 164)] , PI[3])
+    mid.poly([(102, 147), (103, 155), (110, 162), (124, 160), (140, 164), (184, 164), (184, 158), (102, 147)], PI[3])
+    mid.rect(104, 143, 81, 14, PI[2]); mid.ell(108, 151, 8, 8, PI[2]); mid.rect(102, 143, 83, 2, PI[1]); mid.rect(108, 145, 70, 1, PI[0]); mid.rect(104, 157, 81, 2, PI[4]); mid.rect(100, 148, 2, 7, PI[1])
+    mid.poly([(102, 143), (108, 112), (124, 104), (184, 140), (184, 143)], PI[3]); mid.poly([(106, 140), (111, 115), (124, 108), (176, 139)], PI[2]); mid.line(108, 112, 124, 104, PI[1], 2); mid.line(124, 104, 184, 140, PI[0]); mid.line(152, 143, 140, 120, BRASS[1], 1)
+    mid.rect(184, 150, 16, 8, PI[3]); mid.rect(184, 150, 16, 1, PI[1]); mid.rect(186, 152, 14, 3, '#f8f0e8'); [mid.rect(x, 152, 1, 2, PI[4]) for x in range(188, 200, 3)]
+    mid.line(180, 143, 184, 130, PI[4], 2); mid.rect(178, 130, 12, 2, PI[2]); mid.rect(180, 124, 8, 6, '#f8f0e0'); mid.rect(182, 126, 4, 1, PI[2])
+    for y_ in (164,): mid.rect(152, y_, 2, 14, PI[4]); mid.rect(149, 177, 8, 2, BRASS[2])
+    mid.rect(200, 163, 22, 4, CUR[2]); mid.rect(200, 163, 22, 1, CUR[0]); [mid.rect(x, 167, 2, 15, PI[3]) for x in (202, 218)]
+    # the double bass on its stand
+    bx = 244; shadow(mid, bx, 183, 18, 3, '#12081c', .65)
+    half = bez([(0, 126), (10, 125), (13, 134), (8, 143)], 14) + bez([(8, 143), (6, 147), (8, 150), (12, 151)], 8) + bez([(12, 151), (20, 156), (19, 176), (0, 176)], 18)
+    pts = [(bx + a, b) for a, b in half] + [(bx - a, b) for a, b in half[::-1]]; bm = mid.polymask(pts); mid.shade(bm, np.clip(.42 - (xx - bx) / 34.0 + (yy - 148) / 140.0, 0, .999), WOOD[:5]); mid.mask(bm & ~np.roll(bm, 1, 1), WOOD[4]); mid.mask(bm & ~np.roll(bm, -1, 1), WOOD[0])
+    mid.rect(bx - 2, 96, 5, 56, '#24101c'); mid.rect(bx + 2, 96, 1, 56, WOOD[2]); mid.ell(bx + 1, 93, 5, 5, WOOD[2]); mid.ell(bx + 2, 92, 2, 2, WOOD[4]); [mid.rect(bx + a, b, 4, 2, BRASS[2]) for a, b in ((-6, 100), (3, 104), (-6, 108))]
+    for d_ in (-1, 1): mid.line(bx + d_, 98, bx + d_, 168, '#ffe8c0')
+    mid.rect(bx - 5, 160, 11, 2, BRASS[1]); mid.rect(bx - 3, 165, 7, 8, '#24101c')
+    for s_ in (-1, 1): stroke(mid, bez([(bx + s_ * 8, 154), (bx + s_ * 5, 160), (bx + s_ * 10, 165)], 8), '#24101c')
+    mid.line(bx, 176, bx, 182, BRASS[3], 2)
+    # the drums
+    shadow(mid, 306, 183, 40, 3, '#12081c', .65)
+    def cymbal(x, y, w, foot): mid.line(x, y, foot, 181, '#8a7090'); mid.line(foot - 5, 182, foot, 176, '#8a7090'); mid.line(foot + 5, 182, foot, 176, '#8a7090'); mid.ell(x, y, w, 2.2, BRASS[2]); mid.ell(x + 2, y - 1, w - 3, 1, BRASS[1]); mid.rect(x - 1, y - 3, 3, 2, BRASS[0])
+    cymbal(280, 130, 13, 283); cymbal(334, 136, 14, 330)
+    def drum(x, y, w, h): mid.rect(x - w, y, w * 2 + 1, h, '#a02046'); mid.rect(x + w * .3, y, w * .7, h, '#d0344e'); mid.rect(x - w, y, 3, h, '#4e1036'); mid.rect(x - w, y + h - 2, w * 2 + 1, 2, BRASS[2]); mid.ell(x, y, w, 3, BRASS[1]); mid.ell(x, y, w - 2, 2, '#f8ecdc'); [mid.rect(x + d_, y + 3, 1, h - 5, BRASS[0]) for d_ in range(-w + 3, w - 1, 6)]
+    drum(292, 143, 9, 10); drum(318, 143, 9, 10)
+    mid.ell(305, 164, 18, 18, BRASS[3]); mid.ell(305, 164, 17, 17, '#d0344e'); mid.ell(305, 164, 14, 14, BRASS[1]); mid.ell(305, 164, 13, 13, '#f8ecdc'); mid.ell(303, 166, 10, 10, '#e8d4c8'); mid.ell(306, 162, 9, 9, '#fff6e8'); note(mid, 305, 157, '#741840', 2)
+    mid.line(289, 172, 283, 182, BRASS[2], 2); mid.line(321, 172, 327, 182, BRASS[2], 2)
+    drum(278, 159, 8, 7); mid.line(278, 166, 278, 181, '#b8a0c0'); drum(334, 160, 8, 15)
+    # microphone at the front of the stage
+    mid.rect(222, 134, 1, 48, '#b8a0c0'); mid.rect(218, 181, 9, 1, '#b8a0c0'); mid.ell(222, 132, 3, 4, '#d8c8e0'); mid.rect(221, 130, 2, 2, '#ffffff')
+    # ---- near: the floor, the bar, tables
+    near = Layer(); FL = ['#d89068', '#a86450', '#804644', '#60323c', '#442234', '#2c1428']
+    m = yy >= 197; near.shade(m, np.clip(.38 + np.clip((yy - 222) / 55.0, 0, 1) * .3 + noise2(61, W, H, 80, 3) * .12, 0, .999), FL, .2); near.mask((yy >= 197) & (yy < 199), FL[5])
+    r = np.random.RandomState(62); y = 204; h = 6
+    while y < H:
+        near.rect(0, y, W, 1, FL[3] if y < 222 else FL[4])
+        x = r.randint(-30, 20)
+        while x < W: near.rect(x, y - h + 1, 1, h - 1, FL[3] if y < 222 else FL[4]); x += r.randint(46, 90)
+        h = int(h * 1.22) + 1; y += h
+    # soft reflections of the lights in the varnish
+    for cx_, c, w in ((44, '#ff5fb8', 14), (172, '#ffd890', 24), (270, '#ffd890', 24), (426, '#ffb050', 34), (110, '#e04858', 9), (330, '#e04858', 9)):
+        for i in range(70):
+            y = 200 + int(r.rand() ** 1.1 * 66); ww = r.randint(3, w); near.tint((yy == y) & (np.abs(xx - (cx_ + r.normal() * w * .4)) < ww), c, .2 if y < 226 else .15)
+    # the bar counter
+    shadow(near, 430, 201, 66, 4, '#12081c', .55)
+    near.rect(378, 164, 104, 36, WOOD[3]); 
+    for x in range(382, 478, 24): near.rect(x, 170, 19, 25, WOOD[4]); near.rect(x + 2, 172, 15, 21, WOOD[3]); near.rect(x, 194, 19, 1, WOOD[1]); near.rect(x + 18, 170, 1, 25, WOOD[1])
+    near.rect(372, 159, 110, 6, WOOD[1]); near.rect(372, 159, 110, 2, WOOD[0]); near.rect(372, 165, 110, 2, WOOD[5]); near.rect(378, 164, 4, 36, WOOD[2]); near.rect(378, 195, 104, 2, BRASS[2]); near.rect(378, 195, 104, 1, BRASS[0])
+    for x in (392, 424, 456):
+        near.rect(x - 1, 178, 3, 22, BRASS[3]); near.rect(x + 1, 178, 1, 22, BRASS[1]); near.ell(x, 200, 8, 2, BRASS[3]); near.ell(x, 177, 10, 3, '#741840'); near.ell(x, 175, 10, 3, '#d0344e'); near.rect(x - 4, 173, 8, 1, '#ff8a90'); near.rect(x - 6, 189, 13, 2, BRASS[2])
+    for x, c in ((404, '#ff98b0'), (446, '#8ff0d0')): near.poly([(x - 5, 147), (x + 6, 147), (x, 153)], c); near.rect(x, 153, 1, 5, '#e8d8f0'); near.rect(x - 3, 158, 7, 1, '#e8d8f0')
+    for x, s_ in ((40, 1.15), (88, .8)):
+        table(near, x, 201, s_)
+    chair(near, 14, 201, 1, 1.0); chair(near, 112, 199, -1, .8); chair(near, 358, 199, 1, .8); table(near, 340 + 0, 198, .0001) if False else None
+    # tables in the front, seen closer
+    table(near, 96, 262, 1.3); chair(near, 58, 266, 1, 1.3); table(near, 392, 256, 1.3); chair(near, 430, 262, -1, 1.3)
+    near.light(172, 206, 70, '#ffd080', .25, 4, 14); near.light(270, 206, 70, '#ffd080', .25, 4, 14)
+    # ---- fg
+    fg = Layer(); DK = ['#5a2a48', '#361830', '#220e22', '#140816']
+    chair(fg, 14, 282, 1, 2.0, ('#8a4450', '#361830', '#220e22', '#140816')); chair(fg, 468, 284, -1, 2.0, ('#8a4450', '#361830', '#220e22', '#140816'))
+    for x, ln in ((28, 26), (452, 18)):
+        fg.rect(x, -2, 2, ln, DK[3]); fg.poly([(x - 4, ln - 2), (x + 6, ln - 2), (x + 16, ln + 13), (x - 14, ln + 13)], DK[2]); fg.line(x + 6, ln - 2, x + 16, ln + 13, DK[0], 2); fg.rect(x - 14, ln + 13, 31, 2, BRASS[2]); fg.rect(x - 8, ln + 15, 19, 2, '#fff0b0'); fg.light(x + 1, ln + 12, 30, '#ffc860', .5, 4)
+    for side, a in ((1, -4), (-1, 454)):
+        for y in range(0, 150):
+            w = int(max(4, 30 - y * .22 + math.sin(y / 13.0) * 2)); x = a if side > 0 else 484 - w
+            for i in range(w): fg.put(x + i, y, DK[[2, 1, 0, 1, 2, 3, 3][(i + y // 40) % 7]])
+    return dict(sky=sky, far=far, mid=mid, near=near, fg=fg)
+
+ALL = {'neon1': neon1, 'neon2': neon2}
+META = {'neon1': dict(ambient='rain', glow='#ff9ed0'), 'neon2': dict(ambient='dust', glow='#ffc878')}
 if __name__ == '__main__':
     prev = os.environ.get('PREVIEW')
     for k, f in ALL.items():
