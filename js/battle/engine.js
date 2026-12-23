@@ -288,7 +288,7 @@ function concertScript(landId) {
   const w = worldById(landId), boss = w.nodes.find(n => n.boss), d = Reading.of(boss), free = BAND_SONGS['free_' + w.id];
   const plain = d.level <= 1, id = plain ? 'order' : LAND_SONGS[w.id][0], hand = plain ? 'R' : d.hand;
   const key = !plain && Composer.keysFor(d.level, 'major').indexOf(free.key) >= 0 ? free.key : 'C';
-  const line = GREAT_LINES[id], tune = []; let beat = 0;
+  const line = greatLine(id), tune = []; let beat = 0;
   line.trim().split(/\s+/).forEach(tok => { const [p, len] = tok.split('/'), m = /^(#|b)?(-?\d+)$/.exec(p); if (m) tune.push({ s: +m[2], shift: m[1] === '#' ? 1 : m[1] === 'b' ? -1 : 0, beat, dur: +len }); beat += +len; });
   const lo = Math.min(...tune.map(n => n.s)), hi = Math.max(...tune.map(n => n.s)), l = KEYS[key].l;
   let top = l; while (top + lo < 27) top += 7;                 // right hand: the lowest octave from B3 up
@@ -301,7 +301,7 @@ function concertScript(landId) {
   if (hand === 'A') for (let b = 0; b < 8; b++) (leftTurn(b) ? rh : lh).push(rest(b));
   if (hand === 'B') {   // a bass line under the tune: one note a bar while it can be, else two
     let prev = 23;
-    P8.forEach((bar, b) => {
+    P8_END.forEach((bar, b) => {
       const ch = barChords(bar, key), two = ch[0].bassPc !== ch[1].bassPc || d.level > 2;
       (two ? [0, 1] : [0]).forEach(h => {
         let best = 23, bs = 1e9; for (let dd = 19; dd <= 27; dd++) { const s = dd - low, c = Math.abs(dd - prev); if (lc.pc(s, 0) === ch[h].bassPc && c < bs) { bs = c; best = dd; } }
@@ -313,12 +313,12 @@ function concertScript(landId) {
   const clef = hand === 'R' ? 'treble' : hand === 'L' ? 'bass' : 'grand';
   const parts = [0, 1].map(k => {
     const cut = a => a.filter(n => n.bar >= k * 4 && n.bar < k * 4 + 4).map(n => Object.assign({}, n, { beat: n.beat - k * 16, bar: n.bar - k * 4 }));
-    const chords = P8.slice(k * 4, k * 4 + 4);
+    const chords = P8_END.slice(k * 4, k * 4 + 4);
     const ph = { key, bars: 4, meter: 4, beats: 16, clef, hand, level: d.level, swing: false, style: 'classical', rh: clef === 'bass' ? [] : cut(rh), lh: clef === 'treble' ? [] : cut(lh), chords, sig: 'great:' + id + k };
     Composer.signs(ph.rh, key); Composer.signs(ph.lh, key); ph.events = Composer.eventsOf(ph);
     return { ph, chords };
   });
   const title = 'The Song of ' + { order: 'Order', wind: 'Wind', swing: 'Swing', rhythm: 'Rhythm', fire: 'Fire', depth: 'Depth', harmony: 'Harmony' }[id];
   return { title, intro: 2, parts, reprise: 8, key, bpm: Math.min(free.bpm, boss.bpm), style: 'classical',
-    song: { title, mode: 'major', kit: free.kit, style: 'classical', form: [{ name: 'Great Song', chords: P8, lead: line, counter: GREAT_LINES.harmony }] } };
+    song: { title, mode: 'major', kit: free.kit, style: 'classical', form: [{ name: 'Great Song', chords: P8_END, lead: line, counter: greatLine('harmony') }] } };
 }

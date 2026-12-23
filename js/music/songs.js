@@ -20,6 +20,18 @@ const GREAT_LINES = {
   soar:    '0/1 4/2 2/1  1/1 4/2 3/1  2/1 0/2 1/1  2/3 4/1  5/1 7/2 5/1  4/1 7/2 9/1  10/1 9/1 8/1 7/1  8/4',
   crown:   '7/1 11/2 9/1  8/1 11/2 10/1  9/1 7/2 8/1  9/3 7/1  5/1 7/2 5/1  4/1 7/2 9/1  10/1 9/1 8/1 6/1  7/4'
 };
+/* on stage a song has to come home: the last two bars of each Great Song when it is performed (over P8_END) */
+const GREAT_ENDS = {
+  order:   '3/1 2/1 1/2  0/4',
+  wind:    '1/1 2/0.5 1/0.5 0/0.5 1/0.5 1/1  0/4',
+  swing:   '5/0.5 3/0.5 1/0.5 3/0.5 6/2  7/4',
+  rhythm:  '5/1.5 3/0.5 6/1.5 8/0.5  7/4',
+  fire:    '1/0.5 1/0.5 3/1 1/0.5 1/0.5 4/1  0/4',
+  depth:   '1/2 4/2  0/4',
+  harmony: '0/2 -1/2  0/4'
+};
+const P8_END = P8.slice(0, 6).concat(['ii7 V7', 'I']);
+function greatLine(id) { const out = []; let b = 0; GREAT_LINES[id].trim().split(/\s+/).forEach(t => { if (b < 24 - 1e-6) out.push(t); b += +t.split('/')[1]; }); return out.join(' ') + ' ' + GREAT_ENDS[id]; }
 const BAND_SONGS = {
   /* ---- Melody Meadow ---- */
   meadow_battle: { title: 'Tin Soldier March', mode: 'major', kit: 'classical', style: 'classical', motif: '0/1 -3/0.5 -3/0.5 0/1 2/1',
