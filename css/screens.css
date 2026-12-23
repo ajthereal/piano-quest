@@ -314,3 +314,12 @@
 @media (max-width: 600px) {
   .map-foot { flex-wrap: wrap; justify-content: center; }
 }
+
+/* ---- volume ---- */
+.row.vol { flex-wrap: nowrap; } .row.vol input[type=range] { flex: 1; min-width: 0; min-height: 44px; margin: 0; } .row.vol .num { min-width: 3.2em; text-align: right; }
+.pa-vol { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; width: min(360px, 100%); margin: 0 auto 8px; font: 600 1.05rem var(--f-px); text-align: left; }
+.pa-vol .row { margin: 0; }
+@media (max-height: 520px) {   /* a phone on its side: the pause window must not scroll */
+  .pa-vol ~ .menu.mid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin: 0; } .pa-vol ~ .menu.mid .btn { min-height: 44px; font-size: 1rem; }
+  .pa-vol { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); width: 100%; margin-bottom: 6px; column-gap: 8px; }
+}

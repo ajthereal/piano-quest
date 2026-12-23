@@ -2,10 +2,20 @@
    The microphone listens while the player plays, so anything that sounds then must be "mic-safe": short, no pitch, all of it above 2.4 kHz. */
 'use strict';
 const Snd = {
-  ctx: null, master: null, music: null, sfx: null, failed: false, MUSIC: .8,
+  ctx: null, master: null, music: null, sfx: null, beats: null, failed: false, MUSIC: .8, SFX: .8, BEAT_MIN: 30,
   pitchedUntil: 0,      // performance.now() time when the last pitched sound we made has died away
   clicks: [],           // performance.now() times when mic-safe hits reach the mic (for the listener)
   songNotes: [],        // the band's own notes { t, end, pc }: the mic ignores them
+  /* the two sliders, 0 to 100 percent, kept on this device (Store.d.musicVol, sfxVol) */
+  percent(k) { const v = typeof Store !== 'undefined' && Store.d ? Store.d[k] : 100; return v >= 0 && v <= 100 ? v : 100; },
+  gainOf(p) { return p * p / 10000; },   // squared: half way on the slider sounds about half as loud
+  /* the only place where the sliders scale the sound. Both sit before the master, so the limiter works as before.
+     The beat of a fight never falls below BEAT_MIN percent: a player needs it to keep time */
+  applyVol() {
+    if (!this.ctx) return; const m = this.gainOf(this.percent('musicVol')), s = this.gainOf(this.percent('sfxVol'));
+    this.musicVol.gain.value = m; this.sfx.gain.value = this.SFX * s; this.beatVol.gain.value = this.SFX * this.gainOf(Math.max(this.BEAT_MIN, this.percent('sfxVol')));
+    if (typeof Mix !== 'undefined' && Mix.rev && Mix.rev.context === this.ctx) { Mix.send.gain.value = m; Mix.sendS.gain.value = s; }   // the room's echo follows too
+  },
   ensure() {
     if (this.ctx) { if (this.ctx.state !== 'running') { try { this.ctx.resume(); } catch (e) {} } return this.ctx; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -21,13 +31,17 @@ const Snd = {
     lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09; out.gain.value = .92;
     const eq = (type, f, g, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (g !== undefined) b.gain.value = g; if (q) b.Q.value = q; return b; }, tone = [eq('highpass', 42, undefined, .7), eq('lowshelf', 130, -4), eq('peaking', 2800, 1.5, .8), eq('highshelf', 6000, 4.5)];
     let last = m; tone.forEach(b => { last.connect(b); last = b; }); last.connect(glue); glue.connect(lim); lim.connect(out); out.connect(c.destination);
-    this.sfx = c.createGain(); this.sfx.gain.value = .8; this.sfx.connect(m); this.newBus();
+    this.sfx = c.createGain(); this.sfx.connect(m);
+    this.musicVol = c.createGain(); this.musicVol.connect(m); this.beatVol = c.createGain(); this.beatVol.connect(m); this.newBus(); this.applyVol();
   },
-  newBus() { const g = this.music = this.ctx.createGain(); g.gain.value = this.MUSIC; g.connect(this.master); return g; },
+  newBus() {
+    const b = this.beats = this.ctx.createGain(); b.connect(this.beatVol);   // count-in and beat clicks: cut with the music, as loud as Sounds
+    const g = this.music = this.ctx.createGain(); g.gain.value = this.MUSIC; g.connect(this.musicVol); return g;
+  },
   /* stop the music now: fade what is already scheduled and start a clean bus */
   cut(sec) {
-    if (!this.ctx || !this.music) return; const old = this.music, c = this.ctx; sec = sec || .05;
-    try { old.gain.cancelScheduledValues(0); old.gain.setTargetAtTime(.0001, c.currentTime, sec); setTimeout(() => { try { old.disconnect(); } catch (e) {} }, sec * 6000 + 200); this.newBus(); this.pitchedUntil = Math.min(this.pitchedUntil, performance.now() + sec * 6000 + this.outLat()); } catch (e) {}
+    if (!this.ctx || !this.music) return; const old = this.music, beats = this.beats, c = this.ctx; sec = sec || .05;
+    try { old.gain.cancelScheduledValues(0); old.gain.setTargetAtTime(.0001, c.currentTime, sec); setTimeout(() => { try { old.disconnect(); beats.disconnect(); } catch (e) {} }, sec * 6000 + 200); beats.gain.setTargetAtTime(.0001, c.currentTime, sec); this.newBus(); this.pitchedUntil = Math.min(this.pitchedUntil, performance.now() + sec * 6000 + this.outLat()); } catch (e) {}
   },
   running() { return !!(this.ctx && this.ctx.state === 'running'); },
   safe(fn) {
@@ -50,14 +64,14 @@ const Snd = {
     s.connect(h); h.connect(p); p.connect(g); g.connect(bus || this.music); s.start(t);
   },
   /* mic-safe clicks: the count-in and the timing check */
-  hat(t, accent, vol) { this.noise(t, accent ? 0.035 : 0.022, 2400, accent ? 4400 : 6500, (accent ? 1.2 : 0.7) * (vol || 1)); this.click(t); },
-  snap(t, vol) { this.noise(t, 0.06, 2000, 3200, 1.0 * (vol || 1)); this.click(t); },
+  hat(t, accent, vol) { this.noise(t, accent ? 0.035 : 0.022, 2400, accent ? 4400 : 6500, (accent ? 1.2 : 0.7) * (vol || 1), this.beats); this.click(t); },
+  snap(t, vol) { this.noise(t, 0.06, 2000, 3200, 1.0 * (vol || 1), this.beats); this.click(t); },
 
   /* ---- sound effects (play now). While the player's notes are being heard only the mic-safe ones sound: hit, tick ---- */
   fx(name) {
     return this.safe(c => {
       const t = c.currentTime + 0.005, S = this.sfx, listening = typeof Play !== 'undefined' && Play.active && Mic.state === 'on' && !(Store.d && Store.d.phones);
-      const n = (i, m, at, d, v) => { Orch.note(i, m, t + at, d, v, { bus: S }); this.markPitched(t + at, d + .25); }, h = (k, at, v, safe) => Orch.hit(k, t + (at || 0), v, safe);
+      const n = (i, m, at, d, v) => { Orch.note(i, m, t + at, d, v, { bus: S }); this.markPitched(t + at, d + .25); }, h = (k, at, v) => Orch.hit(k, t + (at || 0), v, false, S);
       const sw = (type, f0, f1, d, v, at) => {
         const o = c.createOscillator(), g = c.createGain(), t0 = t + (at || 0); o.type = type;
         o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + d);

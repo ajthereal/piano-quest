@@ -412,7 +412,8 @@ const Battle = {
     if (this.casting && this.casting !== 'attack') this.gems = Math.min(Rules.GEMS_MAX, this.gems + this.cost(this.casting));   // the phrase was cut off
     this.halt();
     if (this.ending) { if (this.hp <= 0) { this.active = true; this.victory(); } else { this.active = true; this.defeat(); } return; }
-    const o = UI.overlay(`<h2>Paused</h2><p>${esc(msg || 'The battle is paused.')}</p><div class="menu mid"><button class="btn gold" id="paGo">Keep fighting</button><button class="btn" id="paMagic">How magic works</button><button class="btn ghost" id="paCalm">Calm effects: ${Store.d.calm ? 'on' : 'off'}</button><button class="btn ghost" id="paMap">${this.arc ? 'End run' : 'Leave the battle'}</button></div>`);
+    const o = UI.overlay(`<h2>Paused</h2><p>${esc(msg || 'The battle is paused.')}</p><div class="pa-vol"><label>Music</label>${Volume.slider('musicVol')}<label>Sounds</label>${Volume.slider('sfxVol')}</div><div class="menu mid"><button class="btn gold" id="paGo">Keep fighting</button><button class="btn" id="paMagic">How magic works</button><button class="btn ghost" id="paCalm">Calm effects: ${Store.d.calm ? 'on' : 'off'}</button><button class="btn ghost" id="paMap">${this.arc ? 'End run' : 'Leave the battle'}</button></div>`);
+    Volume.bind(o);
     $('#paCalm', o).onclick = () => { Store.d.calm = !Store.d.calm; Store.save(); $('#paCalm', o).textContent = 'Calm effects: ' + (Store.d.calm ? 'on' : 'off'); $('.battle').classList.toggle('calm', Stage.calm()); };
     $('#paMap', o).onclick = () => { this.guiding = false; UI.closeOverlay(); if (Lesson.replaying) { Lesson.replaying = false; Practice.open('title'); } else if (this.arc) Arcade.over(); else MapScreen.open(this.w.id); };
     $('#paMagic', o).onclick = () => MagicBook.open(() => { this.active = true; this.casting = null; this.pause(msg); });
