@@ -228,7 +228,7 @@
 /* ---- songbook ---- */
 .sb { gap: 8px; }
 .sb-lead { margin: 0; text-align: center; color: var(--muted); }
-.sb-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap: 12px; align-content: start; width: min(1120px, 100%); margin: 0 auto; }
+.sb-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap: 12px; align-content: start; grid-auto-rows: max-content; width: min(1120px, 100%); margin: 0 auto; }
 .sb-page { display: flex; align-items: center; gap: 14px; min-height: 126px; }
 .sb-page .emb { width: 54px; height: 61px; }
 .sb-info { flex: 1; min-width: 0; } .sb-info h3 { margin: 0; } .sb-info p { margin: 2px 0; }
