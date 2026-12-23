@@ -33,7 +33,7 @@ const Battle = {
       if (!arc || arc.wave === 1) this.gems = Rules.GEMS_START;
       this.keyMem = {}; this.lastAcc = undefined; this.looked = ''; this.keyLine = ''; this.coachLine = ''; this.told = new Set(); this.read = 0; this.coachAt = -9;
     }
-    this.guiding = false; this.holdUntil = 0;
+    this.guiding = false; this.holdUntil = this.firm = 0;
     this.queue = 'attack'; this.casting = null; this.combo = 0;
     Wake.req();
     const where = arc ? `Arcade · Wave ${arc.wave} · ${w.name}` : w.areas[n.area].name;
@@ -194,8 +194,10 @@ const Battle = {
     Snd.fx(name);
   },
   petHere() { return Prog.knows('heal'); },
-  say(t, hold) {
-    const m = $('#bMsg'); if (!m) return;
+  /* hold: small talk waits so long. firm: everything waits, this one must be read */
+  say(t, hold, firm) {
+    const m = $('#bMsg'); if (!m || !firm && performance.now() < (this.firm || 0)) return;
+    this.firm = firm ? performance.now() + firm : 0;
     if (hold) this.holdUntil = performance.now() + hold; else if (performance.now() < this.holdUntil && this.chatter) return;
     if (!hold) this.holdUntil = 0;
     m.textContent = t;
@@ -364,7 +366,7 @@ const Battle = {
     if (!this.active) return;
     const id = rec.magic || 'attack';
     const prob = Play.problem(s);
-    if (prob) { this.gems = Math.min(Rules.GEMS_MAX, this.gems + this.cost(id)); this.casting = null; this.castAura = null; FX.drop(); Stage.dim(0, 400); this.hero.play('idle'); this.paint(); this.paintMagic(); this.say(prob); UI.toast(prob, 7000); return; }
+    if (prob) { this.gems = Math.min(Rules.GEMS_MAX, this.gems + this.cost(id)); this.casting = null; this.castAura = null; FX.drop(); Stage.dim(0, 400); this.hero.play('idle'); this.paint(); this.paintMagic(); this.say(prob, 0, 6000); return; }
     this.lastAcc = s.acc;
     const full = s.n > 0 && s.g.perfect + s.g.good === s.n;
     if (this.arc) {

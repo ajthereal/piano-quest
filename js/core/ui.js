@@ -47,13 +47,13 @@ const UI = {
       c.querySelector('.mi').innerHTML = pxIcon(Mic.state === 'on' ? 'mic' : 'micOff');
       c.querySelector('.ms').textContent = Mic.state === 'on' ? 'On' : Mic.state === 'err' ? 'Problem' : 'Off';
       c.setAttribute('aria-label', Mic.label());
-      const how = typeof Store !== 'undefined' && Store.d && Store.d.input; c.style.visibility = (how === 'keys' || how === 'midi') && Mic.state !== 'on' ? 'hidden' : '';   // who plays on the screen or by cable needs no mic button
+      const how = typeof Store !== 'undefined' && Store.d && Store.d.input; c.style.visibility = Mic.state !== 'on' && (how === 'keys' || how === 'midi' || UI.screen === 'who' || UI.screen === 'create' || UI.screen === 'setup' && !how) ? 'hidden' : '';   // who plays on the screen or by cable, or has not chosen yet, needs no mic button
       c.onclick = () => { if (c.querySelector('.ms').offsetParent) UI.toast(Mic.label()); if (Mic.state === 'on') { if (UI.screen !== 'battle') Mic.stop(); } else Mic.start(); };
     });
     if (UI.screen === 'practice') Practice.micInfo();
     if (Play.active) Play.keysVisible();
   },
-  overlay(html, cls) { const o = $('#ov'); o.className = 'ov show ' + (cls || ''); o.innerHTML = '<div class="win dlg">' + html + '</div>'; fillSlots(o); return o; },
+  overlay(html, cls) { if (performance.now() - (UI._tat || 0) > 400) $('#toast').classList.remove('show'); const o = $('#ov'); o.className = 'ov show ' + (cls || ''); o.innerHTML = '<div class="win dlg">' + html + '</div>'; fillSlots(o); return o; },
   closeOverlay() { const o = $('#ov'); o.className = 'ov'; o.innerHTML = ''; },
   bar(cls, v, max) { return `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, 100 * v / max))}%"></i></div>`; },
   starsHtml(n, of) { let s = ''; for (let i = 0; i < (of || 3); i++) s += `<i class="st${i < n ? ' on' : ''}">★</i>`; return `<span class="stars">${s}</span>`; }

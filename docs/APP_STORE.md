@@ -16,7 +16,7 @@ Run Actions > "iPhone and iPad app" > Run workflow > `check`. It only tests that
 - [ ] Microphone: the game asks once, hears the real piano, and the music still comes from the speaker at a good volume.
 - [ ] Say no to the microphone: the game says how to turn it on again.
 - [ ] Digital piano with a cable: plug it in before and during the game, then pull it out.
-- [ ] Digital piano with Bluetooth. The game has no "Pair" button yet, so this cannot be tested until it has one.
+- [ ] Digital piano with Bluetooth: Settings > Piano > "Connect a Bluetooth piano", then play.
 - [ ] iPhone with the silent switch on, with the microphone and with on-screen keys.
 - [ ] Leave the app during a battle and come back. Take a phone call during a battle.
 - [ ] Credits and Privacy open from Settings and lead back to the game.
