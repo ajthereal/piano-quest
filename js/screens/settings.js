@@ -37,7 +37,7 @@ const Settings = {
     const g = (title, body, about) => `<div class="group"><h3>${title}</h3>${body}${about ? `<p class="muted about">${about}</p>` : ''}</div>`;
     const input = { mic: 'Real piano, with the microphone', midi: 'Digital piano', keys: 'Keys on the screen' }[d.input] || 'Not chosen yet';
     const pages = {
-      piano: () => g('How you play', `<div class="row"><span>${input}</span><button class="btn small gold" id="seSetup">Set up</button></div>`)
+      piano: () => g('How you play', `<div class="row"><span>${input}</span><button class="btn small gold" id="seSetup">Set up</button></div>${Setup.btButton()}`)
         + g('Keys on the screen', this.seg('keys', [['auto', 'When needed'], ['always', 'Always'], ['never', 'Never']]))
         + g('Headphones', this.seg('phones', [['off', 'No'], ['on', 'Yes']]), 'With headphones the band can play while you do.')
         + g('Timing delay', `<div class="row"><input type="range" id="seLat" min="0" max="300" step="5" value="${d.lat}" aria-label="Timing delay"><span class="num" id="seLatTxt">${d.lat} ms</span></div>`, 'Set up measures this for you.'),
@@ -58,6 +58,7 @@ const Settings = {
     page.innerHTML = pages[this.tab]();
     page.dataset.tab = this.tab;
     $$('[data-key]', page).forEach(s => $$('button', s).forEach(b => b.onclick = () => { Snd.fx('tap'); this.set(s.dataset.key, b.dataset.v); this.page(); }));
+    Setup.bindBt(page);
     const on = (id, ev, fn) => { const el = $(id, page); if (el) el[ev] = fn; };
     on('#seSetup', 'onclick', () => { Snd.fx('tap'); Setup.open({ next: () => Settings.open() }); });
     on('#seCheck', 'onclick', () => { Snd.fx('tap'); Check.open({ next: () => Settings.open() }); });

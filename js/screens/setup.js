@@ -7,7 +7,15 @@ const PIANO_ART = {
 };
 const Setup = {
   o: {},
-  canMidi() { return typeof Midi !== 'undefined' && Midi.state !== 'unsupported' && !!(navigator.requestMIDIAccess || window.PQMidi); },
+  canMidi() { return typeof Midi !== 'undefined' && Midi.state !== 'none'; },
+  /* the iPad app can open Apple's list of Bluetooth pianos */
+  app() { return !!(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.PQMidi); },
+  btButton() { return this.app() ? '<button class="btn small" data-bt>Connect a Bluetooth piano</button>' : ''; },
+  bindBt(root) {
+    const b = $('[data-bt]', root); if (!b) return;
+    const sorry = () => UI.toast('The list of Bluetooth pianos could not open. Please try again.', 6000);
+    b.onclick = () => { Snd.fx('tap'); try { Capacitor.Plugins.PQMidi.pair().catch(sorry); } catch (e) { sorry(); } };
+  },
   /* o: { next(), back(), first } */
   open(o) { this.o = o || this.o; this.how(); },
   /* the common frame: the bard above, one window below */
@@ -122,7 +130,8 @@ const Setup = {
   midi() {
     Mic.stop();
     this.frame('Play any note', `<p id="suLab" role="status"></p>${this.noteBox()}
-      <div class="row-end"><button class="btn ghost" id="suKeys">Use keys instead</button><button class="btn" id="suNext">Skip</button></div>`, 1);
+      <div class="row-end">${this.btButton()}<button class="btn ghost" id="suKeys">Use keys instead</button><button class="btn" id="suNext">Skip</button></div>`, 1);
+    this.bindBt($('#app'));
     try { if (Midi.start) Midi.start(); } catch (e) { $('#suLab').textContent = 'The keyboard could not start. Try the microphone instead.'; }
     Midi.onNote = m => this.showNote(m);
     const paint = () => { const l = $('#suLab'); if (l && Midi.label) l.textContent = Midi.label(); };
