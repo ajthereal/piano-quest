@@ -151,6 +151,7 @@
 .spell-card > .ico { width: 34px; height: 34px; margin-top: 2px; } .spell-card p { margin: 2px 0 4px; font-size: .9rem; line-height: 1.35; }
 .spell-card b { font: 700 1.15rem var(--f-px); } .spell-card.on { border-color: #8a4b12; box-shadow: inset 0 0 0 2px var(--gold); }
 .spell-card.locked { filter: grayscale(.8); opacity: .65; }
+@media (max-height: 520px) { .ov.book .spell-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; } .ov.book .spell-card { gap: 6px; padding: 6px; } .ov.book .spell-card > .ico { width: 24px; height: 24px; } }
 .learn { text-align: center; } .learn h2 { font-size: 2.2rem; }
 .learn-art { position: relative; height: 150px; display: flex; justify-content: center; align-items: center; overflow: hidden; }
 .learn-art .slot { width: 170px; height: 120px; position: relative; }
