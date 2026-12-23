@@ -56,7 +56,7 @@ const Rules = {
   target(n) { return n.boss ? 210 : 135 + 60 * (n.hp - 1.1); },
   /* how many spells a battle lasts with fair playing */
   phrases(n) { return Math.max(4, Math.round(this.target(n) / this.secsPerPhrase(n))); },
-  enemyHp(n, notesPerPhrase, level) { return Math.round(notesPerPhrase * this.phrases(n) * this.heroAtk(level) * 1.05); },
+  enemyHp(n, notesPerPhrase, level) { return Math.round(notesPerPhrase * this.phrases(n) * this.heroAtk(level) * 1.05 * (n.ease || 1)); },
   /* a long fight wears the enemy out, so that no battle drags on: the harder notes hit after a while */
   tired(n, spells) { const over = spells / this.phrases(n) - 1.05; return over <= 0 ? 1 : 1 + over * 16; },
   /* one enemy attack, as a part of the HP of a bard at the expected level.

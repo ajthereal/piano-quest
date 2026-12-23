@@ -178,7 +178,7 @@ const WORLDS = [
       ['glitch', '3B', 2, 0.5, 84],
       ['bitbat', '3B', 2, 0.55, 84],
       ['robo', '3B', 2, 0.6, 88]
-    ], { enemy: 'mecha', code: '3B', bars: 2, density: 0.6, bpm: 92, atk: 14.5 }) },
+    ], { enemy: 'mecha', code: '3B', bars: 2, density: 0.6, bpm: 92, ease: 0.85 }) },
   { id: 'castle', name: "Noise King's Castle", genre: 'Everything', lesson: 'The scrolling chart: read ahead under pressure', style: 'classical',
     songs: { battle: 'castle_battle', boss: 'castle_boss' }, map: 'map_castle', color: '#9d4edd',
     guardian: { name: 'the Noise King', song: 'every Great Song', spell: 'The Grand Finale' },
