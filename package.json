@@ -1,6 +1,6 @@
 {
   "name": "piano-quest",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "private": true,
   "description": "A JRPG that teaches children to read music on a real piano",
   "scripts": {

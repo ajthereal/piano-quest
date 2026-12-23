@@ -37,7 +37,7 @@ const Assets = {
       if (!this.images[want] && this.images[have]) this.images[want] = this.images[have];
     });
     this.ready = true;
-    if (this.failed.length && window.UI) UI.toast(`${this.failed.length} pixel art file(s) could not load, so simple drawings are shown for those.`, 6000);
+    if (this.failed.length && typeof UI !== 'undefined') UI.toast(`${this.failed.length} pixel art file(s) could not load, so simple drawings are shown for those.`, 6000);
     return true;
   },
   has(id) { return !!this.sprites[id]; },

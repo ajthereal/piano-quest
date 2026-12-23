@@ -88,12 +88,14 @@ const Share = {
       } catch (e) { console.warn('share', e); if (t === turn && $('#shPic')) { $('#shPic').innerHTML = ''; say('The picture could not be made on this device. A screenshot works too.'); } }
     };
     $$('[data-k]', o).forEach(b => b.onclick = () => { Snd.fx('tap'); show(+b.dataset.k); });
-    const keep = () => { const a = document.createElement('a'); a.href = url; a.download = 'piano-quest.png'; document.body.appendChild(a); a.click(); a.remove(); say('Saved. If you do not see it, hold your finger on the picture and save it from there.'); };
-    save.onclick = keep;
-    go.onclick = () => {
-      if (!file) return; const d = { files: [file] };
-      if (navigator.canShare && navigator.canShare(d)) navigator.share(d).then(() => say(`Thank you! Tag ${this.TAG} so we can see it.`), e => { if (e.name !== 'AbortError') { say('Sharing did not open. The picture is being saved instead.'); keep(); } }); else keep();
-    };
+    /* On an iPhone or iPad a web page may not write to Photos, and a download from the Home Screen game ends on an empty file page.
+       Apple's own menu has "Save Image", which does go to Photos: so there, both buttons open it. */
+    const ios = HomeScreen.ios(), can = () => file && navigator.canShare && navigator.canShare({ files: [file] });
+    const hold = () => say('Hold your finger on the picture, then choose Save to Photos.');
+    const keep = () => { if (ios) return hold(); const a = document.createElement('a'); a.href = url; a.download = 'piano-quest.png'; document.body.appendChild(a); a.click(); a.remove(); say('Saved. Look in your downloads or your gallery.'); };
+    const sheet = (done, fail) => navigator.share({ files: [file] }).then(() => say(done), e => { if (e.name !== 'AbortError') fail(); });
+    save.onclick = () => { if (!file) return; if (ios && can()) { say('Choose Save Image. It goes to your Photos.'); sheet('Done. If you chose Save Image, it is in your Photos.', hold); } else keep(); };
+    go.onclick = () => { if (!file) return; if (can()) sheet(`Thank you! Tag ${this.TAG} so we can see it.`, () => { if (!ios) say('Sharing did not open. The picture is being saved instead.'); keep(); }); else keep(); };
     $('#shBack', o).onclick = () => { turn++; clear(); Snd.fx('tap'); UI.closeOverlay(); if (back) back(); };
     show(0);
   },

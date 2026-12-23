@@ -13,7 +13,7 @@ const Midi = {
   set(state) {
     this.state = state;
     if (this.onChange) this.onChange();
-    if (window.UI && UI.micChanged) UI.micChanged();
+    if (typeof UI !== 'undefined' && UI.micChanged) UI.micChanged();
   },
   start() {
     if (this.state !== 'off' && this.state !== 'err') return;

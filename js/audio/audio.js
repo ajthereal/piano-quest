@@ -46,7 +46,7 @@ const Snd = {
   running() { return !!(this.ctx && this.ctx.state === 'running'); },
   safe(fn) {
     try { return fn(this.ensure()); }
-    catch (e) { console.warn(e); if (!this.failed) { this.failed = true; if (window.UI) UI.toast('Sound is not working on this device, but you can still play.'); } return null; }
+    catch (e) { console.warn(e); if (!this.failed) { this.failed = true; if (typeof UI !== 'undefined') UI.toast('Sound is not working on this device, but you can still play.'); } return null; }
   },
   outLat() { const c = this.ctx; return c ? ((c.outputLatency || c.baseLatency || 0) * 1000) : 0; },
   /* audio-clock time -> the performance.now() time when that sound comes out of the speaker */
