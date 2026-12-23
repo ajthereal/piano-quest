@@ -64,7 +64,8 @@ const Play = {
   cls: g => g === 'miss' || g === 'wrong' ? 'bad' : g === 'half' || g === 'octave' ? 'half' : 'good',
   /* the one word said after a note */
   word(e, g) {
-    const off = this.judge.win.perfect;
+    const off = this.judge.win.perfect, small = innerWidth < 500;   // a phone has little room beside the beat lights
+    if (small && (g === 'half' || g === 'octave' || g === 'wrong')) return g === 'wrong' ? 'Wrong' : g === 'octave' ? 'Octave' : e.missing ? (e.missing === 'left' ? 'Left?' : 'Right?') : 'Half';
     if (g === 'half') return e.missing ? (e.missing === 'left' ? 'Left hand?' : 'Right hand?') : 'One hand';
     if (g === 'octave') return e.oct > 0 ? 'Octave high' : 'Octave low';
     if (g === 'good') return e.dt < -off ? 'Early' : e.dt > off ? 'Late' : 'Good';
@@ -162,17 +163,23 @@ const Play = {
     $('.strip-head-box', wrap).innerHTML = s.headSvg;
     const svg = $('svg.strip', wrap); svg.setAttribute('viewBox', `0 0 ${s.w} ${s.h}`); svg.dataset.flats = KEYS[this.cfg.key].sig < 0 ? 1 : 0; svg.innerHTML = s.body;
     const view = $('.strip-view', wrap);
-    this.strip = { s, w0, svg, view };
+    this.strip = { s, w0, svg, view, head: $('.strip-head-box svg', wrap), barW: s.barW || s.w / sc.bars };
     // as many bars as it takes to fill the width, with one to spare
-    const scale = (view.clientHeight || 150) / s.h, barW = (s.barW || s.w / sc.bars) * scale;
+    const barW = this.strip.barW * this.stripScale();
     if (barW > 0 && view.clientWidth) this.nbars = Math.max(4, Math.min(24, Math.ceil(view.clientWidth / barW) + 3));
     grades.forEach(e => { if (e.grade) this.onJudgeClass(e); });
     this.setClef(clef);
   },
+  /* as tall as the box, but never so big that less than a bar and a half can be seen ahead */
+  stripScale() {
+    const st = this.strip, vh = st.view.clientHeight || 150, vw = st.view.clientWidth;
+    return Math.min(vh / st.s.h, vw ? vw / (st.barW * 1.5) : Infinity);
+  },
   scrollMove(beat) {
     const st = this.strip; if (!st) return;
-    const vh = st.view.clientHeight || 150, scale = vh / st.s.h, vw = st.view.clientWidth;
-    st.svg.style.height = vh + 'px'; st.svg.style.width = (st.s.w * scale) + 'px';
+    const vh = st.view.clientHeight || 150, scale = this.stripScale(), vw = st.view.clientWidth, h = st.s.h * scale, top = Math.max(0, (vh - h) / 2);
+    st.svg.style.height = h + 'px'; st.svg.style.width = (st.s.w * scale) + 'px'; st.svg.style.top = top + 'px';
+    if (st.head) { st.head.style.height = h + 'px'; st.head.style.marginTop = top + 'px'; }
     const lineX = Math.min(vw * (vw < 400 ? 0.18 : 0.26), 140);
     const at = beat - st.w0 * this.meter, x = st.s.xOf(Math.max(0, at)) * scale;
     st.svg.style.transform = `translateX(${(lineX - x).toFixed(1)}px)`;
