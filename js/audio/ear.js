@@ -81,7 +81,7 @@ const Ear = (function () {
     let i0 = i1; for (let i = i1; i >= 0 && F[i1].t - F[i].t <= 260; i--) if (L[i] < L[i0]) i0 = i;
     const half = (L[i0] + L[i1]) / 2; let t = now - 85;
     for (let i = i1; i > i0; i--) if (L[i - 1] < half) { t = F[i - 1].t + (F[i].t - F[i - 1].t) * (half - L[i - 1]) / Math.max(.01, L[i] - L[i - 1]) - LAG; break; }
-    return clip(t, now - 140, now - 30);   // it is always noticed within this time
+    return t;
   };
   Ear.NAMES = NAMES;
   return Ear;

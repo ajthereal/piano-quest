@@ -10,7 +10,8 @@ recordings that are made like this:
 4. `mix.py set2.txt` (3, 4, 5) plays the phrases on those pianos, soft and loud, with right and wrong keys, in dry and echoing rooms, with the
    band leaking from the speaker, through good and poor microphones, and then through the game's own filter and limiter.
 5. `feat.cjs` writes the numbers, `learn.py` tests rules on pianos and music they never heard, `export.py` writes `ear-data.js`.
-6. `run.cjs mix/*` is the exam: the whole chain (Mic, Ear, Det, Judge) with a virtual clock. `-v` shows every missed note.
+6. `wait.cjs` tries waiting practice: every note taken once, none before it was played.
+7. `run.cjs mix/*` is the exam: the whole chain (Mic, Ear, Det, Judge) with a virtual clock. `-v` shows every missed note.
 
 Result on the unseen set 5: 99.6% of the right notes heard, 98.7% with both hands; about 9 of 10 wrong keys noticed; a note lights up 0.1 s after the key.
 The sounds and recordings are not kept in this repository. `node tests/ear.cjs` is the quick check.

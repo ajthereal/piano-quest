@@ -79,9 +79,10 @@ const Mic = {
       const others = e.midis.filter(x => x !== m), key = e.id + ':' + m, p = this.E.prob(m, others);
       run[key] = p >= (e.got.length ? 0.4 : 0.5) ? (this.run[key] || 0) + 1 : 0;
       if (run[key] < 2) continue;
-      const t = this.E.struck(m, others);
-      if (t < (this.last[m] || -1e9) + 110) continue;   // this strike has been counted
-      this.last[m] = t; this.sure.push({ midi: m, t }); if (this.sure.length > 12) this.sure.shift();
+      const at = this.E.struck(m, others);
+      if (at < (this.last[m] || -1e9) + 110) continue;   // this strike has been counted
+      const t = Math.max(now - 140, Math.min(now - 30, at));   // a strike is always noticed within this time
+      this.last[m] = at; this.sure.push({ midi: m, t }); if (this.sure.length > 12) this.sure.shift();
       this.onNote(m, t - lat, 'ear');
     }
     this.run = run;
