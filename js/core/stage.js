@@ -277,7 +277,8 @@ class Actor {
     this.flashed = Stage.t; this.fl = { c: color, until: Stage.t + (ms || 80) }; return this;
   }
   fade(to, ms) { this.fd = { from: this.alpha, to, t0: Stage.t, ms: ms || 1 }; return this; }
-  noise(on) { this.noisy = !!on; return this; }
+  /* under the spell: dull violet and static. Freed (false, after it was seen noisy): the true colours come back from the feet up */
+  noise(on) { this.freeing = !on && this.noisy && this.seen ? Stage.t + 200 : null; this.noisy = !!on; return this; }
   aura(name) { this.au = name || null; return this; }
   update() {
     const p = o => Math.min(1, (Stage.t - o.t0) / o.ms);
@@ -321,28 +322,48 @@ class Actor {
     if (this.au === 'shield' && typeof FX !== 'undefined') FX.auraBack(g, this, cx, feet);
     g.globalAlpha = this.alpha;
     if (this.flip) { g.save(); g.translate(cx * 2, 0); g.scale(-1, 1); }
+    this.seen = true;
     g.drawImage(i.sp.img, f * fw, row * fh, fw, fh, x, y, fw, dh);
+    if (this.noisy || this.freeing !== null) this.drawSpell(g, i, f, row, x, y, dh);
     if (this.fl) {
       if (Stage.t >= this.fl.until) this.fl = null;
-      else {
-        const s = Actor.scratch || (Actor.scratch = document.createElement('canvas')), c = s.getContext('2d');
-        if (s.width < fw || s.height < dh) { s.width = Math.max(128, fw); s.height = Math.max(128, dh); }
-        c.clearRect(0, 0, s.width, s.height); c.imageSmoothingEnabled = false;
-        c.drawImage(i.sp.img, f * fw, row * fh, fw, fh, 0, 0, fw, dh);
-        c.globalCompositeOperation = 'source-atop'; c.fillStyle = this.fl.c; c.fillRect(0, 0, fw, dh); c.globalCompositeOperation = 'source-over';
-        g.globalAlpha = 0.7 * this.alpha; g.drawImage(s, 0, 0, fw, dh, x, y, fw, dh); g.globalAlpha = this.alpha;
-      }
+      else { const s = this.painted(i, f, row, dh, this.fl.c); g.globalAlpha = 0.7 * this.alpha; g.drawImage(s, 0, 0, fw, dh, x, y, fw, dh); g.globalAlpha = this.alpha; }
     }
     if (this.noisy) this.drawNoise(g, i, f, row, x, y);
     if (this.flip) g.restore();
     g.globalAlpha = 1;
     if (this.au && typeof FX !== 'undefined') FX.auraFront(g, this, cx, feet);
   }
+  /* one frame of the sprite in one colour, the sprite's own pixels only */
+  painted(i, f, row, dh, color) {
+    const fw = i.fw, fh = i.fh, s = Actor.scratch || (Actor.scratch = document.createElement('canvas')), c = s.getContext('2d');
+    if (s.width < fw || s.height < dh) { s.width = Math.max(128, fw); s.height = Math.max(128, dh); }
+    c.clearRect(0, 0, s.width, s.height); c.imageSmoothingEnabled = false;
+    c.drawImage(i.sp.img, f * fw, row * fh, fw, fh, 0, 0, fw, dh);
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = color; c.fillRect(0, 0, fw, dh); c.globalCompositeOperation = 'source-over';
+    return s;
+  }
+  /* the dull tint of the spell; while it melts away only the part above the sparkling edge still has it */
+  drawSpell(g, i, f, row, x, y, dh) {
+    let cut = dh, k = 0;
+    if (!this.noisy) {
+      k = Math.max(0, (Stage.t - this.freeing) / 700); if (k >= 1) { this.freeing = null; return; }
+      cut = Math.max(0, Math.round((i.foot - i.tall * k) * this.sq));
+    }
+    if (cut > 0) g.drawImage(this.painted(i, f, row, dh, 'rgba(52, 14, 112, .42)'), 0, 0, i.fw, cut, x, y, i.fw, cut);
+    if (this.noisy || !k) return;
+    const left = x + i.ax - i.wide / 2, tick = Stage.t / 60 | 0;
+    for (let n = 0; n < 16; n++) {
+      const px = Math.round(left + Actor.rnd(tick * 7 + n) * i.wide), py = y + cut + Math.round((Actor.rnd(tick + n * 13) - 0.5) * 5);
+      g.fillStyle = n % 3 ? '#fff7d6' : '#ffcf5c';
+      if (n % 4) g.fillRect(px, py, 2, 1); else { g.fillRect(px - 2, py, 5, 1); g.fillRect(px, py - 2, 1, 5); }
+    }
+  }
   /* the spell of noise: a light static crawling over the monster */
   drawNoise(g, i, f, row, x, y) {
     const step = Math.floor(Stage.t / 90), w = i.wide + 8, h = i.tall, left = x + i.ax - w / 2, top = y + i.foot - h;
     if (step % 9 === 0) { const gy = Math.floor(Actor.rnd(step) * (h - 3)) + i.foot - h; g.drawImage(i.sp.img, f * i.fw, row * i.fh + gy, i.fw, 2, x + (step % 2 ? 3 : -3), y + gy, i.fw, 2); }
-    for (let k = 0; k < 9; k++) {
+    for (let k = 0; k < (this.strong ? 18 : 9); k++) {
       const r = Actor.rnd(step * 31 + k), r2 = Actor.rnd(step * 17 + k * 7);
       g.fillStyle = k % 3 === 0 ? '#ff7ad9' : k % 3 === 1 ? '#c9a0ff' : '#f4ecff';
       g.fillRect(Math.round(left + r * w), Math.round(top + r2 * h), 1 + (k % 4), 1);

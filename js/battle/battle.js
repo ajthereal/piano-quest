@@ -115,7 +115,7 @@ const Battle = {
       onResize: () => { this.place(); Play.refit(); }
     });
     this.hero = Stage.actor('hero', { spr: heroBattleId(), fallback: Art.hero(), layer: 1 });
-    this.mon = Stage.actor('mon', { spr: enemySpr(e), fallback: Art.monster(e.kind, e.c1, e.c2) }).noise(true);
+    this.mon = Stage.actor('mon', { spr: enemySpr(e), fallback: Art.monster(e.kind, e.c1, e.c2) }).noise(true); this.mon.strong = n.boss;
     this.pet = this.petHere() ? Stage.actor('pet', { spr: 'kitten' }) : null;
     this.place(); Stage.layout();
     if (this.enraged) this.phase2(true);
