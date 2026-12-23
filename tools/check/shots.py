@@ -60,7 +60,10 @@ def song(pg):
     pg.evaluate(BOT); until(pg, "window.__hits >= 14 && performance.now() - __at > 60", 90)
 
 
-def practice(pg): pg.evaluate("Practice.open(); Practice.readDesk()"); pg.wait_for_timeout(1500)
+def practice(pg):
+    pg.evaluate("Practice.open(); Practice.readDesk()"); pg.wait_for_timeout(800); pg.locator('button:visible', has_text='Play').last.click()
+    pg.evaluate(BOT); until(pg, "window.__hits >= 4 && performance.now() - __at > 60", 60)
+    pg.locator('button:visible', has_text='Stop').first.click(); pg.wait_for_timeout(700)   # the desk comes back, the music stays
 
 
 def b64(p): return base64.b64encode(p.read_bytes()).decode()
