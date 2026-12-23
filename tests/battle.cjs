@@ -97,7 +97,7 @@ t('the concert of every land, at every reading level: the whole Great Song as sh
     const sc = concertScript(w.id), j = new Judge(sc.bpm), p = new Plan({ script: sc, stage: 1 }, sc.song, sc.key, j, PERF), say = x => bad.push(w.id + ' read ' + read + ': ' + x);
     p.ensure(99);
     if (p.phrases.length !== 2 || p.phrases.some(r => r.show !== 0 || r.ph.bars !== 4)) say('parts');
-    p.phrases.forEach(r => { const b0 = r.start / 4; r.chords.forEach((c, i) => { if (p.bars[b0 + i].chordSyms !== c || p.bars[b0 + i].mode !== 'listen' || c !== P8[r.idx * 4 + i]) say('chords'); });
+    p.phrases.forEach(r => { const b0 = r.start / 4; r.chords.forEach((c, i) => { if (p.bars[b0 + i].chordSyms !== c || p.bars[b0 + i].mode !== 'listen' || c !== P8_END[r.idx * 4 + i]) say('chords'); });
       [r.ph.rh, r.ph.lh].forEach(a => { if (!a.length) return; for (let b = 0; b < 4; b++) { const len = a.filter(x => x.bar === b).reduce((s, x) => s + x.dur, 0); if (Math.abs(len - 4) > 1e-6) say('bar ' + b + ' holds ' + len + ' beats'); } });
       r.ph.rh.concat(r.ph.lh).filter(x => !x.rest).forEach(x => { if (x.midi < 36 || x.midi > 86) say('note ' + x.midi); }); });
     if (p.endBar - p.repriseBar !== 8 || p.bars.slice(p.repriseBar).some(b => b.mode !== 'band') || p.spec(p.endBar)) say('reprise');
