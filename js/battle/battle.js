@@ -6,6 +6,7 @@ const Battle = {
   active: false,
   start(wid, i, keep, arc, gentle) {
     if (!keep) this.gentle = !!gentle;   // "Try gentler": slower music, softer blows
+    Play.stop();
     const w = worldById(wid), node = arc ? arc.node : w.nodes[i], e = ENEMIES[node.enemy], song = BAND_SONGS[node.boss ? w.songs.boss : w.songs.battle];
     // the node with this bard's reading dials and the song's meter
     const n = Object.assign({}, node, Reading.of(node), { meter: song.meter || 4 });
