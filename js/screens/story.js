@@ -16,6 +16,12 @@ const Paint = {
       scene: o.scene, watch: box(),
       px: o.px || (() => {
         const r = root.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        // the title painting on an upright screen: as big as in a battle, and the land takes most of the height
+        if (o.scene === 'title' && r.height > r.width) {
+          const px = Math.floor(Math.min(r.width / 180, r.height / 300) * dpr + 0.01) / dpr;
+          if (!o.floor) { const b = box(); b.style.marginBottom = ''; const over = floorY() - (r.height * 0.38 + 124 * px); if (over > 0) b.style.marginBottom = over + 'px'; }   // 124: hill tops to ground
+          return px;
+        }
         let want = Math.max(r.width / 480, Math.min(r.height / 270, r.width / (o.span || 220)));
         if (o.cover) want = Math.max(want, Math.min(floorY() / ((SCENE_ART[o.scene] || {}).ground || 208), r.width / 180));
         if (o.room) want = Math.min(want, floorY() / o.room);

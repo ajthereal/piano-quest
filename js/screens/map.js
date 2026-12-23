@@ -83,7 +83,7 @@ const Worlds = {
   open(list) {
     if (!list && !DEV && WORLDS.filter(w => Prog.worldOpen(w)).length <= 1) { MapScreen.open(WORLDS[0].id); return; }
     Stage.unmount(); Band.stop();
-    const next = WORLDS.find(w => Prog.worldOpen(w) && !Prog.worldDone(w));
+    const next = Prog.road().find(w => Prog.worldOpen(w) && !Prog.worldDone(w));
     const cards = WORLDS.map((w, i) => {
       const open = Prog.worldOpen(w), done = Prog.worldDone(w), st = Prog.stars(w);
       const art = ['sky', 'far', 'mid', 'near', 'fg'].map(l => `<img src="assets/scenes/${w.id}1/${l}.png" alt="" onerror="this.remove()">`).join('');
@@ -328,7 +328,7 @@ const MapScreen = {
       <p class="rd-read">You will read</p><p class="rd-title">${Road.title(d)}</p>
       <div class="rd-chips">${Road.chips(d, key).map(t => `<span>${t}</span>`).join('')}</div>
       <div class="rd-mini">${staff}</div>
-      ${news ? `<p class="rd-news${fresh ? ' fresh' : ''}">${fresh ? '<b>New</b> ' : ''}${news}</p>` : ''}
+      ${news ? `<p class="rd-news${fresh ? ' fresh' : ''}">${fresh ? '<b>New</b> ' : ''}${news.replace(/^New: /, '').replace(/^New land: /, 'Welcome to ').replace(/^./, c => c.toUpperCase())}</p>` : ''}
       <p class="rd-tempo">${d.bars === 1 ? '1 bar' : d.bars + ' bars'} at a time, ${Road.tempoWord(bpm)}, ${bpm}</p>
       ${n.boss && Prog.knows('shield') ? `<p class="rd-hint">${pxIcon('bang')}Every third attack is a BIG one. Save a gem for Shield.</p>` : ''}
       ${soft ? `<p class="ok small">Courage: it hits ${Math.round(100 - 100 * Rules.courage(soft))}% softer now.</p>` : ''}</div>

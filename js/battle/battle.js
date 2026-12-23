@@ -20,7 +20,7 @@ const Battle = {
         const chords = []; for (let c = 0; c < n.bars; c++) chords.push(readable(form[(k * n.bars + c) % form.length], mode));
         sum += Composer.compose({ tier: n.tier, level: n.level, hand: n.hand, meter: n.meter, key: this.key, bars: n.bars, chords, density: n.density, style: w.style, tries: 20 }).events.length;
       }
-      this.level = arc ? Store.d.level : Rules.levelAt(WORLDS, worldIndex(w.id), i);
+      this.level = arc ? Store.d.level : Math.min(Rules.levelAt(WORLDS, worldIndex(w.id), i), Prog.start() ? Store.d.level : Infinity);   // a bard who started further on meets foes of its own size
       this.maxHp = arc ? Math.round(sum / 6 * arc.phrases * Rules.heroAtk(this.level) * 1.05) : Rules.enemyHp(n, sum / 6, this.level);
       this.hp = this.maxHp; this.pMax = Hero.maxHp(); this.php = this.pMax;
       this.lossesHere = arc ? 0 : Store.d.losses[n.id] || 0;

@@ -25,7 +25,7 @@ const Store = {
   fresh(who) {
     const h = Profiles.get(who) || { name: 'Bard', hero: 'boy', tempo: 1, names: false, challenge: 'normal' };
     return { v: 2, level: 1, xp: 0, name: h.name, hero: h.hero, tempo: h.tempo, names: h.names, challenge: h.challenge || 'normal', keys: 'auto', sens: 3, lat: 90, gateCal: null,
-      seenIntro: false, at: { w: WORLDS[0].id, n: 0 }, worlds: {}, chapters: {}, arcade: { high: 0, best: {} },
+      seenIntro: false, at: { w: WORLDS[0].id, n: 0 }, from: null, worlds: {}, chapters: {}, arcade: { high: 0, best: {} },
       learned: {}, song: null, losses: {}, notes: {}, days: {}, read: 1, skill: {},
       input: '', phones: false, lookAhead: false, calm: false,   // how the player plays; headphones on; played bars fade; no shaking or flashing
       seen: {}, practice: null, today: null, perf: {}, mine: null };
@@ -67,7 +67,7 @@ const Store = {
       localStorage.setItem('pianoQuest.device', JSON.stringify(dev));
     } catch (e) { if (this.ok) { this.ok = false; UI.toast('Progress cannot be saved in this browser (private mode?), but you can keep playing.'); } }
   },
-  resetProgress() { const f = this.fresh(this.who); Object.assign(this.d, { level: 1, xp: 0, seenIntro: false, at: f.at, worlds: {}, chapters: {}, arcade: f.arcade, learned: {}, song: null, losses: {}, skill: {}, seen: {}, perf: {}, today: null }); this.save(); }
+  resetProgress() { const f = this.fresh(this.who); Object.assign(this.d, { level: 1, xp: 0, seenIntro: false, at: f.at, from: null, worlds: {}, chapters: {}, arcade: f.arcade, learned: {}, song: null, losses: {}, skill: {}, seen: {}, perf: {}, today: null }); this.save(); }
 };
 const heroBattleId = () => Store.d.hero === 'girl' ? 'hero2_battle' : 'hero_battle';
 const heroMapId = () => Store.d.hero === 'girl' ? 'hero2_map' : 'hero_map';
@@ -79,7 +79,13 @@ const Hero = {
 
 /* ---- progress rules ---- */
 const Prog = {
-  worldOpen(w) { const i = WORLDS.indexOf(w); return DEV || i === 0 || Prog.worldDone(WORLDS[i - 1]); },
+  /* a strong reader may start further on (Store.d.from): the lands up to there are open, those before it count
+     as passed for magic. No stars and no XP come with it */
+  start: () => Math.max(0, WORLDS.findIndex(w => w.id === Store.d.from)),
+  skipped: wid => WORLDS.findIndex(w => w.id === wid) < Prog.start(),
+  /* the lands in the order this bard meets them */
+  road: () => WORLDS.slice(Prog.start()).concat(WORLDS.slice(0, Prog.start())),
+  worldOpen(w) { const i = WORLDS.indexOf(w); return DEV || i <= Prog.start() || Prog.worldDone(WORLDS[i - 1]); },
   worldDone(w) { const n = w.nodes.find(x => x.boss); return !!(n && Store.wd(w.id).beaten[n.id]); },
   nodeOpen(w, i) { return DEV || (Prog.worldOpen(w) && (i === 0 || !!Store.wd(w.id).beaten[w.nodes[i - 1].id])); },
   stars(w) { const s = Store.wd(w.id).stars; return w.nodes.reduce((a, n) => a + (s[n.id] || 0), 0); },
@@ -90,11 +96,11 @@ const Prog = {
     return { stage: DEV ? 5 : st, tier: DEV ? 6 : ti };
   },
   /* magic: learned by winning the battle that teaches it */
-  knows(id) { const o = MAGIC[id].open; return DEV || !o || !!Store.wd(o[0]).beaten[o[1]]; },
+  knows(id) { const o = MAGIC[id].open; return DEV || !o || Prog.skipped(o[0]) || !!Store.wd(o[0]).beaten[o[1]]; },
   songs() { return GREAT_SONGS.filter(id => Prog.knows(id)); },
   song() { const s = Prog.songs(); return s.indexOf(Store.d.song) >= 0 ? Store.d.song : s[s.length - 1] || null; },
   /* magic this bard has won but never been shown */
-  newMagic() { return Object.keys(MAGIC).filter(id => { const o = MAGIC[id].open; return o && Store.wd(o[0]).beaten[o[1]] && !Store.d.learned[id]; }); }
+  newMagic() { return Object.keys(MAGIC).filter(id => { const o = MAGIC[id].open; return o && (Prog.skipped(o[0]) || Store.wd(o[0]).beaten[o[1]]) && !Store.d.learned[id]; }); }
 };
 
 /* ---- what this bard reads well, and what is still tricky (for practice and the Progress page) ----

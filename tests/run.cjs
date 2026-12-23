@@ -67,4 +67,15 @@ t('fair bosses: with magic, 70% right notes wins most first tries; no magic is h
   const S = require('../tools/sim.cjs');
   S.WORLDS.forEach((w, wi) => { const i = 9, L = S.Rules.levelAt(S.WORLDS, wi, i), npp = S.npp(w, w.nodes[i]), r = a => S.sim(w, i, L, a, { npp, runs: 300, magic: true }).win; assert.ok(r(0.7) > 0.7, w.id + ' at 70%: ' + r(0.7)); assert.ok(r(0.4) < 0.4, w.id + ' is too easy'); });
 });
+t('starting in Neon Alley only unlocks; a save without it is as before', () => {
+  g.run("var p = Profiles.add('Ben', 'boy', 'new'); Store.load(p.id)");
+  assert.equal(g.run("Prog.worldOpen(WORLDS[1])"), false); assert.deepEqual(J('Prog.newMagic()'), []);
+  g.run("Store.d.from = 'neon'");
+  assert.deepEqual(J('WORLDS.map(w => Prog.worldOpen(w))'), [true, true, true, false, false, false, false, false]);
+  assert.equal(g.run("Prog.nodeOpen(worldById('neon'), 1)"), false); assert.equal(g.run("Prog.road()[0].id"), 'neon');
+  assert.deepEqual(J('Prog.newMagic()'), ['heal', 'shield', 'steady', 'breeze']);
+  assert.equal(g.run('Store.d.xp + Prog.stars(WORLDS[0]) + Prog.stars(WORLDS[1])'), 0); assert.equal(g.run('Store.d.level'), 1);
+  g.run('Store.resetProgress()'); assert.equal(g.run('Prog.start()'), 0);
+  g.run('Profiles.remove(p.id)');
+});
 console.log(`\n${n} checks passed`);

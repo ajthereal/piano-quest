@@ -84,10 +84,14 @@ const Check = {
     const L = this.found(); Play.stop(); this.tok++;
     Store.d.read = L; Store.save();
     const p = $('#ckPlay'), i = $('#ckIntro'); if (!i) return;
+    // offered once: a reader who knows an octave need not clear the two beginner lands first
+    const jump = L >= 3 && !Store.d.from && !Prog.worldOpen(worldById('neon'));
     p.hidden = true; i.hidden = false; $('#ckStop').style.visibility = 'hidden';
     i.innerHTML = `<p class="muted">You read at</p><h2>Level ${L}: ${levelName(L)}</h2><p>${LEVEL_INFO[L][1]}</p><p class="muted">Battles will fit this level. You can change it in Settings at any time.</p>
-      <div class="row-end"><button class="btn gold big" id="ckOk">Good!</button></div>`;
-    $('#ckOk').onclick = () => { Snd.fx('tap'); this.leave(); };
+      <div class="row-end">${jump ? '<button class="btn ghost" id="ckFirst">Start at the beginning</button><button class="btn gold big" id="ckJump">Start in Neon Alley</button>' : '<button class="btn gold big" id="ckOk">Good!</button>'}</div>`;
+    const go = from => { Snd.fx('tap'); if (from) { Store.d.from = from; if (from === 'neon') Store.d.at = { w: from, n: 0 }; Store.save(); } this.leave(); };
+    if (jump) { $('#ckJump').onclick = () => go('neon'); $('#ckFirst').onclick = () => go('meadow'); }
+    else $('#ckOk').onclick = () => go();
     Stage.layout(); Snd.fx('song'); if (Stage.el) FX.confetti();
     if (this.hero) this.hero.hop(12);
   },

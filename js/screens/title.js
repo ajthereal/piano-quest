@@ -82,7 +82,7 @@ const Select = {
 const Title = {
   /* where the quest goes on: the first battle not yet won */
   next() {
-    for (const w of WORLDS) {
+    for (const w of Prog.road()) {
       const i = w.nodes.findIndex(n => !Store.wd(w.id).beaten[n.id]);
       if (i >= 0 && Prog.worldOpen(w)) return { w, text: `${w.areas[w.nodes[i].area].name}, ${w.nodes[i].boss ? 'the guardian' : 'battle ' + (i + 1)}` };
     }
