@@ -32,6 +32,7 @@
   .wl h1 { font-size: 1.15rem; flex: 1; } .wl #wBook { font-size: 0; } .wl #wBook .ico { font-size: 1.1rem; } .wl .rd-right .micchip .ico + .ms { display: none; }
   .wl-songs { font-size: .9rem; gap: 8px; padding: 4px 10px; flex-direction: column; } .wl-crystals .emb { width: 24px; height: 27px; }
 }
+@media (max-width: 599px) { .wl .topbar { flex-wrap: wrap; row-gap: 6px; } .wl h1 { font-size: 1.35rem; order: 1; flex: 0 0 100%; } .wl .rd-right { margin-left: auto; } }   /* a narrow phone: the title gets its own line */
 @media (max-height: 520px) { .wl-card { flex-basis: 300px; } .wl-songs { flex-direction: row; min-height: 44px; } .wl-lesson { min-height: 0; } }
 
 /* ---- the road ---- */
