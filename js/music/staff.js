@@ -202,7 +202,8 @@ const Staff = {
           const f = typeof opts.finger === 'function' ? opts.finger(p) : opts.finger;
           if (f) {   // right over the first note (or over its stem), never far from it
             const over = slurs.filter(u => u.above && u.has.has(p)).map(u => u.min - 2);
-            const fy = Math.min(y - (p.sign ? 22 : 11), p.dur < 4 && up ? end - 6 : y - 11, -5, ...over);
+            // and over the right-or-wrong mark when that sits above the note
+            const fy = Math.min(y - (p.sign ? 22 : 11), p.dur < 4 && up ? end - 6 : y - 11, -5, my < y ? my - 9 : 0, ...over);
             g += `<text class="finger" x="${x}" y="${round(fy)}" text-anchor="middle">${f}</text>`;
             span(fy - 17, fy); first = false;
           }
@@ -342,9 +343,8 @@ const Staff = {
       const yb = SG.STAFF_H + gap, yEnd = grand ? yb + SG.STAFF_H : SG.STAFF_H;
       let top = st[0].min - 4, bot = (grand ? yb + st[1].max : st[0].max) + 4;
       // the tempo word: a small screen shrinks the page, so it is written larger there to stay readable
-      const size = typeof innerWidth === 'number' && Math.min(innerWidth, innerHeight) < 560 ? 38 : 27, wordY = Math.min(-28, st[0].min - 8);
-      if (r === 0 && sc.swing) top = Math.min(top, -44);
-      if (r === 0 && sc.tempo) top = Math.min(top, round(wordY - size));
+      const size = typeof innerWidth === 'number' && Math.min(innerWidth, innerHeight) < 560 ? 38 : 27, wordY = Math.min(-28, st[0].min - 8);   // over the note names too
+      if (r === 0 && (sc.swing || sc.tempo)) top = Math.min(top, round(wordY - (sc.tempo ? size : 16)));
       let g = '';
       for (let b = r * per; b < r * per + nb; b++) g += `<rect class="barbg" data-bar="${b}" x="${lefts[b] + 3}" y="-7" width="${cols[b].w - 6}" height="${yEnd + 14}" rx="6"/>`;
       st.forEach((part, i) => { g += `<g transform="translate(0 ${i ? yb : 0})">${Staff.staffSvg(part.clef, grand ? 14 : 4, x1, sc, true, r === 0 && opts.time !== false, meter)}</g>`; });
@@ -356,7 +356,7 @@ const Staff = {
         g += `<line class="sl bar" x1="${bx}" x2="${bx}" y1="0" y2="${yEnd}"/>`;
         if (last && opts.endBar !== false) g += `<line class="sl bar thick" x1="${bx + 5}" x2="${bx + 5}" y1="0" y2="${yEnd}"/>`;
       }
-      if (r === 0 && sc.swing) g += `<text class="swing" x="${xh}" y="-28">Swing</text>`;
+      if (r === 0 && sc.swing) g += `<text class="swing" x="${xh}" y="${round(wordY)}">Swing</text>`;
       if (r === 0 && sc.tempo) g += `<text class="swing tempo" style="font-size:${size}px" x="${left + 4}" y="${round(wordY)}">${sc.tempo}</text>`;
       st.forEach((part, i) => { g += `<g transform="translate(0 ${i ? yb : 0})">${part.svg}</g>`; });
       g += `<line class="playhead" data-row="${r}" x1="0" x2="0" y1="-12" y2="${yEnd + 12}"/>`;

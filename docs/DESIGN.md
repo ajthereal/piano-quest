@@ -24,6 +24,10 @@ Two dials, not one list. **LEVEL** = how much music vocabulary; **HAND** = which
 | 5 | Off-beats, more keys | A3-B5 / C2-E4 (ledger lines) | + A Eb, Gm Bm | + ties, off-beats |
 | 6 | Fast notes, all keys | G3-C6 / C2-F4, leaps up to an octave | + E Ab, Cm | + sixteenths |
 
+Off-beats (a note of a beat or longer that starts between the beats) never appear below level 5, in any style; jazz below that swings with pairs of eighths.
+
+The Great Songs print slurs, dynamics, hairpins and a tempo word (`GREAT_SLURS`, `GREAT_MARKS` in `songs.js`). They are never judged. A phone on its side with keys showing keeps only the slurs.
+
 3/4 time can appear at any level (a battle says so). Hands: `R` right (treble), `L` left (bass), `A` hands take turns (grand staff, one melody that moves between the hands, the resting hand shows rests), `B` hands together.
 
 ```js
