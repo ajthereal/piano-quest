@@ -13,7 +13,7 @@ const Profiles = {
   write(l) { try { localStorage.setItem(this.KEY, JSON.stringify(l)); return true; } catch (e) { return false; } },
   /* start: 'new' (first year of piano) or 'reader' */
   add(name, hero, start) {
-    const id = 'b' + Date.now().toString(36), l = this.list(), base = name.slice(0, 12); for (let k = 2; l.some(p => p.name.toLowerCase() === name.toLowerCase()); k++) name = base + ' ' + k;   // two bards called Mia: Mia and Mia 2
+    const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), l = this.list(), base = name.slice(0, 12); for (let k = 2; l.some(p => p.name.toLowerCase() === name.toLowerCase()); k++) name = base + ' ' + k;   // two bards called Mia: Mia and Mia 2
     const p = { id, key: 'pianoQuest.bard.' + id, name, hero, tempo: start === 'new' ? 0.8 : 1, names: start === 'new' ? 'auto' : false, challenge: start === 'new' ? 'gentle' : 'normal' };
     l.push(p); return this.write(l) ? p : null;
   },
