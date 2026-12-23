@@ -1,6 +1,8 @@
 /* ==== STAFF: draws phrases on treble, bass or grand staff (SVG) ====
    A "score" is a run of bars in one key: { key, clef: 'treble'|'bass'|'grand', bars, meter (4 or 3), swing, rh: [notes], lh: [notes] }
    notes: { d, alter, midi, dur, beat (from the score's start), rest?, whole?, sign, ev (event id, for colouring), hand }
+   Marks, only drawn and never judged: slurs [{ hand: 'R'|'L', from, to }] (places in rh or lh), dyn [{ beat, mark: 'p'|'mp'|'mf'|'f' }],
+   hair [{ from: beat, to: beat, type: 'cresc'|'dim' }], tempo: a word over the first bar
    Layout: rows of N bars (page), or one long strip (scroll). Every staff is drawn with its top line at y = 0. */
 'use strict';
 const SG = { G: 7, LINE: 14, BEAT: 66, STAFF_H: 56, GAP: 56, STEM: 49 };
@@ -129,8 +131,8 @@ const Staff = {
   /* draw one hand on its staff (y = 0 at the top line). Returns { svg, min, max } */
   draw(ps, clef, xOf, meter, cols, lefts, opts) {
     const top = Staff.top(clef), yOf = d => (top - d) * SG.G, mid = top - 4;
-    let s = '', min = clef === 'bass' ? -6 : -21, max = clef === 'bass' ? 62 : 80;
-    const span = (a, b) => { if (a < min) min = a; if (b > max) max = b; };
+    let s = '', min = clef === 'bass' ? -6 : -21, max = clef === 'bass' ? 62 : 80, low = SG.STAFF_H;   // low: the lowest ink there really is
+    const span = (a, b) => { if (a < min) min = a; if (b > max) max = b; if (b > low) low = b; };
     const info = new Map();
     const groups = Staff.beams(ps, meter), inGroup = new Map();
     groups.forEach(g => g.forEach(p => inGroup.set(p, g)));
@@ -167,6 +169,8 @@ const Staff = {
         }
       });
     });
+    const slurs = Staff.slurs(ps, info, opts);
+    slurs.forEach(u => { s += u.svg; span(u.min, u.max); });
     let first = true;
     ps.forEach(p => {
       if (p.rest) {
@@ -189,13 +193,16 @@ const Staff = {
         if (flagged(p.dur) && !beamed) g += glyph((up ? 'flagUp' : 'flagDown').replace('flag', p.dur <= 0.25 ? 'flag16' : 'flag'), sx - 1, end);
       }
       if (!p.cont) {   // the small marks that say how it went
-        const my = p.dur < 4 && up ? y + 17 : y - 17;
+        let my = p.dur < 4 && up ? y + 17 : y - 17;
+        // a slur runs where this mark would go: the mark moves to the other end of the note
+        if (slurs.some(u => u.has.has(p) && u.above === (my < y))) my = my < y ? (p.dur < 4 && !up ? end + 10 : y + 17) : (p.dur < 4 && up ? end - 10 : y - 17);
         g += `<path class="mk ok" d="M${x - 6} ${my}l4 4.5l8 -9"/><path class="mk no" d="M${x - 4.5} ${my - 4.5}l9 9m0 -9l-9 9"/><path class="mk hm" d="M${x - 5} ${my}h10"/>`;
         span(my - 7, my + 7);
         if (first && opts.finger) {
           const f = typeof opts.finger === 'function' ? opts.finger(p) : opts.finger;
           if (f) {   // right over the first note (or over its stem), never far from it
-            const fy = Math.min(y - (p.sign ? 22 : 11), p.dur < 4 && up ? end - 6 : y - 11, -5);
+            const over = slurs.filter(u => u.above && u.has.has(p)).map(u => u.min - 2);
+            const fy = Math.min(y - (p.sign ? 22 : 11), p.dur < 4 && up ? end - 6 : y - 11, -5, ...over);
             g += `<text class="finger" x="${x}" y="${round(fy)}" text-anchor="middle">${f}</text>`;
             span(fy - 17, fy); first = false;
           }
@@ -212,7 +219,72 @@ const Staff = {
       s += `<path class="tie g-bar" data-bar="${p.bar}" d="M${x1} ${y}Q${cx} ${y + dir * 13} ${x2} ${y}Q${cx} ${y + dir * 8} ${x1} ${y}Z"/>`;
       span(y - 10, y + 10);
     });
-    return { svg: beams + s, min, max, info };
+    return { svg: beams + s, min, max, low, info };
+  },
+  /* slurs: a filled curve, thick in the middle. Above the notes when most stems go down, else below.
+     It is bent until it clears heads, stems, beams, accidentals and dots. A slur cut by a new row runs to the edge */
+  slurs(ps, info, opts) {
+    const out = [];
+    (opts.slurs || []).forEach(u => {
+      const mine = ps.filter(p => !p.rest && p.hand === u.hand && p.i >= u.from && p.i <= u.to);
+      if (!mine.length) return;
+      const a = mine[0], z = mine[mine.length - 1], head = a.i === u.from && !a.cont, tail = z.i === u.to && !z.tied;
+      const above = mine.filter(p => !info.get(p).up).length * 2 > mine.length, dir = above ? -1 : 1;
+      // an end sits beyond the note head, or beyond the stem tip when the stem is on the slur's side
+      const end = (p, side) => { const i = info.get(p), stem = p.dur < 4 && i.up === above; return stem ? [i.sx + side * 2, i.end + dir * 7] : [i.x + side * 3, i.y + dir * 12]; };
+      let p0 = head ? end(a, 1) : null, p1 = tail ? end(z, -1) : null;
+      if (!p0) p0 = [opts.row[0], (p1 || end(a, 1))[1]];
+      if (!p1) p1 = [opts.row[1], head ? p0[1] : end(z, -1)[1]];
+      const dots = [];   // what the curve has to pass: [x, y]
+      mine.forEach(p => {
+        const i = info.get(p), isEnd = head && p === a || tail && p === z;
+        if (p.dur < 4 && i.up === above) dots.push([i.sx, i.end + dir * 3]);
+        if (isEnd) return;
+        [-8, 0, 8].forEach(dx => dots.push([i.x + dx, i.y + dir * (Math.abs(dx) ? 5 : 8)]));
+        if (p.sign) dots.push([i.x - 18, i.y + dir * (above ? 22 : 17)]);
+      });
+      const w = p1[0] - p0[0], at = (t, h, lift) => {
+        const m = 1 - t, c = [p0, [p0[0] + w * 0.2, p0[1] + (p1[1] - p0[1]) * 0.2 + dir * h], [p1[0] - w * 0.2, p1[1] - (p1[1] - p0[1]) * 0.2 + dir * h], p1];
+        const k = [m * m * m, 3 * m * m * t, 3 * m * t * t, t * t * t];
+        return [c.reduce((s, q, n) => s + q[0] * k[n], 0), c.reduce((s, q, n) => s + q[1] * k[n], 0) + dir * lift];
+      };
+      const clear = (h, lift) => {
+        const line = Array.from({ length: 61 }, (_, n) => at(n / 60, h, lift));
+        return dots.every(([x, y]) => { const q = line.reduce((b, c) => Math.abs(c[0] - x) < Math.abs(b[0] - x) ? c : b); return dir * (q[1] - y) >= 3; });
+      };
+      let h = Math.max(9, Math.min(18, w * 0.08)), lift = 0;
+      while (!clear(h, lift) && lift < 60) { if (h < 28) h += 3; else lift += 3; }
+      p0 = [p0[0], p0[1] + dir * lift]; p1 = [p1[0], p1[1] + dir * lift];
+      const cy = (f, more) => round(p0[1] + (p1[1] - p0[1]) * f + dir * (h + more)), c1 = round(p0[0] + w * 0.2), c2 = round(p1[0] - w * 0.2);
+      const d = `M${round(p0[0])} ${round(p0[1])}C${c1} ${cy(0.2, 2.4)} ${c2} ${cy(0.8, 2.4)} ${round(p1[0])} ${round(p1[1])}C${c2} ${cy(0.8, -2)} ${c1} ${cy(0.2, -2)} ${round(p0[0])} ${round(p0[1])}Z`;
+      const peak = at(0.5, h + 3, 0)[1];
+      out.push({ above, has: new Set(mine), min: Math.min(p0[1], p1[1], peak) - 2, max: Math.max(p0[1], p1[1], peak) + 2, svg: `<path class="slur g-bar" data-bar="${z.bar}" d="${d}"/>` });
+    });
+    return out;
+  },
+  /* dynamics and hairpins of one row, on one straight line under the staff (between the staves of a grand staff) */
+  dynamics(sc, part, xOf, meter, b0, b1) {
+    const from = b0 * meter, to = b1 * meter, here = t => t >= from - 1e-6 && t < to - 1e-6;
+    const dyn = (sc.dyn || []).filter(d => here(d.beat)), hair = (sc.hair || []).filter(h => h.from < to - 1e-6 && h.to > from + 1e-6);
+    if (!dyn.length && !hair.length) return;
+    const y = round(Math.max(SG.STAFF_H + 30, part.low + 28));
+    const KEY = { p: 'dynP', m: 'dynM', f: 'dynF' }, width = m => [...m].reduce((a, c) => a + GLYPH[KEY[c]].w, 0);
+    const markAt = t => (sc.dyn || []).find(d => near(d.beat, t));
+    let s = '';
+    dyn.forEach(d => {
+      let x = xOf(d.beat) - width(d.mark) / 2;
+      s += `<g class="dyn g-bar" data-bar="${Math.floor(d.beat / meter)}" data-mark="${d.mark}">`;
+      [...d.mark].forEach(c => { s += glyph(KEY[c], round(x), y, 'dynamic'); x += GLYPH[KEY[c]].w; });
+      s += '</g>';
+    });
+    hair.forEach(h => {
+      const room = t => { const m = markAt(t); return m ? width(m.mark) / 2 + 9 : 0; };
+      const x0 = h.from < from - 1e-6 ? xOf(from) - 6 : xOf(h.from) + room(h.from), x1 = h.to >= to - 1e-6 ? xOf(to - 0.001) - 8 : xOf(h.to) - room(h.to);
+      if (x1 - x0 < 24) return;
+      const mid = y - 7, a = h.type === 'dim' ? 6 : 0, b = 6 - a;
+      s += `<path class="hair g-bar" data-bar="${Math.floor(Math.max(h.from, from) / meter)}" d="M${round(x0)} ${mid - a}L${round(x1)} ${mid - b}M${round(x0)} ${mid + a}L${round(x1)} ${mid + b}"/>`;
+    });
+    part.svg += s; part.max = Math.max(part.max, y + 12);
   },
   /* note names and the finger number, in one straight line under (or over) everything on the staff */
   words(ps, d, above, opts) {
@@ -232,7 +304,7 @@ const Staff = {
     return (grand ? [['treble', rh], ['bass', lh]] : [[sc.clef, sc.clef === 'bass' ? lh : rh]]).map(([clef, ps], i) => {
       const d = Staff.draw(ps, clef, xOf, meter, cols, lefts, opts); d.clef = clef;
       const w = Staff.words(ps, d, grand && i === 0, opts);
-      return { clef, svg: d.svg + w.svg, min: w.min, max: w.max };
+      return { clef, svg: d.svg + w.svg, min: w.min, max: w.max, low: Math.max(d.low, w.max > d.max ? w.max : 0) };
     });
   },
   /* page layout: rows of `perRow` bars. opts: { perRow, beat, names: true|'auto'|note=>bool, finger, cover, time, endBar, ids, stem }
@@ -258,7 +330,10 @@ const Staff = {
     const systems = [];
     for (let r = 0; r < rows; r++) {
       const mine = p => p.bar >= r * per && p.bar < (r + 1) * per;
-      systems.push(Staff.system(sc, rh.filter(mine), lh.filter(mine), xOf, meter, cols, lefts, opts));
+      const last = Math.min(sc.bars, (r + 1) * per), row = [lefts[r * per] - 4, lefts[last - 1] + cols[last - 1].w - 3];
+      const st = Staff.system(sc, rh.filter(mine), lh.filter(mine), xOf, meter, cols, lefts, Object.assign({}, opts, { slurs: sc.slurs, row }));
+      Staff.dynamics(sc, st[0], xOf, meter, r * per, last);
+      systems.push(st);
     }
     let s = '', y = 0;
     systems.forEach((st, r) => {
@@ -266,7 +341,10 @@ const Staff = {
       const gap = grand ? Math.max(SG.GAP, st[0].max - SG.STAFF_H - st[1].min + 6) : 0;
       const yb = SG.STAFF_H + gap, yEnd = grand ? yb + SG.STAFF_H : SG.STAFF_H;
       let top = st[0].min - 4, bot = (grand ? yb + st[1].max : st[0].max) + 4;
+      // the tempo word: a small screen shrinks the page, so it is written larger there to stay readable
+      const size = typeof innerWidth === 'number' && Math.min(innerWidth, innerHeight) < 560 ? 38 : 27, wordY = Math.min(-28, st[0].min - 8);
       if (r === 0 && sc.swing) top = Math.min(top, -44);
+      if (r === 0 && sc.tempo) top = Math.min(top, round(wordY - size));
       let g = '';
       for (let b = r * per; b < r * per + nb; b++) g += `<rect class="barbg" data-bar="${b}" x="${lefts[b] + 3}" y="-7" width="${cols[b].w - 6}" height="${yEnd + 14}" rx="6"/>`;
       st.forEach((part, i) => { g += `<g transform="translate(0 ${i ? yb : 0})">${Staff.staffSvg(part.clef, grand ? 14 : 4, x1, sc, true, r === 0 && opts.time !== false, meter)}</g>`; });
@@ -279,6 +357,7 @@ const Staff = {
         if (last && opts.endBar !== false) g += `<line class="sl bar thick" x1="${bx + 5}" x2="${bx + 5}" y1="0" y2="${yEnd}"/>`;
       }
       if (r === 0 && sc.swing) g += `<text class="swing" x="${xh}" y="-28">Swing</text>`;
+      if (r === 0 && sc.tempo) g += `<text class="swing tempo" style="font-size:${size}px" x="${left + 4}" y="${round(wordY)}">${sc.tempo}</text>`;
       st.forEach((part, i) => { g += `<g transform="translate(0 ${i ? yb : 0})">${part.svg}</g>`; });
       g += `<line class="playhead" data-row="${r}" x1="0" x2="0" y1="-12" y2="${yEnd + 12}"/>`;
       s += `<g transform="translate(0 ${round(y - top)})">${g}</g>`;

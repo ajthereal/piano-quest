@@ -31,6 +31,29 @@ const GREAT_ENDS = {
   harmony: '0/2 -1/2  0/4'
 };
 const P8_END = P8.slice(0, 6).concat(['ii7 V7', 'I']);
+/* ---- the marks on a performed Great Song, for the eye and the musician. They are never judged ----
+   Beats count through the 8 bars (0 to 32). GREAT_SLURS, by tune: [from, to) holds the notes of one slur. A slur never
+   holds a rest or a repeated note, so in the drum-like tunes the slurs are short. The engine cuts one where the hands change.
+   GREAT_MARKS, by land: tempo word, dynamics [beat, mark], hairpins [from, to, 'cresc' | 'dim'] (never over beat 16, where part 2 starts). */
+const GREAT_SLURS = {
+  order:   [[0, 8], [8, 16], [16, 24], [24, 32]],
+  wind:    [[0, 7], [7, 11], [11, 16], [16, 19], [19, 24], [24, 27], [27, 32]],
+  swing:   [[0, 8], [8, 16], [16, 24], [24, 32]],
+  rhythm:  [[1.5, 4], [5.5, 8], [9.5, 12], [12, 16], [17.5, 20], [20, 24], [24, 32]],
+  fire:    [[0.5, 2.5], [2.5, 4.5], [4.5, 6.5], [6.5, 8], [8.5, 10.5], [10.5, 12], [12.5, 16], [16.5, 18.5], [18.5, 20], [20.5, 22.5], [22.5, 24], [24.5, 26.5], [26.5, 32]],
+  depth:   [[0, 8], [8, 16], [16, 24], [24, 32]],
+  harmony: [[0, 12], [24, 32]]
+};
+const GREAT_MARKS = {
+  meadow:  { tempo: 'Gently', dyn: [[0, 'p'], [8, 'mp'], [20, 'mf'], [28, 'p']], hair: [[16, 20, 'cresc'], [24, 28, 'dim']] },
+  bamboo:  { tempo: 'Gently', dyn: [[0, 'mp'], [12, 'mf'], [16, 'p'], [20, 'f'], [28, 'mp']], hair: [[8, 12, 'cresc'], [16, 20, 'cresc'], [24, 28, 'dim']] },
+  neon:    { tempo: 'Moderately', dyn: [[0, 'mp'], [8, 'mf'], [16, 'f'], [24, 'mf'], [28, 'f']], hair: [[12, 16, 'cresc'], [24, 28, 'cresc']] },
+  coast:   { tempo: 'Lively', dyn: [[0, 'mp'], [8, 'mf'], [24, 'f']], hair: [[20, 24, 'cresc']] },
+  volcano: { tempo: 'Lively', dyn: [[0, 'mp'], [8, 'mf'], [20, 'f']], hair: [[16, 20, 'cresc']] },
+  frost:   { tempo: 'Gently', dyn: [[0, 'p'], [16, 'mp'], [28, 'mf']], hair: [[24, 28, 'cresc']] },
+  arcade:  { tempo: 'Gently', dyn: [[0, 'mp'], [12, 'p'], [24, 'mf'], [28, 'p']], hair: [[16, 24, 'cresc'], [24, 28, 'dim']] },
+  castle:  { tempo: 'Moderately', dyn: [[0, 'mf'], [20, 'f']], hair: [[16, 20, 'cresc']] }
+};
 function greatLine(id) { const out = []; let b = 0; GREAT_LINES[id].trim().split(/\s+/).forEach(t => { if (b < 24 - 1e-6) out.push(t); b += +t.split('/')[1]; }); return out.join(' ') + ' ' + GREAT_ENDS[id]; }
 const BAND_SONGS = {
   /* ---- Melody Meadow ---- */
