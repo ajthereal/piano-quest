@@ -1,4 +1,4 @@
-"""Jasmine the bard - overworld sprite, 16x24. Her own look: long brown hair
+"""the girl bard - overworld sprite, 16x24. Her own look: long brown hair
 with a pink bow, lavender dress with a gold sash, white socks, teal
 keyboard-lyre on her back. Same frame layout as bard_overworld.py
 (idle, walk_down/left/right/up), so the game uses it the same way.

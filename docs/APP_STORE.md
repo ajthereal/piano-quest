@@ -34,4 +34,4 @@ Run Actions > "iPhone and iPad app" > Run workflow > `check`. It only tests that
 - [ ] One piano teacher tries it for a week.
 
 ## The store copy
-`npm run www` makes it in `www/`: only what the game uses, without the Composer Studio and the family's names. A new player makes their own bard. `npm test` checks it. To try it in a browser, add `?store` to the game's address (family saves on that device still show).
+`npm run www` makes it in `www/`: only what the game uses, without the Composer Studio. `npm test` checks it.

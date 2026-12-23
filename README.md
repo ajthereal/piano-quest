@@ -17,7 +17,7 @@ Plain JavaScript, no build step for the web, no libraries. The design is in `doc
 | `tools`, `tests` | checks, simulator, makers of art and sound |
 
 ## Run
-`npm start`, then open http://localhost:8123. `?dev` opens every land, `?store` shows the store edition.
+`npm start`, then open http://localhost:8123. `?dev` opens every land.
 
 ## Test
 `npm test` runs `tests/*.cjs` and the score audit, builds `www/` and checks it. The last step starts the store copy in Chrome when Python with Playwright and Chrome are there.
@@ -35,7 +35,7 @@ Paint five 480x270 layers (sky, far, mid, near, fg) with a script in `tools/pixe
 Make a sheet with one row per animation, put it in `assets/sprites/`, and list it in `assets/manifest.json` (frame size, rows, frame times). Enemies face left.
 
 ## Rules
-- Save keys (`pianoQuest.v1`, `pianoQuest.v1.jasmine`) hold real children's progress. Never rename them, or the ids of lands and battles.
+- Save keys (`pianoQuest.bards`, `pianoQuest.bard.<id>`) hold real players' progress. Never rename them, or the ids of lands and battles. No real person's name belongs in this repo.
 - Battle numbers live in `js/battle/rules.js`; after a change run `node tools/sim.cjs` and `npm test`.
 - After changing a script or style, raise `?v=` in the html files and `version` in `js/config.js`.
 - A Studio export goes in with `node tools/import-studio.cjs export.txt`.

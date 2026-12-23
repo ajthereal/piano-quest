@@ -5,20 +5,25 @@ const g = load(['config', 'music/theory', 'music/compose', 'music/glyphs', 'musi
 const J = s => JSON.parse(g.run(`JSON.stringify(${s})`));
 g.run('var DEV = false; var UI = { toast() {} };');
 
-t('Jayden\'s old save keeps its level, stars and place, and gets the new magic', () => {
-  g.mem['pianoQuest.v1'] = JSON.stringify({ v: 2, level: 4, xp: 30, name: 'Jayden', hero: 'boy', tempo: 1, names: false, seenIntro: true, at: { w: 'meadow', n: 8 }, worlds: { meadow: { beaten: { m1: true, m2: true, m3: true, w3: true }, stars: { m1: 3 } } }, chapters: {}, arcade: { high: 0, best: {} } });
-  g.run("Store.load('jayden')");
+t('nobody is known at the start, and saves of old versions are gone', () => {
+  g.mem['pianoQuest.v1'] = '{}'; g.mem['pianoQuest.v1.old'] = '{}'; g.mem['pianoQuest.profiles'] = '[{}]'; g.mem['pianoQuest.studio'] = '{"v":1}';
+  assert.equal(g.run('Profiles.list().length'), 0);
+  const code = require('fs').readFileSync(require('path').join(__dirname, '../js/core/store.js'), 'utf8'), wipe = code.match(/\(\(\) => \{ try \{ Object\.keys\(localStorage\)[^\n]*/)[0];
+  const box = { 'pianoQuest.v1': 1, 'pianoQuest.v1.old': 1, 'pianoQuest.profiles': 1, 'pianoQuest.who': 1, 'pianoQuest.device': 1, 'pianoQuest.studio': 1, 'pianoQuest.bards': 1, other: 1 };
+  Object.defineProperty(box, 'removeItem', { value(k) { delete this[k]; }, enumerable: false }); new Function('localStorage', wipe)(box);
+  assert.deepEqual(Object.keys(box).sort(), ['other', 'pianoQuest.bards', 'pianoQuest.studio']);
+});
+t('a bard keeps level, stars and place, and learns the magic of the battles won', () => {
+  const id = g.run("Profiles.add('Mia', 'girl', 'reader').id");
+  g.mem['pianoQuest.bard.' + id] = JSON.stringify({ v: 2, level: 4, xp: 30, name: 'Mia', seenIntro: true, at: { w: 'meadow', n: 8 }, worlds: { meadow: { beaten: { m1: true, m2: true, m3: true, w3: true }, stars: { m1: 3 } } } });
+  g.run(`Store.load('${id}')`);
   assert.equal(g.run('Store.d.level'), 4); assert.equal(g.run('Store.d.worlds.meadow.stars.m1'), 3); assert.equal(g.run('Store.d.challenge'), 'normal');
   assert.deepEqual(J('Prog.newMagic()'), ['heal', 'shield']);
 });
-t('the very first save version still loads', () => {
-  g.mem['pianoQuest.v1'] = JSON.stringify({ level: 2, xp: 5, name: 'Jayden', beaten: { m1: true } }); g.run("Store.load('jayden')");
-  assert.equal(g.run('Store.d.worlds.meadow.beaten.m1'), true);
-});
-t('a new bard can be added and removed without touching the family', () => {
-  const id = g.run("Profiles.add('Mia', 'girl', 'new').id"); g.run(`Store.load('${id}'); Store.save()`);
-  assert.equal(g.run('Store.d.name'), 'Mia'); assert.equal(g.run('Store.d.names'), 'auto'); assert.equal(g.run('Profiles.list().length'), 3);
-  g.run(`Profiles.remove('${id}')`); assert.equal(g.run('Profiles.list().length'), 2); assert.ok(g.mem['pianoQuest.v1']);
+t('bards are added and removed one by one', () => {
+  const id = g.run("Profiles.add('Tom', 'boy', 'new').id + ''"), n = g.run('Profiles.list().length'); g.run(`Store.load('${id}'); Store.save()`);
+  assert.equal(g.run('Store.d.name'), 'Tom'); assert.equal(g.run('Store.d.names'), 'auto');
+  g.run(`Profiles.remove('${id}')`); assert.equal(g.run('Profiles.list().length'), n - 1); assert.ok(!g.mem['pianoQuest.bard.' + id]);
 });
 t('magic needs its share of right notes', () => {
   assert.equal(g.run("Rules.need(5,'normal')"), 3); assert.equal(g.run("Rules.need(6,'gentle')"), 3);

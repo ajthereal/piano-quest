@@ -1,9 +1,9 @@
-/* ==== COMPOSER STUDIO: AJ guides the game's music by judging, playing it in on the piano, and picking chords ====
+/* ==== COMPOSER STUDIO: the composer guides the game's music by judging, playing it in on the piano, and picking chords ====
    Everything is kept in Phrasebook's data on this device and is used by the game at once.
    "Send to Claude" copies it, so it can go into the game for everybody (js/data/studio-data.js). */
 'use strict';
 Phrasebook.load();
-Store.load((() => { try { return localStorage.getItem('pianoQuest.who'); } catch (e) { return null; } })());
+Store.load((() => { try { return localStorage.getItem('pianoQuest.now'); } catch (e) { return null; } })());
 const MODES = { major: 'C', minor: 'Am' };
 const Studio = {
   tab: 'judge', world: WORLDS[0], d: Phrasebook.local(), bpm: 84,
@@ -209,7 +209,7 @@ const PlayIn = {
   keep() {
     Studio.halt();
     if (this.target) { const T = this.target; SongDesk.put(T, this.notes, this.chords); this.target = null; this.notes = null; UI.toast('The song has your melody now.', 2500); Studio.tab = 'songs'; SongDesk.id = T.id; Studio.render(); return; }
-    const p = Phrasebook.store(this.phrase()); p.by = 'aj';
+    const p = Phrasebook.store(this.phrase()); p.by = 'me';
     if (!Phrasebook.build(p, this.key())) { UI.toast('This phrase does not fit the staff at this level yet. Move the highest or lowest note.', 5000); return; }
     Studio.d.phrases.push(p); Studio.save(); this.notes = null; this.sel = -1; this.chords = null; UI.toast(`Saved. It can now show up in ${Studio.world.name} battles.`, 2500); Studio.render();
   }

@@ -5,12 +5,12 @@ One sentence: **a pixel JRPG that a piano teacher would recommend, because it re
 Players: piano students from about 6 to adult, on an iPad on the music stand (landscape 1180x820 first, portrait 820x1180, iPhone 390x844 and 844x390). They play their real piano (microphone), a MIDI keyboard, or the on-screen keys. Everything on screen is in English, short words, no jargon a 7-year-old cannot read.
 
 ## 1. Rules that never change
-- Save keys `pianoQuest.v1`, `pianoQuest.v1.jasmine`, `pianoQuest.profiles`, `pianoQuest.device`, `pianoQuest.who`, `pianoQuest.studio` and the ids of lands and battles. Real children's progress lives there. New fields are fine; `Store.fresh()` gives them a default.
+- Save keys `pianoQuest.bards`, `pianoQuest.bard.<id>`, `pianoQuest.settings`, `pianoQuest.now`, `pianoQuest.studio` and the ids of lands and battles. Real players' progress lives there. New fields are fine; `Store.fresh()` gives them a default.
 - Plain scripts, no build step, no network calls except our own files. Every file is `'use strict'` and defines global consts, like the existing code. All text for players goes through short English sentences.
 - Anything that can fail (mic, sound, saving, loading) says so in one plain sentence on screen.
 - The Composer Studio stays secret: no button, no hint.
 - Original work only: no known characters, tunes, logos or fonts we may not sell.
-- The store edition (`?store`) never shows a family name.
+- There is one edition for everybody. Nobody is known at the start, and no real person's name is in the code.
 
 ## 2. The reading ladder (`js/music/compose.js`, `js/learn/reading.js`)
 Two dials, not one list. **LEVEL** = how much music vocabulary; **HAND** = which hands read.

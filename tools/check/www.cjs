@@ -27,8 +27,6 @@ for (const f of all) {
   size += fs.statSync(path.join(www, f)).size;
   if (!/\.(html|css|js|json|webmanifest|txt)$/.test(f)) continue;
   const s = read(f), here = path.posix.dirname(f);
-  const name = s.match(/\b(Jayden|Jasmine|AJ|Caty)\b/);
-  if (name) bad.push(`${f} has a family name: ${name[0]}`);
   if (!f.startsWith('licenses/')) for (const m of s.matchAll(/https?:\/\/[^\s"'`)<]*/g)) if (!ALLOWED_URLS.some(a => m[0].startsWith(a))) bad.push(`${f} has an outside address: ${m[0]}`);
   if (/\.(html|css)$/.test(f)) for (const m of s.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) need(m[1], here, f);
   if (f.endsWith('.html')) {
@@ -47,11 +45,10 @@ JSON.parse(read('manifest.webmanifest')).icons.forEach(i => need(i.src, '', 'man
 for (const [id, sc] of Object.entries(data('js/data/scenes.js', 'SCENE_ART'))) (sc.layers || []).forEach(l => need(`assets/scenes/${id}/${l}.png`, '', 'js/data/scenes.js'));
 Object.keys(data('js/audio/orchestra-data.js', 'ORCHESTRA')).forEach(id => need(`assets/orchestra/${id}.mp3`, '', 'js/audio/orchestra-data.js'));
 
-if (!/edition: 'store',/.test(read('js/config.js'))) bad.push('js/config.js is not set to the store edition');
 if (have.has('studio.html') || all.some(f => f.startsWith('js/studio/'))) bad.push('the Composer Studio is in www/');
 if (size > MAX_MB * 1e6) bad.push(`www/ is ${(size / 1e6).toFixed(1)} MB, more than ${MAX_MB} MB`);
 if (bad.length) { console.error([...new Set(bad)].join('\n')); process.exit(1); }
-console.log(`www/ is whole: ${all.length} files, ${(size / 1e6).toFixed(1)} MB, ${refs} references found, store edition, no family names, no outside links`);
+console.log(`www/ is whole: ${all.length} files, ${(size / 1e6).toFixed(1)} MB, ${refs} references found, no outside links`);
 
 const py = spawnSync('python3', [path.join(__dirname, 'www_start.py'), www], { stdio: 'inherit' });
 if (py.error) console.log('Start test skipped: Python is not here.');

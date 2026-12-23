@@ -1,6 +1,6 @@
 /* ==== MAGIC BOOK: what each spell does, and the "new magic" moment after a battle that teaches one ==== */
 'use strict';
-const Pet = { name: () => CONFIG.edition === 'family' ? 'Caty' : 'Mochi' };
+const Pet = { name: () => 'Mochi' };
 const MagicBook = {
   /* a window over whatever is on screen, so a paused battle stays where it was */
   open(back) {

@@ -38,8 +38,8 @@ with sync_playwright() as pw:
 
     page.goto(base + 'index.html', wait_until='networkidle')
     page.wait_for_function('typeof Assets !== "undefined" && Assets.ready', timeout=20000)
-    if page.evaluate('CONFIG.edition') != 'store':
-        bad.append('the edition is not store')
+    if page.evaluate('Profiles.list().length'):
+        bad.append('a new player already finds a bard')
     if not page.evaluate('document.querySelector("#app").innerText.trim().length'):
         bad.append('the first screen is empty')
     shot = os.environ.get('SHOT')

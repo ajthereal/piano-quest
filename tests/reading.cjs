@@ -118,7 +118,7 @@ t('a two-bar phrase takes under 25 ms', () => {
   assert.ok((Date.now() - t0) / 120 < 25, (Date.now() - t0) / 120 + ' ms');
 });
 t('all 80 battles have dials and honest news', () => {
-  g.run("Store.load('jayden')");
+  g.run("Store.load('guest')");
   let seen = 0; const said = new Set();
   WORLDS.forEach(w => w.nodes.forEach((node, i) => {
     seen++; const d = Reading.of(node), news = Reading.news(w, i);
@@ -142,7 +142,7 @@ t('the coach says one true, useful sentence', () => {
   for (let i = 0; i < 40; i++) { const p = make({ level: 1 + i % 6, hand: 'RLAB'[i % 4], bars: 2, meter: i % 3 ? 4 : 3 }), l = Coach.look(p); assert.ok(l.start && l.key && l.move, at(p)); assert.ok(Coach.after({ ph: p, evs: p.events.map(e => ({ grade: rand() < 0.7 ? 'perfect' : 'wrong', heard: e.midis[0] + 2, refs: e.refs, dt: 0 })) })); }
 });
 t('the progress page tells the truth', () => {
-  g.run("Store.load('jayden'); Store.resetProgress(); Store.d.read = 1; Store.d.names = 'auto'");
+  g.run("Store.load('guest'); Store.resetProgress(); Store.d.read = 1; Store.d.names = 'auto'");
   assert.equal(Skill.summary().next.length, 0, 'nothing to say before 30 notes');
   // every note is counted once, and a note whose letter was printed never becomes "knows by sight"
   g.run(`var one = (m, g, names) => Skill.judged({ midis: [m] }, g, names); for (let i = 0; i < 20; i++) one(60, 'perfect', true); for (let i = 0; i < 20; i++) one(62, i % 10 ? 'perfect' : 'miss', false); for (let i = 0; i < 12; i++) one(64, i % 2 ? 'good' : 'wrong', false)`);
@@ -167,8 +167,8 @@ t('old saved phrases still play, new ones come back the same', () => {
   all.filter((_, i) => i % 7 === 0).forEach(ph => { const back = Phrasebook.build(Phrasebook.store(ph), ph.key); if (ph.events.length > 1) { assert.ok(back, at(ph)); assert.equal(line(back), line(ph), at(ph)); } });
 });
 t('old saves get the new fields and keep the old ones', () => {
-  g.mem['pianoQuest.v1'] = JSON.stringify({ v: 2, level: 7, xp: 1, name: 'Jayden', hero: 'boy', names: false, notes: { 60: [5, 5] }, worlds: {} });
-  g.run("Store.load('jayden')");
+  g.mem['pianoQuest.bard.guest'] = JSON.stringify({ v: 2, level: 7, xp: 1, hero: 'boy', names: false, notes: { 60: [5, 5] }, worlds: {} });
+  g.run("Store.load('guest')");
   assert.equal(g.run('Store.d.level'), 7); assert.equal(g.run('Store.d.read'), 1); assert.equal(g.run('Store.d.phones'), false); assert.equal(g.run('Store.d.names'), false);
   g.run('Skill.note([60], true)'); assert.equal(g.run('Store.d.notes[60][0]'), 6);
 });

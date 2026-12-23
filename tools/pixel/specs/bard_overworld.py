@@ -1,4 +1,4 @@
-"""Jayden the bard - overworld sprite, 16x24, SNES-style (15 colours + clear).
+"""the boy bard - overworld sprite, 16x24, SNES-style (15 colours + clear).
 
 Views: down, up, left (right = mirrored left). Walk = 4 beats (step A,
 stand, step B, stand), the FF6 pattern. Idle = breathe + blink.

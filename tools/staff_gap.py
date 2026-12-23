@@ -35,7 +35,7 @@ with sync_playwright() as p:
                 pg=b.new_page(viewport={'width':W,'height':H},has_touch=True,device_scale_factor=3)
                 pg.on('pageerror',lambda e:print('PAGE',str(e)[:200]))
                 pg.goto(f'http://localhost:{PORT}/index.html?dev'); pg.wait_for_timeout(900); pg.mouse.click(W/2,H*.6); pg.wait_for_timeout(300)
-                pg.evaluate("Store.load('jayden')")
+                pg.evaluate("Store.load('guest')")
                 r=pg.evaluate(JS,[inp,read]); pg.close()
                 two=[x for x in r if x['grand']]; one=[x for x in r if not x['grand']]
                 need=7 if W<390 else 8

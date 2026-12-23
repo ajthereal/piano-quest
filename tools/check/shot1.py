@@ -1,7 +1,7 @@
 import sys, asyncio, json
 from playwright.async_api import async_playwright
 W,H,tag=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]
-SAVE={"v":2,"level":6,"xp":30,"name":"Jayden","hero":"boy","tempo":1,"names":False,"seenIntro":True,"at":{"w":"meadow","n":5},"worlds":{"meadow":{"beaten":{k:True for k in ["m1","m2","m3","w1","w2","w3","c1"]},"stars":{"m1":3,"m2":2,"m3":3,"w1":1,"w2":2,"w3":3,"c1":2}}},"chapters":{},"arcade":{"high":0,"best":{}},"notes":{"60":[20,19],"62":[22,20],"64":[25,17],"65":[12,6],"67":[30,28],"69":[8,5],"71":[9,8]},"days":{"2026-12-21":[240,80,60],"2026-12-20":[400,120,100],"2026-12-22":[120,30,27]}}
+SAVE={"v":2,"level":6,"xp":30,"name":"Mia","hero":"boy","tempo":1,"names":False,"seenIntro":True,"at":{"w":"meadow","n":5},"worlds":{"meadow":{"beaten":{k:True for k in ["m1","m2","m3","w1","w2","w3","c1"]},"stars":{"m1":3,"m2":2,"m3":3,"w1":1,"w2":2,"w3":3,"c1":2}}},"chapters":{},"arcade":{"high":0,"best":{}},"notes":{"60":[20,19],"62":[22,20],"64":[25,17],"65":[12,6],"67":[30,28],"69":[8,5],"71":[9,8]},"days":{"2026-12-21":[240,80,60],"2026-12-20":[400,120,100],"2026-12-22":[120,30,27]}}
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--autoplay-policy=no-user-gesture-required','--no-sandbox'])
@@ -10,7 +10,7 @@ async def main():
         logs=[]
         pg.on('console',lambda m:logs.append(m.type+': '+m.text)); pg.on('pageerror',lambda e:logs.append('ERR '+str(e)))
         await pg.goto('http://localhost:8123/index.html?dev')
-        await pg.evaluate("s=>{localStorage.setItem('pianoQuest.v1',JSON.stringify(s))}",SAVE)
+        await pg.evaluate("s=>{localStorage.setItem('pianoQuest.bard.guest',JSON.stringify(s))}",SAVE)
         await pg.reload(); await pg.wait_for_timeout(1200)
         async def s(n): await pg.screenshot(path=f'{tag}_{n}.png')
         await s('00gate')

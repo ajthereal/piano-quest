@@ -1,6 +1,6 @@
 ---
 name: pixel-sprites
-description: Make pixel-art sprites and sprite animations for AJ's games (Piano Quest etc.) with tools/pixel/pixel.py - text-grid drawing, fixed palettes, auto outlines, sprite sheets, GIFs and a lint check against 16-bit JRPG rules. Use when asked for game sprites, pixel art, characters, monsters or animation frames.
+description: Make pixel-art sprites and sprite animations for our games (Piano Quest etc.) with tools/pixel/pixel.py - text-grid drawing, fixed palettes, auto outlines, sprite sheets, GIFs and a lint check against 16-bit JRPG rules. Use when asked for game sprites, pixel art, characters, monsters or animation frames.
 ---
 
 # Pixel sprites

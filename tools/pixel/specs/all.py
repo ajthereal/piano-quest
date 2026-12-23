@@ -49,7 +49,7 @@ def build(outdir):
     s2 = add(bt['sheet'](), 'sprites/bard', 6, {'facing': 'right', 'loop_on_beat': 'cast (4 frames), then cast_release'})
     previews.append(s1.preview(6, 'Bard overworld 16x24'))
     previews.append(s2.preview(4, 'Bard battle 48x48'))
-    # Jasmine, the girl bard (character select)
+    # the girl bard (character select)
     g1 = add(_load('girl_overworld.py')['sheet'](), 'sprites/girl', 8, {'facing': 'animations per direction'})
     g2 = add(_load('girl_battle.py')['sheet'](), 'sprites/girl', 6, {'facing': 'right', 'loop_on_beat': 'cast (4 frames), then cast_release'})
     previews.append(g1.preview(6, 'Girl bard overworld 16x24'))

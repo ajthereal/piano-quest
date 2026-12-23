@@ -26,5 +26,5 @@ def build(outdir):
     board([s1.preview(8, 'Overworld 16x24  (15 colours + clear)'),
            s2.preview(6, 'Battle 48x48  (faces right)')],
           os.path.join(outdir, 'bard_preview_all.png'),
-          title='Piano Quest - Jayden the bard (test asset)')
+          title='Piano Quest - the boy bard (test asset)')
     return {'overworld': m1['lint'], 'battle': m2['lint']}

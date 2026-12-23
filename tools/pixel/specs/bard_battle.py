@@ -1,4 +1,4 @@
-"""Jayden the bard - battle sprite, 48x48, faces right (enemies stand on the
+"""the boy bard - battle sprite, 48x48, faces right (enemies stand on the
 right in Piano Quest). Holds his lyre-keyboard at the waist.
 
 Animations: idle (breathe + blink), cast (plays the keys, gem lights up,

@@ -1,7 +1,7 @@
 /* ---- boot: paint the title scene at once, then wait for the first tap (browsers need it for sound) ---- */
 'use strict';
 Phrasebook.load();
-Store.load((() => { try { return localStorage.getItem('pianoQuest.who'); } catch (e) { return null; } })());
+Store.load((() => { try { return localStorage.getItem('pianoQuest.now'); } catch (e) { return null; } })());
 window.addEventListener('error', e => { if (/ResizeObserver/.test(e.message)) return; try { UI.toast('Something went wrong: ' + (e.message || 'unknown error') + '. Reload the page if the game gets stuck.', 8000); } catch (x) {} });
 (function boot() {
   UI.show(`<div class="screen pq title-screen gate"><div class="t-head">${LOGO()}<div class="sub">The Stolen Songs</div></div><div class="p-arena"></div>

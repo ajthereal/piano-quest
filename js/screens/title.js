@@ -10,11 +10,29 @@ function paintLogo() {
 }
 const GEAR = () => `<button class="btn small ghost icon" id="gear" aria-label="Settings">${pxIcon('gear')}</button>`;
 
+/* ---- "Put it on your Home Screen": shown before the first bard is made, because an app on the Home Screen keeps its own saves ---- */
+const HomeScreen = {
+  ios: () => /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1,
+  /* opened inside Instagram, Facebook and the like: no Home Screen there, and often no microphone */
+  inApp: () => /Instagram|FBAN|FBAV|Line\/|TikTok|musical_ly/i.test(navigator.userAgent),
+  installed: () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches,
+  offer() { return !CONFIG.native && this.ios() && !this.installed(); },
+  open() {
+    const share = '<svg class="hs-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    const o = UI.overlay(this.inApp() ? `<h2>Open this in Safari</h2><p>You are inside another app, where the microphone may not work.</p>
+      <ol class="hs"><li>Tap the three dots at the top.</li><li>Choose <b>Open in external browser</b> or <b>Open in Safari</b>.</li></ol><div class="row-end"><button class="btn ghost" id="hsNo">Play here anyway</button></div>`
+      : `<h2>Put Piano Quest on your Home Screen</h2><p>Then it opens like an app, on the full screen.</p>
+      <ol class="hs"><li>Tap Share ${share} in Safari. On some iPhones it is behind the three dots.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open the game from the new icon and make your bard there.</li></ol>
+      <p class="muted small">Bards made here in Safari do not move to the icon.</p><div class="row-end"><button class="btn gold" id="hsNo">Not now</button></div>`);
+    $('#hsNo', o).onclick = () => { Snd.fx('tap'); UI.closeOverlay(); };
+  }
+};
+
 /* ---- Who is playing? ---- */
 const Select = {
   open() {
     const list = Profiles.list();
-    if (!list.length) { this.create(); return; }
+    if (!list.length) { this.create(); if (HomeScreen.offer()) HomeScreen.open(); return; }
     const info = h => {
       const p = Store.peek(h.id), started = p.level > 1 || Object.keys(p.worlds || {}).some(k => Object.keys(p.worlds[k].beaten || {}).length);
       const freed = WORLDS.filter(w => { const n = w.nodes.find(x => x.boss); return p.worlds[w.id] && p.worlds[w.id].beaten[n.id]; }).length;

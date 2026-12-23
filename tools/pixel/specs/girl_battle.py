@@ -1,4 +1,4 @@
-"""Jasmine the bard - battle sprite, 48x48, faces right. Long brown hair with
+"""the girl bard - battle sprite, 48x48, faces right. Long brown hair with
 a pink bow, lavender dress, white socks, teal keyboard-lyre with a little grey
 cat charm; her magic sparkles pink. Uses the pose system and animations of
 bard_battle.py (idle, cast, cast_start, cast_release, hurt) with her own parts.

@@ -23,9 +23,6 @@ function add(path, from) {
 }
 
 /* ---- the changes that make it the store edition ---- */
-const NAMES = /\b(Jayden|Jasmine|AJ|Caty)\b/;
-const noNames = s => s.replace(/(^|[ \t])\/\*[\s\S]*?\*\//gm, (c, gap) => NAMES.test(c) ? gap : c)
-  .replace(/^(.*?)([ \t]\/\/[^'"`\n]*)$/gm, (line, code, comment) => NAMES.test(comment) ? code : line);
 function must(path, find, put) {
   const s = files.get(path), out = s.replace(find, put);
   if (out === s) stop(`${path}: the store build could not find ${find}`);
@@ -33,12 +30,9 @@ function must(path, find, put) {
 }
 function storeEdition(path) {
   if (path === 'index.html') must(path, /<script src="js\/studio\/door\.js[^\n]*\n/, '');
-  if (path === 'js/config.js') must(path, /edition: .*\n/, "edition: 'store',\n");
-  if (path === 'js/core/store.js') must(path, /const FAMILY = \[[\s\S]*?\n\];/, 'const FAMILY = [];');
   let s = files.get(path);
   // children's apps may not link out without a parent check: the address stays as plain words
   if (path.endsWith('.html')) s = s.replace(/<a\s[^>]*href="https?:\/\/([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, '$2 ($1)');
-  if (/\.(js|css|html)$/.test(path)) s = noNames(s.replace(/CONFIG\.edition === 'family' \? 'Caty' : 'Mochi'/g, "'Mochi'"));
   files.set(path, s);
 }
 

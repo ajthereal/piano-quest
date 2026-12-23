@@ -51,9 +51,10 @@ const Settings = {
         + g('Headphones', this.seg('phones', [['off', 'No'], ['on', 'Yes']]), 'With headphones the band can play while you do.'),
       bard: () => g('Name', `<div class="row"><input type="text" id="seName" maxlength="14" value="${esc(d.name)}" aria-label="Bard name"></div>`)
         + g('Start again', `<button class="btn danger small" id="seReset">Reset progress</button>`, 'Back to level 1 and the first land.')
-        + (Profiles.list().length > 1 && !FAMILY.some(f => f.id === Store.who) ? g('Remove', '<button class="btn danger small" id="seDel">Remove this bard</button>') : ''),
+        + (Profiles.list().length > 1 ? g('Remove', '<button class="btn danger small" id="seDel">Remove this bard</button>') : ''),
       about: () => g('Your privacy', '<p>The sound from your microphone never leaves this device and is never recorded.</p>')
         + `<div class="seg links"><a class="btn small" href="privacy.html${location.search}">Privacy</a><a class="btn small" href="credits.html${location.search}">Credits</a></div>`
+        + (HomeScreen.offer() ? g('Home Screen', '<button class="btn small" id="seHome">Show me how</button>', 'Open the game from an icon, like an app.') : '')
         + g('Help', '<p>No sound on iPhone? Turn off silent mode. To write to us, use the support link on the App Store page.</p>')
         + `<p class="muted">Piano Quest, version ${CONFIG.version}</p>`
     };
@@ -66,6 +67,7 @@ const Settings = {
     on('#seCheck', 'onclick', () => { Snd.fx('tap'); Check.open({ next: () => Settings.open() }); });
     on('#seLat', 'oninput', e => { d.lat = +e.target.value; $('#seLatTxt').textContent = d.lat + ' ms'; Store.save(); });
     on('#seName', 'oninput', e => { d.name = e.target.value.trim().slice(0, 14) || (Profiles.get(Store.who) || { name: 'Bard' }).name; Store.save(); });
+    on('#seHome', 'onclick', () => { Snd.fx('tap'); HomeScreen.open(); });
     on('#seReset', 'onclick', () => Ask.hold('Start again?', `All of ${esc(d.name)}'s stars, friends and levels will be gone. This cannot be undone.`, 'Reset', () => { Store.resetProgress(); Title.open(); }));
     on('#seDel', 'onclick', () => Ask.hold('Remove this bard?', `${esc(d.name)} and all their progress will be gone. This cannot be undone.`, 'Remove', () => { Profiles.remove(Store.who); Store.load(null); Select.open(); }));
   }
