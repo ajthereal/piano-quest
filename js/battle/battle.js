@@ -75,28 +75,40 @@ const Battle = {
       scene: w.id + Math.min(3, n.area + 1), watch: arena,
       // one scale per screen size, so the bard is the same size in every fight
       px: () => Math.max(1, Math.min((short() ? arena.clientWidth : innerWidth) / 180, innerHeight / (short() ? 180 : innerHeight > innerWidth ? 300 : 270))),
-      onLayout: () => this.sizeSheet(short()),
+      onLayout: () => { this.sizeSheet(short()); this.place(); },
       groundAt: () => (arena.getBoundingClientRect().bottom - root.getBoundingClientRect().top - 4 * Stage.px) / root.clientHeight,
-      onResize: () => this.place()
+      onResize: () => { this.place(); Play.refit(); }
     });
     this.hero = Stage.actor('hero', { spr: heroBattleId(), fallback: Art.hero(), layer: 1 });
     this.mon = Stage.actor('mon', { spr: enemySpr(e), fallback: Art.monster(e.kind, e.c1, e.c2) }).noise(true);
     this.pet = this.petHere() ? Stage.actor('pet', { spr: 'kitten' }) : null;
     this.place(); Stage.layout();
   },
-  /* the sheet is as tall as it can be while the fighters keep their room */
+  /* the sheet is the point of the game: as tall as the screen allows, and never under the smallest readable height.
+     A tall guardian's head may go up behind the top edge to leave the music its room */
   sizeSheet(short) {
-    const root = $('.battle'), box = $('#staffBox'); if (!root || !box) return;
-    const H = root.clientHeight, chrome = $('#spell').offsetHeight - box.offsetHeight, grand = Play.clef === 'grand' || box.classList.contains('grand');
-    const need = short ? 0 : $('#arena').offsetTop + ((this.mon ? this.mon.tall : 64) + 12) * Stage.px;
-    const free = H - need - $('#magic').offsetHeight - $('#keysBox').offsetHeight - chrome - (short ? 24 : 30);
-    const cap = short ? H : H * (grand ? 0.36 : 0.28);
-    root.style.setProperty('--staffh', Math.round(Math.max(grand ? Math.min(150, H * 0.3) : 84, Math.min(cap, free))) + 'px');
+    const root = $('.battle'), box = $('#staffBox'); if (!root || !box || !this.n) return;
+    const H = root.clientHeight, chrome = $('#spell').offsetHeight - box.offsetHeight, keys = $('#keysBox').offsetHeight, magic = $('#magic').offsetHeight;
+    const grand = this.n.hand === 'A' || this.n.hand === 'B', phone = innerHeight > innerWidth && innerWidth < 600;
+    const least = (grand ? keys ? 190 : 230 : keys ? 160 : 190) * Math.min(1, H / 820);
+    let h;
+    if (short) h = Math.max(grand ? 130 : 96, H - magic - keys - chrome - 24);   // a phone on its side: the music has its own column
+    else {
+      const top = $('#arena').offsetTop, hero = top + ((this.hero ? this.hero.tall : 44) + 6) * Stage.px;   // the bard never goes under a plate
+      const mon = top + ((this.mon ? this.mon.tall : 64) + 8) * Stage.px;
+      const floor = Math.max(hero, phone ? Math.min(mon, H * (this.n.boss ? 0.45 : 0.38)) : mon);
+      const rest = magic + keys + chrome + 34, cap = phone ? H : H * (grand ? 0.36 : 0.3);
+      h = Math.min(Math.max(least, Math.min(cap, H - floor - rest)), H - hero - rest);
+    }
+    root.style.setProperty('--staffh', Math.round(h) + 'px');
   },
+  /* where the two stand. No name plate may cover a face, however tall it is */
   place() {
     const a = $('#arena'); if (!a || !this.mon) return;
-    const r = a.getBoundingClientRect(), x0 = Stage.worldX(r.left - $('.battle').getBoundingClientRect().left), W = r.width / Stage.px;
-    const half = this.mon.wide / 2, mx = Math.min(W - half - 3, W * 0.75);
+    const root = $('.battle').getBoundingClientRect(), r = a.getBoundingClientRect(), x0 = Stage.worldX(r.left - root.left), W = r.width / Stage.px;
+    const half = this.mon.wide / 2, plate = $('.b-enemy').getBoundingClientRect(), head = r.bottom - (this.mon.tall + 4) * Stage.px;
+    let mx = Math.min(W - half - 3, W * 0.75);
+    if (head < plate.bottom && plate.left > r.left + r.width / 2) mx = Math.min(mx, (plate.left - r.left) / Stage.px - half - 2);
     const hx = Math.max(44, Math.min(W * 0.24, mx - half - 22));
     this.mon.x = x0 + mx; this.hero.x = x0 + hx;
     if (this.pet) this.pet.x = x0 + hx - 29;

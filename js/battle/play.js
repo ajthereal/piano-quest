@@ -93,21 +93,42 @@ const Play = {
     return o;
   },
   /* ---- page view (stages 1-3): one phrase at a time ---- */
-  draw(score, ph, per, rec, narrow) {
+  draw(score, ph, per, rec, fixed) {
     const box = $('#staffBox'); if (!box) return false;
-    const r = Staff.render(score, this.staffOpts(ph, { perRow: per, beat: narrow ? 60 : 66 }));
-    r.endBeat = score.bars * this.meter; r.per = per; r.meter = this.meter;
+    const make = (n, beat) => Object.assign(Staff.render(score, this.staffOpts(ph, { perRow: n, beat })), { per: n });
+    let r = make(per, 62);
     box.innerHTML = r.svg; box.className = 'staff-box page' + (score.clef === 'grand' ? ' grand' : '');
-    this.rendered = { r, rec };
+    // the music fills its paper: try other bars per row and note spacings, and keep the one with the biggest notes
+    const svg = box.firstElementChild, W = box.clientWidth, H = parseFloat(getComputedStyle(svg).maxHeight);
+    if (W > 0 && H > 0) {
+      const fit = c => Math.min(W / c.w, H / c.h);
+      const tries = fixed ? [per] : [score.bars, Math.ceil(score.bars / 2), 1].filter((n, i, a) => a.indexOf(n) === i);
+      let best = null;
+      tries.forEach(n => {
+        let beat = 62, c = n === per ? r : make(n, beat);
+        for (let k = 0; k < 3; k++) {   // wider or closer notes, until the sheet has the paper's shape
+          const head = 110, next = Math.max(48, Math.min(230, beat * Math.max(0.2, c.h * W / H - head) / Math.max(1, c.w - head)));
+          if (Math.abs(next - beat) < 3) break;
+          beat = next; c = make(n, beat);
+        }
+        if (!best || fit(c) > fit(best) * 1.04) best = c;
+      });
+      r = best; box.innerHTML = r.svg;
+    }
+    r.endBeat = score.bars * this.meter; r.meter = this.meter;
+    this.rendered = { r, rec }; this._litBar = null;
     this.setClef(score.clef);
     return true;
   },
-  showPage(rec) {
-    const ph = rec.ph, narrow = innerWidth < 560 && innerHeight > innerWidth;
-    const per = ph.bars === 1 || narrow ? 1 : ph.bars === 4 ? (innerWidth < 900 ? 2 : 4) : 2;
-    if (!this.draw({ key: ph.key, clef: ph.clef, bars: ph.bars, meter: this.meter, rh: ph.rh, lh: ph.lh, swing: ph.swing }, ph, per, rec, narrow)) return;
+  /* the screen turned: the same phrase, laid out again */
+  refit() {
+    if (this.active && this.view === 'page' && this.shown && !this.plan.def.script) this.showPage(this.shown, true);
+  },
+  showPage(rec, again) {
+    const ph = rec.ph;
+    if (!this.draw({ key: ph.key, clef: ph.clef, bars: ph.bars, meter: this.meter, rh: ph.rh, lh: ph.lh, swing: ph.swing }, ph, ph.bars, rec)) return;
     rec.evs.forEach(e => { if (e.grade) this.onJudgeClass(e); });   // grades already given (a phrase shown late)
-    if (this.cfg.onShow) this.cfg.onShow(rec);
+    if (this.cfg.onShow && !again) this.cfg.onShow(rec);
   },
   /* the whole tune on one sheet: 4 bars a row, 2 on a phone */
   showScript() {
@@ -117,7 +138,7 @@ const Play = {
       rh.push(...rec.ph.rh.map(move)); lh.push(...rec.ph.lh.map(move)); bars += rec.ph.bars;
     });
     const phone = Math.min(innerWidth, innerHeight) < 560, ph = first.ph;
-    if (!this.draw({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, ph, phone ? 2 : 4, { start: first.start, evs: [] }, phone)) return;
+    if (!this.draw({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, ph, phone ? 2 : 4, { start: first.start, evs: [] }, true)) return;
     this.rendered.script = true;
     if (this.cfg.onShow) this.cfg.onShow(first);
   },
@@ -134,7 +155,7 @@ const Play = {
   },
   setClef(clef) { if (clef !== this.clef) { this.clef = clef; const kb = $('#keysBox'); if (kb) kb.dataset.clef = ''; this.keysVisible(); } },
   /* ---- scroll view (stages 4-5): a strip that moves under a fixed play line ---- */
-  scrollRender(beat) {
+  scrollRender(beat, again) {
     const box = $('#staffBox'); if (!box) return;
     const m = this.meter, bar = Math.max(0, Math.floor(beat / m)), w0 = Math.max(0, bar - 1), w1 = w0 + this.nbars;
     this.plan.ensure(w1);
@@ -166,7 +187,10 @@ const Play = {
     this.strip = { s, w0, svg, view, head: $('.strip-head-box svg', wrap), barW: s.barW || s.w / sc.bars };
     // as many bars as it takes to fill the width, with one to spare
     const barW = this.strip.barW * this.stripScale();
-    if (barW > 0 && view.clientWidth) this.nbars = Math.max(4, Math.min(24, Math.ceil(view.clientWidth / barW) + 3));
+    if (barW > 0 && view.clientWidth) {
+      this.nbars = Math.max(4, Math.min(24, Math.ceil(view.clientWidth / barW) + 3));
+      if (!again && this.nbars > sc.bars) return this.scrollRender(beat, true);   // too short for this screen: write it again, longer
+    }
     grades.forEach(e => { if (e.grade) this.onJudgeClass(e); });
     this.setClef(clef);
   },
