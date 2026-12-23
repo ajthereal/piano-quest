@@ -191,6 +191,8 @@ const Stage = {
           while (todo.length) { const i = todo.pop(), x = i % W; [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W].forEach(j => { if (j >= 0 && j < W * N && !keep[j] && d[j * 4 + 3] > 40) { keep[j] = 1; todo.push(j); all.push(j); } }); }
           if (all.length < 160) { all.forEach(i => { keep[i] = 0; }); crumbs.push(...all); }   // one lost leaf at the edge would float in the air
         }
+        // the thin rim of a crown would become a spear: it goes, with a ragged end
+        for (let x = 0; x < W; x++) { if (!keep[x]) continue; let n = 0; while (n < 14 && keep[n * W + x]) n++; if (n < 6 + x * 7 % 5) for (let y = 0; y < n; y++) { keep[y * W + x] = 0; crumbs.push(y * W + x); } }
         if (crumbs.length) { const k = document.createElement('canvas'); k.width = W; k.height = img.height; const q = k.getContext('2d'); q.drawImage(img, 0, 0); crumbs.forEach(i => q.clearRect(i % W, Math.floor(i / W), 1, 1)); L.pic = k; }
         for (let i = 0; i < W * N; i++) if (!keep[i]) d[i * 4 + 3] = 0;
         g.putImageData(D, 0, 0); const m = document.createElement('canvas'); m.width = W; m.height = N; const q = m.getContext('2d'); q.translate(0, N); q.scale(1, -1); q.drawImage(c, 0, 0); L.crown = m;
