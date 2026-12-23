@@ -47,7 +47,7 @@ const UI = {
       c.querySelector('.mi').innerHTML = pxIcon(Mic.state === 'on' ? 'mic' : 'micOff');
       c.querySelector('.ms').textContent = Mic.state === 'on' ? 'On' : Mic.state === 'err' ? 'Problem' : 'Off';
       c.setAttribute('aria-label', Mic.label());
-      const how = typeof Store !== 'undefined' && Store.d && Store.d.input; c.style.visibility = Mic.state !== 'on' && (how === 'keys' || how === 'midi' || UI.screen === 'who' || UI.screen === 'create' || UI.screen === 'setup' && !how) ? 'hidden' : '';   // who plays on the screen or by cable, or has not chosen yet, needs no mic button
+      const how = typeof Store !== 'undefined' && Store.d && Store.d.input; const off = Mic.state !== 'on' && (how === 'keys' || how === 'midi' || UI.screen === 'who' || UI.screen === 'create' || UI.screen === 'setup' && !how); c.style.visibility = off ? 'hidden' : ''; c.style.display = off && c.closest('.rd-right, .rd-top') ? 'none' : '';   // who plays on the screen or by cable, or has not chosen yet, needs no mic button
       c.onclick = () => { if (c.querySelector('.ms').offsetParent) UI.toast(Mic.label()); if (Mic.state === 'on') { if (UI.screen !== 'battle') Mic.stop(); } else Mic.start(); };
     });
     if (UI.screen === 'practice') Practice.micInfo();
