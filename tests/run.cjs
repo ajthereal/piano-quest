@@ -54,6 +54,8 @@ t('new bars go into a song without moving the others', () => {
 });
 t('chord names and suggestions make sense', () => {
   assert.equal(g.run("SNotes.chordName('V7','C')"), 'G7'); assert.equal(g.run("SNotes.chordName('bVII','C')"), 'B♭'); assert.equal(g.run("SNotes.chordName('V','Am')"), 'E'); assert.equal(g.run("SNotes.chordName('vi','C')"), 'Am');
+  assert.deepEqual(J("[['V/7','C'],['iiø7','C'],['V7sus4','C'],['i/7','Am'],['Imaj9','C'],['iv/b6','C']].map(x => SNotes.chordName(x[0], x[1]))"), ['G/B', 'Dm7♭5', 'G7sus4', 'Am/G', 'Cmaj9', 'Fm/A♭']);
+  assert.deepEqual(J("Object.values(BAND_SONGS).reduce((a, s) => a.concat(...(s.form || []).map(sec => sec.chords)), []).filter(c => { try { c.split(' ').forEach(x => SNotes.chordName(x, 'C')); return false; } catch (e) { return true; } })"), []);
   assert.deepEqual(J("SNotes.suggest(SNotes.fill([{beat:0,s:0,shift:0},{beat:1,s:2,shift:0},{beat:2,s:4,shift:0},{beat:4,s:4,shift:0},{beat:5,s:6,shift:0},{beat:6,s:1,shift:0},{beat:8,s:0,shift:0}], 12), 3, 'C')"), ['I', 'V', 'I']);
 });
 t('songs changed in the Studio reach the band, and turning them off restores the original', () => {

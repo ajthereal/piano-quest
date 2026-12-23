@@ -580,6 +580,15 @@
     return ph;
   }
 
-  const API = { compose, LEVELS, HANDS, keysFor, rangeOf, CELLS, STYLE, TIER, OLD, eventsOf, sigOf, signs, withRests, setRandom(f) { rnd = f; } };
+  /* a left hand for a tune a person played (Studio): the same styles the writer uses */
+  function accompany(chords, bars, keyName, level, meter) {
+    const ch = []; chords.forEach(b => { const c = barChords(b, keyName); ch.push(c[0], c[1]); });
+    const lv = clamp(level), lLo = lv <= 2 ? rangeOf(lv, 'L', keyName)[0] : (() => { let b = 17; while (mod(b, 7) !== KEYS[keyName].l) b++; return b - (lv >= 5 ? 2 : 1); })();
+    let home = KEYS[keyName].l; while (home < lLo) home += 7;
+    const P = { level: lv, meter: meter || 4, lctx: keyCtx(keyName, home), lLo, lHi: Math.min(lLo + (lv <= 2 ? 4 : 7), 28) };
+    return leftHand(ch, bars, P, Array.from({ length: bars }, () => ({ n: 2 })));
+  }
+
+  const API = { compose, accompany, LEVELS, HANDS, keysFor, rangeOf, CELLS, STYLE, TIER, OLD, eventsOf, sigOf, signs, withRests, setRandom(f) { rnd = f; } };
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, { Composer: API });
 })(typeof window !== 'undefined' ? window : globalThis);
