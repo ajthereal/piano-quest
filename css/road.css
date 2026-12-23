@@ -247,7 +247,10 @@
 .sb-sheet .staff-box { min-height: min(34vh, 280px); align-items: center; background: #fdfbf3; border-radius: 8px; }
 .sb-sheet .staff { max-height: 40vh; }
 .sb-big .stars { font-size: 3rem; } .sb-bravo .dlg { text-align: center; max-width: 440px; } .sb-bravo .row-end { justify-content: center; }
-@media (orientation: landscape) and (max-height: 520px) { .sb-say { font-size: 14px; padding: 2px 10px; } .sb-arena { min-height: 40px; } .sb-sheet { border-width: 6px; padding: 0 2px; } .sb-sheet .staff-box { min-height: 96px; } .sb-sheet .staff { max-height: 34vh; } .sb-stage { gap: 3px; } .sb-stage .keys { height: 76px; } .sb-top h1 { font-size: 1.2rem; } }
+@media (orientation: landscape) and (max-height: 520px) { .sb-say { font-size: 14px; padding: 2px 10px; } .sb-arena { min-height: 40px; } .sb-sheet { border-width: 6px; padding: 0 2px; } .sb-sheet .staff-box { min-height: 96px; } .sb-sheet .staff { max-height: 34vh; } .sb-stage { gap: 3px; } .sb-stage .keys { height: 60px; } .sb-top h1 { font-size: 1.2rem; } .sb-arena { min-height: 0; } .sb-stage .keys-box { flex: 0 0 auto; }
+  /* two hands on a phone on its side: the two keyboards stand side by side, so that nothing leaves the screen */
+  .sb-stage .kbds.rows, .pc .kbds.rows { flex-direction: row; align-items: flex-end; gap: 8px; } .sb-stage .kbds.rows .kbd, .pc .kbds.rows .kbd { flex: 1 1 0; }
+  .sb-stage .kbd small, .pc .kbd small { display: none; } .sb-stage .kbds.rows .keys { height: 60px; } }
 
 /* ---- progress ---- */
 .rp { gap: 8px; }

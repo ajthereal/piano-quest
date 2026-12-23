@@ -15,7 +15,7 @@ const Play = {
     const c = Snd.safe(x => x);
     if (!c && !wait) { cfg.onFail && cfg.onFail(NO_SOUND); return false; }
     if (c && c.state !== 'running') { try { c.resume(); } catch (e) {} }
-    this.cues = [];
+    this.cues = []; this.ghosts = new Map(); this.rendered = null; this.stripOld = null; this.lastAt = this.lastBeat = undefined;
     this.cfg = cfg; this.mode = mode; this.active = true; this.clock = performance.now(); this.deaf = false; this.hinted = null; this.usedKeys = false; this.tapUntil = 0;
     const song = cfg.song, script = cfg.def.script;
     this.view = wait || script ? 'page' : STAGES[cfg.def.stage || 1].view;
@@ -25,7 +25,7 @@ const Play = {
     this.msb = 60000 / cfg.bpm;
     this.plan = new Plan(cfg.def, song, cfg.key, this.judge, wait ? b => b * this.msb : b => Band.beatPerf(b));
     this.meter = this.plan.meter;
-    this.shown = null; this.lastBar = -1; this.lastScrollBar = -1; this.rendered = null; this.strip = null; this.scrollWin = -1; this.nbars = 7;
+    this.shown = null; this.lastBar = -1; this.lastScrollBar = -1; this.strip = null; this.scrollWin = -1; this.nbars = 7;
     this.doneRecs = new Set(); this.clef = null; this._bbKey = ''; this.wi = 0; this.waitBeat = 0; this.restUntil = 0;
     if (!wait && !Band.start({ song, key: cfg.key, bpm: cfg.bpm, plan: bar => this.plan.spec(bar) })) { this.active = false; cfg.onFail && cfg.onFail(NO_SOUND); return false; }
     Mic.resetEar();
@@ -62,7 +62,7 @@ const Play = {
     const press = (m, t) => this.input(m, t, 'tap');
     kb.parentNode.classList.toggle('screen-keys', keysWanted() && Store.d.input === 'keys');
     if (!keysWanted()) { kb.innerHTML = ''; kb.dataset.sig = ''; return; }
-    if (!this.active) {
+    if (!this.active && !(this.sheetUp() && kb.dataset.sig)) {   // no music on screen: the plain keys
       const [lo, hi] = Keys.range(this.clef || 'treble'); kb.innerHTML = Keys.html(lo, hi); kb.dataset.sig = ''; Keys.bind(kb, press); return;
     }
     const tall = kb.offsetHeight;
@@ -104,7 +104,7 @@ const Play = {
     if ((e.grade === 'wrong' || e.grade === 'half') && e.heard !== undefined) this.ghost(e, e.heard);
   },
   /* show where the player really played */
-  ghost(e, midi) { const box = $('#staffBox'); if (box && Staff.ghost) Staff.ghost(box, e.id, midi); },
+  ghost(e, midi) { const box = $('#staffBox'); this.ghosts.set(e.id, midi); if (box && Staff.ghost) Staff.ghost(box, e.id, midi); },
   /* run something exactly on a beat of the song (hits land on the beat). Waiting practice has no beat: at once */
   at(beat, fn) { this.cues.push({ beat, fn }); },
   beat(now) { return this.mode === 'wait' ? this.waitBeat : (now - Band.beatPerf(0)) / this.msb; },
@@ -118,7 +118,10 @@ const Play = {
   /* ---- page view (stages 1-3): one phrase at a time ---- */
   draw(score, ph, per, rec, fixed) {
     const box = $('#staffBox'); if (!box) return false;
-    const make = (n, beat) => Object.assign(Staff.render(score, this.staffOpts(ph, { perRow: n, beat })), { per: n });
+    const opts = this.staffOpts(ph);
+    // 'auto' names fade as notes are learned: the same phrase laid out again keeps the ones it had
+    if (opts.names === 'auto' && ph && typeof Reading !== 'undefined') { const had = ph.printed || (ph.printed = {}); opts.names = p => p.midi in had ? had[p.midi] : (had[p.midi] = Reading.names(p)); }
+    const make = (n, beat) => Object.assign(Staff.render(score, Object.assign({}, opts, { perRow: n, beat })), { per: n });
     let r = make(per, 62);
     box.innerHTML = r.svg; box.className = 'staff-box page' + (score.clef === 'grand' ? ' grand' : '');
     // the music fills its paper: try other bars per row and note spacings, and keep the one with the biggest notes
@@ -139,13 +142,43 @@ const Play = {
       r = best; box.innerHTML = r.svg;
     }
     r.endBeat = score.bars * this.meter; r.meter = this.meter;
-    this.rendered = { r, rec }; this._litBar = null;
+    this.rendered = { r, rec, args: [score, ph, per, rec, fixed], svg: box.firstElementChild }; this._litBar = null;
+    this.rendered.size = this.sheetSize();
     this.setClef(score.clef);
     return true;
   },
-  /* the screen turned: the same phrase, laid out again */
+  /* ---- the screen turned or the sheet changed its size: the same music, laid out again ----
+     The band, the judge and the clock run on. Only the picture is written anew, with its marks */
+  sheetUp() { const r = this.rendered; return !!(r && r.svg && r.svg.isConnected) || !!(this.strip || this.stripOld || {}).view?.isConnected; },
+  sheetSize() {
+    const box = $('#staffBox'), r = this.rendered, el = this.view === 'page' ? r && r.svg : (this.strip || this.stripOld || {}).view;
+    if (!box || !el || !el.isConnected) return '';
+    return [innerWidth, innerHeight, box.clientWidth, this.view === 'page' ? getComputedStyle(el).maxHeight : el.clientHeight].join();
+  },
   refit() {
-    if (this.active && this.view === 'page' && this.shown && !this.plan.def.script) this.showPage(this.shown, true);
+    const box = $('#staffBox'); if (!box || !this.cfg || !this.sheetUp()) return;
+    if (this.view !== 'page') {
+      const st = this.strip || this.stripOld; if (st.size === this.sheetSize()) return;
+      if (this.active) { this.scrollRender(this.lastBeat || 0); this.scrollMove(this.lastBeat || 0); }
+      else { this.strip = st; st.size = this.sheetSize(); this.scrollMove(this.lastBeat || 0); this.strip = null; }   // paused: only scaled
+      return;
+    }
+    const was = this.rendered; if (was.size === this.sheetSize()) return;
+    const lit = [...box.querySelectorAll('.count.lit')].map(e => e.dataset.i);
+    if (was.script) this.showScript(true); else this.draw(...was.args);
+    this.remark();
+    lit.forEach(i => $$(`#staffBox .count[data-i="${i}"]`).forEach(e => e.classList.add('lit')));
+    if (this.lastAt !== undefined) { Staff.head(box, this.rendered.r, this.lastAt); if (this.rendered.script) this.rowLight(this.rendered.r, this.lastAt); }
+  },
+  /* right, wrong and the pale heads of wrong keys, put back on a freshly written sheet */
+  remark() {
+    this.judge.ev.forEach(e => { if (e.grade) this.onJudgeClass(e); });
+    this.ghosts.forEach((midi, id) => this.ghost({ id }, midi));
+  },
+  turned() {
+    if (!$('#staffBox')) return;
+    if (typeof Stage !== 'undefined' && Stage.cv) Stage.layout();
+    if (this.sheetUp()) { this.keysVisible(); this.refit(); }
   },
   showPage(rec, again) {
     const ph = rec.ph;
@@ -154,7 +187,7 @@ const Play = {
     if (this.cfg.onShow && !again) this.cfg.onShow(rec);
   },
   /* the whole tune on one sheet: 4 bars a row, 2 on a phone */
-  showScript() {
+  showScript(again) {
     const recs = this.plan.phrases, first = recs[0], rh = [], lh = [], slurs = [], dyn = [], hair = []; let bars = 0;
     recs.forEach(rec => {
       const at = rec.start - first.start, move = n => Object.assign({}, n, { beat: n.beat + at, bar: n.bar + bars }), p = rec.ph;
@@ -169,7 +202,7 @@ const Play = {
     const marks = low ? { slurs } : { slurs, dyn, hair, tempo: this.plan.def.script.tempo };
     if (!this.draw(Object.assign({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, marks), ph, Math.min(bars, phone ? 2 : 4), { start: first.start, evs: [] }, true)) return;
     this.rendered.script = true;
-    if (this.cfg.onShow) this.cfg.onShow(first);
+    if (this.cfg.onShow && !again) this.cfg.onShow(first);
   },
   /* light the row that is being played */
   rowLight(r, beat) {
@@ -220,7 +253,8 @@ const Play = {
       this.nbars = Math.max(4, Math.min(24, Math.ceil(view.clientWidth / barW) + 3));
       if (!again && this.nbars > sc.bars) return this.scrollRender(beat, true);   // too short for this screen: write it again, longer
     }
-    grades.forEach(e => { if (e.grade) this.onJudgeClass(e); });
+    this.strip.size = this.sheetSize();
+    this.remark();
     this.setClef(clef);
   },
   /* as tall as the box, but never so big that less than a bar and a half can be seen ahead */
@@ -306,11 +340,12 @@ const Play = {
       }
       const box = $('#staffBox');
       if (box && this.rendered) {
-        const at = beat - this.rendered.rec.start;
+        const at = this.lastAt = beat - this.rendered.rec.start;
         Staff.head(box, this.rendered.r, at);
         if (this.rendered.script) this.rowLight(this.rendered.r, at);
       }
     } else {
+      this.lastBeat = beat;
       const due = this.plan.phrases.filter(r => r.show <= beat + 0.05 && !r.seen);
       if (bar !== this.lastScrollBar || due.length) {
         due.forEach(r => { this.cast(r); r.seen = true; });
@@ -358,6 +393,7 @@ const Play = {
     this.beatbar(e.beat, sp);
     if (box && this.rendered) {
       box.classList.add('waits');
+      this.lastAt = e.beat - this.rendered.rec.start;
       Staff.head(box, this.rendered.r, e.beat - this.rendered.rec.start);
       if (this.rendered.script) this.rowLight(this.rendered.r, e.beat - this.rendered.rec.start);
       box.querySelectorAll('.note.ev' + e.id).forEach(el => el.classList.add('now'));
@@ -385,10 +421,12 @@ const Play = {
     }
     this.active = false; cancelAnimationFrame(this.raf); Mic.onNote = null; Mic.onChord = null; Mic.due = null; Mic.setExpected(null);
     if (typeof Midi !== 'undefined') { Midi.onNote = null; Midi.onChange = null; }
-    Band.stop(); this.strip = null; this._litBar = null;
+    Band.stop(); this.stripOld = this.strip || this.stripOld; this.strip = null; this._litBar = null;
   },
   abort(msg) { if (!this.active) return; const cb = this.cfg && this.cfg.onAbort; this.stop(); if (cb) cb(msg); }
 };
+/* a turned device: the browser may still be moving things around, so look twice */
+if (typeof addEventListener === 'function') addEventListener('resize', () => { clearTimeout(Play.turnT); clearTimeout(Play.turnT2); Play.turnT = setTimeout(() => Play.turned(), 90); Play.turnT2 = setTimeout(() => Play.turned(), 450); });
 /* the key of a battle: dials { level } from the reading ladder, or an old tier number */
 function pickKey(dial, song) {
   const mode = song.mode === 'minor' ? 'minor' : 'major';
