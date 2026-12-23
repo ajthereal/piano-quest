@@ -2,10 +2,13 @@
 'use strict';
 const Reading = {
   level: () => Math.max(1, Math.min(6, (typeof Store !== 'undefined' && Store.d.read) || 1)),
-  /* the dials of a battle for this bard. node.level is the dial for reading level 1 */
+  /* the level of the land where this bard starts: 1, or 3 when a strong reader began in Neon Alley */
+  base() { const w = typeof WORLDS !== 'undefined' && typeof Store !== 'undefined' && Store.d.from && WORLDS.find(x => x.id === Store.d.from); return w && w.nodes[0].level || 1; },
+  /* the dials of a battle for this bard. node.level is the dial for a beginner. The first land is played at the bard's own reading level,
+     and the lands after it climb from there: all the way to 6, but no faster than there is room (a level 4 reader does not jump to 6 at once) */
   of(node) {
-    const read = Reading.level(), old = node.level ? null : Composer.OLD[node.tier || 1];
-    const level = Math.max(1, Math.min(6, (old ? old[0] : node.level) + read - 1));
+    const read = Reading.level(), old = node.level ? null : Composer.OLD[node.tier || 1], base = Reading.base(), up = (old ? old[0] : node.level) - base;
+    const level = Math.max(1, Math.min(6, read + (up > 0 ? Math.round(up * Math.min(1, (6 - read) / Math.max(1, 4 - base))) : up)));
     let hand = node.hand || (old ? old[1] : 'R');
     if (hand === 'A' && read >= 3) hand = 'B';   // strong readers get both hands at once
     return { level, hand, meter: node.meter || 4, stage: node.stage || 1, bars: node.bars || 1, density: node.density === undefined ? 0.4 : node.density };
