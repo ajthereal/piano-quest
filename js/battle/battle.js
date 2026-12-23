@@ -498,11 +498,13 @@ const Battle = {
       const right = st.g.perfect + st.g.good, inTime = Math.max(0, right - st.early - st.late);
       const slips = this.hardest(), line = !slips && this.coachLine || ['', 'You got through it. Slow and steady works.', 'Good reading. It gets easier each time.', 'That was clean reading.'][stars];
       const next = w.nodes[this.i + 1];
+      const card = () => {
       const o = UI.overlay(`<h2>Victory!</h2><p>${this.e.name} ${first ? 'shakes off the noise and joins your choir!' : 'stops making noise and hums along.'}</p>
         <p class="rc-top">${UI.starsHtml(stars)} <b>+${xp} XP</b></p>
         <div class="rc-body"><div><p>You read ${st.n} notes, ${right} right, ${inTime} in time.</p><p class="rc-coach">${esc(line)}</p></div>${slips}</div>${lv}${offer ? '<div class="rc-offer"><p>Three fights read with ease. Ready for harder music?</p><button class="btn small" id="vUp">Harder music</button></div>' : ''}
-        <div class="row-end mid wrapit"><button class="btn ghost" id="vOk">Road</button><button class="btn" id="vAgain">Again</button><button class="btn gold" id="vNext">${n.boss ? 'Continue' : next ? 'Next battle' : 'Onward'}</button></div>`, 'victory result');
-      const road = () => { UI.closeOverlay(); MapScreen.open(w.id); };
+        <div class="row-end mid wrapit"><button class="btn ghost" id="vOk">Road</button><button class="btn" id="vAgain">Again</button>${Share.can() ? '<button class="btn" id="vShare">Share</button>' : ''}<button class="btn gold" id="vNext">${n.boss ? 'Continue' : next ? 'Next battle' : 'Onward'}</button></div>`, 'victory result');
+      const road = () => { UI.closeOverlay(); MapScreen.open(w.id); }, sh = $('#vShare', o);
+      if (sh) sh.onclick = () => { Snd.fx('tap'); Share.won(w, n, stars, card); };
       this.dial('#vUp', o, 1, 'Good. The music ahead is a little harder now. Settings can change it back.');
       $('#vAgain', o).onclick = () => { UI.closeOverlay(); Battle.start(w.id, this.i); };
       $('#vOk', o).onclick = () => { if (!n.boss) return road(); this.freedLand(w, stars, xp, lv, first); };
@@ -512,6 +514,7 @@ const Battle = {
         if (!next || next.boss || Prog.newMagic().length) return road();
         UI.closeOverlay(); Store.d.at = { w: w.id, n: this.i + 1 }; Store.save(); this.cameOn = true; Battle.start(w.id, this.i + 1);
       };
+      }; card();
     }, n.boss ? 2400 : 1700);
   },
   /* one step up or down in reading level, from the result card */

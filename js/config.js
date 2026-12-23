@@ -1,6 +1,6 @@
 /* ==== CONFIG: the App Store build uses this file too (see tools/build-www.mjs) ==== */
 'use strict';
 const CONFIG = {
-  version: '3.1.0',
+  version: '3.2.0',
   native: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
 };

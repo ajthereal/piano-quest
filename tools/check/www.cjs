@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process');
 const www = path.join(__dirname, '..', '..', 'www');
 const MAX_MB = 45;
-const ALLOWED_URLS = ['http://www.w3.org/'];          // names of the SVG format, never fetched (licence texts are not checked)
+const ALLOWED_URLS = ['http://www.w3.org/', 'https://alvacy.com/playpianoquest'];          // names of the SVG format, never fetched (licence texts are not checked)
 const EXT = 'png|jpe?g|gif|webp|svg|ico|mp3|m4a|wav|ogg|woff2?|ttf|json|js|css|html|webmanifest';
 const bad = [];
 if (!fs.existsSync(path.join(www, 'index.html'))) { console.error('www/ is not there. Run: npm run www'); process.exit(1); }

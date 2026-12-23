@@ -102,8 +102,9 @@ const Songbook = {
     FX.confetti(); Snd.fx('star');
     const o = UI.overlay(`<h2>Bravo!</h2><p class="sb-big">${UI.starsHtml(stars)}</p><p>${right}% of the notes right. ${time}% of them in time.</p>
       <p class="muted">${right >= 90 ? 'That was a real performance.' : 'Listen once more, then play it again.'}</p>
-      <div class="row-end"><button class="btn ghost" id="coAgain">Play it again</button><button class="btn gold" id="coOk">Songbook</button></div>`, 'sb-bravo');
+      <div class="row-end"><button class="btn ghost" id="coAgain">Play it again</button>${Share.can() ? '<button class="btn" id="coShare">Share</button>' : ''}<button class="btn gold" id="coOk">Songbook</button></div>`, 'sb-bravo');
     $('#coAgain', o).onclick = () => { UI.closeOverlay(); this.perform(w.id); };
+    const sh = $('#coShare', o); if (sh) sh.onclick = () => { Snd.fx('tap'); Play.stop(); Stage.unmount(); Share.song(w, stars); };
     $('#coOk', o).onclick = () => { UI.closeOverlay(); Play.stop(); Stage.unmount(); this.open(); };
   }
 };

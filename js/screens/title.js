@@ -110,7 +110,7 @@ const Title = {
     const cont = Store.d.seenIntro, step = this.next(), n = Friends.count(), arc = Arcade.unlocked();
     const btn = (id, icon, label, cls) => `<button class="btn tile-btn${cls || ''}" id="${id}">${pxIcon(icon)}<span>${label}</span></button>`;
     UI.show(`<div class="screen pq title-screen">
-      <div class="topbar"><button class="btn small ghost who-btn" id="tSwitch" aria-label="Change bard">${heroSlot('face')}<span>${esc(Store.d.name)}</span></button><span class="grow"></span>${UI.micChip()}${GEAR()}</div>
+      <div class="topbar"><button class="btn small ghost who-btn" id="tSwitch" aria-label="Change bard">${heroSlot('face')}<span>${esc(Store.d.name)}</span></button><span class="grow"></span>${UI.micChip()}${Share.can() ? `<button class="btn small ghost icon" id="tShare" aria-label="Tell a teacher or a friend">${pxIcon('heart')}</button>` : ''}${GEAR()}</div>
       <div class="t-head">${LOGO()}<div class="sub">The Stolen Songs</div></div>
       <div class="p-arena"></div>
       <div class="t-menu">
@@ -124,7 +124,7 @@ const Title = {
     go('#tPractice', () => Practice.open());
     go('#tSongs', () => { if (typeof Songbook !== 'undefined') Songbook.open(); else UI.toast('The Songbook is not ready yet.'); });
     go('#tFriends', () => Friends.open()); go('#tArcade', () => Arcade.open()); go('#tProgress', () => Report.open());
-    go('#gear', () => Settings.open()); go('#tSwitch', () => Select.open());
+    go('#gear', () => Settings.open()); if ($('#tShare')) go('#tShare', () => Share.invite()); go('#tSwitch', () => Select.open());
     Paint.mount({ scene: 'title', span: 200, place: () => this.cast() });
     Paint.drift(10);
     if (!Music.playing || Music.song !== SONGS.title) Music.play(SONGS.title);
