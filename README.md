@@ -1,23 +1,41 @@
 # Piano Quest
 
-A small JRPG for learning to read music. The Noise King stole all the music; a young bard wins it back by reading notes on the staff and playing them on a real piano, in time with the band.
+A pixel JRPG that trains piano sight reading. The Noise King stole all the music; a young bard wins it back by reading notes on the staff and playing them in time with the band, on a real piano (microphone), a digital piano (cable or Bluetooth) or on-screen keys.
 
-- `index.html`: the game. `studio.html`: the Composer Studio, where AJ steers the music. It is hidden: hold "The Stolen Songs" on the title screen for 3 seconds, or open the address.
-- Plain scripts, no build step for the web. `?dev` opens every land.
+Plain JavaScript, no build step for the web, no libraries. The design is in `docs/DESIGN.md`.
 
+## Folders
 | Folder | What is in it |
 |---|---|
-| `js/config.js` | edition (family or store) and version |
-| `js/core` | saves and bards, screens' helpers, sprites, icons |
-| `js/audio` | sound, microphone, note detector (from ajthereal/cat-piano, copied as is) |
-| `js/music` | theory, phrase writer, staff drawing, band, songs, phrasebook |
-| `js/battle` | `rules.js` (every number), `engine.js` (timing and judging), `play.js`, `battle.js`, `arcade.js` |
-| `js/data` | lands and enemies, story, what AJ made in the Studio |
-| `js/screens`, `js/studio` | one file per screen; the Studio |
-| `ios`, `docs/APP_STORE.md` | the App Store project and how to publish |
+| `js/core`, `css` | saves and bards, the stage, effects, interface |
+| `js/audio` | sound, the recorded orchestra, microphone and note detector, digital piano |
+| `js/music`, `js/learn` | theory, phrase writer, staff drawing, band, songs, reading ladder |
+| `js/battle`, `js/screens`, `js/data` | battles, one file per screen, lands, story, scenes |
+| `assets` | sprites, scenes, instruments, fonts, interface art |
+| `studio.html`, `js/studio` | the Composer Studio (hidden, never in the store copy) |
+| `ios`, `docs/APP_STORE.md`, `docs/store` | the App Store app, how to publish, store texts |
+| `tools`, `tests` | checks, simulator, makers of art and sound |
+
+## Run
+`npm start`, then open http://localhost:8123. `?dev` opens every land, `?store` shows the store edition.
+
+## Test
+`npm test` runs `tests/*.cjs` and the score audit, builds `www/` and checks it. The last step starts the store copy in Chrome when Python with Playwright and Chrome are there.
+
+## App
+`npm run www` makes the store copy. `npm run ios` also copies it into the Xcode project. GitHub Actions builds the app (`.github/workflows/ios.yml`).
+
+## Add a song
+Songs are in `js/music/songs.js`: copy one in `BAND_SONGS` (meter, mode, form with chords, styles), then name it in the land's `songs` in `js/data/worlds.js`. Listen with `node tools/score_audit.cjs <song id>` for clashes.
+
+## Add a scene
+Paint five 480x270 layers (sky, far, mid, near, fg) with a script in `tools/pixel/scenes`, save them in `assets/scenes/<id>/`, and add the id to `js/data/scenes.js`.
+
+## Add a sprite
+Make a sheet with one row per animation, put it in `assets/sprites/`, and list it in `assets/manifest.json` (frame size, rows, frame times). Enemies face left.
 
 ## Rules
-- Save keys (`pianoQuest.v1`, `pianoQuest.v1.jasmine`) hold the children's real progress. Never rename them.
-- Change battle numbers only in `js/battle/rules.js`, then run `node tools/sim.cjs` and `node tests/run.cjs`. A guardian should fall to a bard with 70% right notes and good magic.
-- After changing a script or style, raise `?v=` in `index.html` and `studio.html` and `version` in `js/config.js`.
+- Save keys (`pianoQuest.v1`, `pianoQuest.v1.jasmine`) hold real children's progress. Never rename them, or the ids of lands and battles.
+- Battle numbers live in `js/battle/rules.js`; after a change run `node tools/sim.cjs` and `npm test`.
+- After changing a script or style, raise `?v=` in the html files and `version` in `js/config.js`.
 - A Studio export goes in with `node tools/import-studio.cjs export.txt`.
