@@ -66,7 +66,7 @@ const Paint = {
   /* ---- a choir in rows, not a grid. items: [{ id, w (scene pixels) }] ---- */
   rows(items, unitsWide) {
     const rows = [[]]; let used = 0;
-    items.forEach(it => { if (used + it.w > unitsWide && rows[rows.length - 1].length) { rows.push([]); used = 0; } rows[rows.length - 1].push(it); used += it.w; });
+    items.forEach(it => { if ((it.br || used + it.w > unitsWide) && rows[rows.length - 1].length) { rows.push([]); used = 0; } rows[rows.length - 1].push(it); used += it.w; });
     return rows;
   },
   /* the biggest pixel size at which everyone fits into the box */

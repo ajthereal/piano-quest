@@ -140,6 +140,7 @@
 .fr-say { align-self: center; text-align: center; }
 .pq > .fr-tap { position: absolute; z-index: 2; background: none; border: 0; padding: 0; cursor: pointer; }
 .fr-tap:focus-visible { outline: 3px solid var(--gold); }
+.pq > .fr-light { position: absolute; z-index: 1; pointer-events: none; mix-blend-mode: screen; clip-path: polygon(44% 0, 56% 0, 82% 100%, 18% 100%); background: linear-gradient(rgba(255, 224, 150, .34), rgba(255, 207, 92, .1)); }
 
 /* ---- magic book and new magic ---- */
 .ov.book .dlg { max-width: 860px; }
@@ -323,3 +324,4 @@
   .pa-vol ~ .menu.mid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin: 0; } .pa-vol ~ .menu.mid .btn { min-height: 44px; font-size: 1rem; }
   .pa-vol { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); width: 100%; margin-bottom: 6px; column-gap: 8px; }
 }
+.friends .area-name { white-space: nowrap; }
