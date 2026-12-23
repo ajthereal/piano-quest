@@ -270,3 +270,6 @@
 .battle.calm .b-enemy.crack { animation: none; }
 .ov.wave .wave-mon { filter: brightness(.82) saturate(.75) hue-rotate(-12deg); }   /* still under the spell */
 .spell-head .grade.g-sum { color: var(--text); }
+/* the place name on its own small plate, never pressed under the message */
+.battle .b-mid .area-name { flex: 0 0 auto; justify-self: center; max-width: 100%; padding: 2px 12px 3px; text-shadow: none; background: rgba(23, 18, 43, .82); border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px rgba(243, 227, 179, .55); }
+@media (min-height: 561px) and (orientation: landscape) { .battle.boss-fight .b-mid .area-name { padding-left: 12px; } }
