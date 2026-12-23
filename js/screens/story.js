@@ -67,13 +67,13 @@ const Paint = {
   choirPx(items, box, max) {
     const dpr = window.devicePixelRatio || 1, r = box.getBoundingClientRect();
     let k = Math.max(1, Math.floor((max || 4) * dpr));
-    for (; k > 1; k--) { const px = k / dpr, n = this.rows(items, r.width / px - 36).length; if (52 + (n - 1) * 36 <= r.height / px) break; }
+    for (; k > 1; k--) { const px = k / dpr, n = this.rows(items, r.width / px - 36).length; if (r.height < 260 ? 78 + (n - 1) * 30 <= r.height / px : 86 + (n - 1) * 40 <= r.height / px) break; }   // room for the tall back row, and every face shows (short phones overlap more, so nobody gets tiny)
     return k / dpr;
   },
   /* css positions { id, x, y, w } inside the screen: the back row first */
   choirSpots(items, box) {
     const r = box.getBoundingClientRect(), o = this.root.getBoundingClientRect(), px = Stage.px, rows = this.rows(items, r.width / px - 36), n = rows.length;
-    const step = n > 1 ? Math.min(54 * px, (r.height - 56 * px) / (n - 1)) : 0, out = [];
+    const step = n > 1 ? Math.min(54 * px, (r.height - (r.height < 260 ? 76 : 84) * px) / (n - 1)) : 0, out = [];
     rows.forEach((row, i) => {
       const total = row.reduce((s, it) => s + it.w, 0) * px, gap = Math.min(14 * px, Math.max(0, r.width - total) / (row.length + 1));
       let x = r.left - o.left + (r.width - total - gap * (row.length - 1)) / 2;

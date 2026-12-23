@@ -42,6 +42,8 @@ const Friends = {
       scene: 'neon2', floor: '#frStage', lift: 6, px: () => Paint.choirPx(items, $('#frStage'), 4),
       place: () => {
         actors = {}; $$('.fr-tap').forEach(b => b.remove());
+        // the curtains in front would hide the singers at the sides
+        if (Stage.cur && Stage.cur.layers && Stage.cur.layers.fg) Stage.cur = Object.assign({}, Stage.cur, { layers: Object.assign({}, Stage.cur.layers, { fg: null }) });
         const root = Paint.root;
         Paint.choirSpots(items, $('#frStage')).forEach(s => {
           const known_ = known(s.id);

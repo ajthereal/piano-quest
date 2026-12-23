@@ -53,6 +53,14 @@ const Chapter = {
 const Ending = {
   /* which parts join in each section of 8 bars (see BAND_SONGS.ending) */
   JOIN: [['meadow', 'frost'], ['bamboo', 'arcade'], ['coast'], ['neon'], ['volcano'], ['castle']],
+  /* the choir is drawn small, so the painting repeats at the sides: take the edge tree out, or it shows cut in half */
+  noTree() {
+    const s = Stage.cur, near = s && s.layers && s.layers.near;
+    if (!near || s.noTree || Stage.w <= near.width) return;
+    const c = document.createElement('canvas'); c.width = near.width; c.height = near.height;
+    const g = c.getContext('2d'); g.drawImage(near, 0, 0); g.clearRect(0, 0, 116, 192);
+    Stage.cur = Object.assign({}, s, { noTree: true, layers: Object.assign({}, s.layers, { near: c }) });
+  },
   open() {
     Store.d.won = true; Store.save();
     const met = Friends.met(), items = Friends.items().filter(i => i.id !== 'kitten' && (met[i.id] || DEV));
@@ -67,6 +75,7 @@ const Ending = {
     Paint.mount({
       scene: 'title', floor: '.e-choir', lift: 6, px: () => Paint.choirPx(items, box(), 2.6),
       place: () => {
+        this.noTree();
         actors = Paint.choirSpots(items, box()).map(s => { const a = Paint.at(s.id, s.x, s.y, { enemy: s.id }); a.land = s.it.land; return a; });
         const b = box().getBoundingClientRect(), r = Paint.root.getBoundingClientRect();
         actors.hero = Paint.at('hero', b.left - r.left + b.width / 2, b.bottom - r.top + 4, { spr: heroBattleId() });

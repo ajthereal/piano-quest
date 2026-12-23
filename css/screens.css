@@ -143,6 +143,8 @@
 
 /* ---- magic book and new magic ---- */
 .ov.book .dlg { max-width: 860px; }
+@media (max-height: 520px) { .ov.book .dlg h2 { font-size: 1.4rem; margin: 0; } .ov.book .dlg > p { margin: 2px 0; font-size: .92rem; line-height: 1.25; } }
+.ov.book .dlg > .row-end { position: sticky; bottom: -6px; background: var(--paper); margin: 0 -8px -6px; padding: 8px 8px 6px; justify-content: center; }   /* Close is always in reach */
 .spell-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; margin-top: 10px; }
 .spell-card { display: flex; gap: 12px; align-items: flex-start; border: 3px solid #c9a86a; background: #fff9ea; padding: 8px 10px; }
 .spell-card > .ico { width: 34px; height: 34px; margin-top: 2px; } .spell-card p { margin: 2px 0 4px; font-size: .9rem; line-height: 1.35; }
@@ -155,6 +157,7 @@
 .learn-art .rays { position: absolute; width: 320px; height: 320px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 207, 92, .35) 0 10deg, transparent 10deg 30deg); -webkit-mask-image: radial-gradient(#000 20%, transparent 68%); mask-image: radial-gradient(#000 20%, transparent 68%); animation: turn 14s linear infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
 .learn .row-end { justify-content: center; }
+@media (max-height: 520px) { .learn-art { height: 64px; } .learn-art .slot { transform: scale(.6); } .learn h2 { font-size: 1.6rem; margin: 0; } .learn p { margin: 2px 0; font-size: .92rem; line-height: 1.25; } .learn .row-end { margin-top: 6px; } }
 .hold { position: relative; overflow: hidden; touch-action: none; -webkit-touch-callout: none; }
 .hold i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 255, 255, .4); } .hold.holding i { width: 100%; transition: width 1.6s linear; } .hold span { position: relative; }
 
@@ -166,6 +169,8 @@
 .group h3 { margin: 0 0 6px; font-size: 1.15rem; } .group p { margin: 4px 0; } .group .row { margin: 0; } .group .about { font-size: .9rem; line-height: 1.35; }
 .group input[type=text] { width: 100%; }
 .settings .seg { margin: 0; } .settings .seg .btn { flex: 1 1 auto; }
+.settings .seg[data-key="read"] { flex-wrap: nowrap; gap: 4px; } .settings .seg[data-key="read"] .btn { flex: 1 1 0; min-width: 44px; padding: 0; }
+.group input[type=range] { flex: 1; min-width: 0; min-height: 44px; }
 .seg.links { align-items: center; } #seCheck { align-self: end; justify-self: start; }
 .settings #sePage > p { margin: 0; align-self: center; }
 @media (max-width: 640px) { .settings #sePage { grid-template-columns: 1fr; } }
@@ -222,7 +227,8 @@
   .pq .area-name { white-space: nowrap; }
   .chapter .panel h2 { font-size: 1.4rem; }
   .check .p-arena { min-height: 0; } .ck-play { gap: 4px; } .ck-play .spell { padding: 3px; gap: 2px; } .ck-play .staff-box { min-height: 92px; } .ck-play .staff { max-height: 38vh; } .ck-say { padding: 2px 8px; }
-  .e-roll { height: 24vh; }
+  .e-roll { height: 19vh; } .e-songs .emblem { width: 30px; height: 30px; } .ending { gap: 2px; }
+  .friends .fr-say { position: absolute; left: max(12px, var(--sal)); bottom: max(10px, var(--sab)); max-width: 33%; z-index: 3; font-size: .9rem; line-height: 1.25; padding: 4px 8px; }
   .tabs button { min-height: 44px; }
   .settings #sePage { max-height: calc(100% - 100px); grid-template-columns: 1fr 1fr; gap: 4px 18px; }
 }
