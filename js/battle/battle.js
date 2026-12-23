@@ -55,7 +55,7 @@ const Battle = {
     if (!arc && (Lesson.replaying || !keep && this.newBard())) return this.guide();
     const news = !keep && !arc && this.cameOn && Reading.news ? Reading.news(w, i) : ''; this.cameOn = false;
     const intro = news || (this.gentle && !keep ? 'A gentler try: slower music and softer blows.' : keep ? 'The song plays on. Get ready!' : arc ? `Wave ${arc.wave}: ${e.name}${n.boss ? ', a guardian!' : '!'} ${this.bpm} beats per minute.` : n.boss ? `${e.name} blocks the way, twisted by noise!` : `${e.name} blocks the path!`);
-    this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' && Store.d.input !== 'midi' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
+    this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' && Store.d.input !== 'midi' && Store.d.input !== 'keys' ? ' Tap the mic button so I can hear your piano.' : ''));
     if (n.boss && !keep) this.enter();
     const ok = Play.start({
       def: { stage: n.stage, level: n.level, hand: n.hand, meter: n.meter, bars: n.bars, density: n.density, style: w.style, boss: n.boss, favour: Skill.tricky() },
@@ -106,9 +106,11 @@ const Battle = {
       // one scale per screen size, so the bard is the same size in every fight
       px: () => {
         const p = Math.min((short() ? arena.clientWidth : innerWidth) / 180, innerHeight / (short() ? 180 : innerHeight > innerWidth ? 300 : 270));
-        // a tall guardian on a phone held upright: a little smaller, so that no name plate hides its face
-        const tall = this.mon && n.boss && innerHeight > innerWidth && innerWidth < 600 ? (innerHeight * 0.45 - $('#bMsg').getBoundingClientRect().bottom) / (this.mon.tall + 4) : p;
-        return Math.max(1, Math.min(p, Math.max(1.34, tall)));
+        // a tall guardian on a phone: a little smaller, so that no plate hides its face
+        if (!this.mon || !n.boss || !short() && !(innerHeight > innerWidth && innerWidth < 600)) return Math.max(1, p);
+        const at = q => $(q).getBoundingClientRect(), a = at('#arena'), pl = at('.b-enemy'), above = short() && pl.right > a.left + a.width * 0.6 ? pl.bottom : at('#bMsg').bottom;
+        const tall = ((short() ? a.bottom : Math.min(innerHeight * 0.45, this.room().most)) - above) / (this.mon.tall + 6);
+        return Math.max(1, Math.min(p, tall));
       },
       onLayout: () => { this.sizeSheet(short()); this.place(); },
       groundAt: () => (arena.getBoundingClientRect().bottom - root.getBoundingClientRect().top - 4 * Stage.px) / root.clientHeight,
@@ -146,19 +148,22 @@ const Battle = {
      A tall guardian's head may go up behind the top edge to leave the music its room */
   sizeSheet(short) {
     const root = $('.battle'), box = $('#staffBox'); if (!root || !box || !this.n) return;
-    const H = root.clientHeight, chrome = $('#spell').offsetHeight - box.offsetHeight, keys = $('#keysBox').offsetHeight, magic = $('#magic').offsetHeight;
-    const grand = this.n.hand === 'A' || this.n.hand === 'B', phone = innerHeight > innerWidth && innerWidth < 600;
-    const least = (grand ? keys ? 202 : 230 : keys ? 160 : 190) * Math.min(1, H / 820);
+    const { H, keys, magic, chrome, grand, least, rest } = this.room(), phone = innerHeight > innerWidth && innerWidth < 600;
     let h;
     if (short) h = Math.max(grand ? keys > 70 ? 116 : 130 : 96, H - magic - keys - chrome - 24);   // a phone on its side: the music has its own column
     else {
       const top = $('#arena').offsetTop, hero = top + ((this.hero ? this.hero.tall : 44) + 6) * Stage.px;   // the bard never goes under a plate
       const mon = top + ((this.mon ? this.mon.tall : 64) + 8) * Stage.px;
-      const floor = Math.max(hero, phone ? Math.min(mon, H * (keys > 90 ? 0.33 : this.n.boss ? 0.45 : 0.38)) : mon);
-      const rest = magic + keys + chrome + 34, cap = phone ? H : H * (grand ? 0.36 : 0.3);
+      const floor = Math.max(hero, phone ? Math.min(mon, H * (this.n.boss ? 0.45 : 0.38)) : mon), cap = phone ? H : H * (grand ? 0.36 : 0.3);
       h = Math.min(Math.max(least, Math.min(cap, H - floor - rest)), H - hero - rest);
     }
     root.style.setProperty('--staffh', Math.round(h) + 'px');
+  },
+  /* what the parts under the scene need, the smallest readable sheet (least), and how far down the scene may reach then (most) */
+  room() {
+    const box = $('#staffBox'), H = $('.battle').clientHeight, chrome = $('#spell').offsetHeight - box.offsetHeight, keys = $('#keysBox').offsetHeight, magic = $('#magic').offsetHeight, grand = this.n.hand === 'A' || this.n.hand === 'B';
+    const least = (grand ? keys ? 202 : 230 : keys ? 160 : 190) * Math.min(1, H / 820), rest = magic + keys + chrome + 34;
+    return { H, keys, magic, chrome, grand, least, rest, most: H - rest - least };
   },
   /* where the two stand. No name plate may cover a face, however tall it is */
   place() {
