@@ -33,23 +33,24 @@
   }
 
   /* ---- rhythm cells: 'durations' of one bar (r = rest) and the level that teaches them ---- */
-  const table = rows => rows.map(([s, lv, jazz]) => {
+  const table = rows => rows.map(([s, lv]) => {
     const toks = s.split(' ').map(t => ({ rest: t[0] === 'r', dur: +t.replace('r', '') }));
     let at = 0; const starts = toks.map(t => { const a = at; at += t.dur; return a; });
-    return { s, lv, jazz: !!jazz, toks, starts, n: toks.filter(t => !t.rest).length, rests: toks.some(t => t.rest), sync: toks.some((t, i) => !t.rest && t.dur >= 1 && starts[i] % 1 !== 0) };
+    return { s, lv, toks, starts, n: toks.filter(t => !t.rest).length, rests: toks.some(t => t.rest), sync: toks.some((t, i) => !t.rest && t.dur >= 1 && starts[i] % 1 !== 0),   // a long note off the beat: an off-beat (level 5)
+      pairs: toks.some((t, i) => !t.rest && t.dur === 0.5 && starts[i] % 1 === 0) };
   });
   const CELLS = {
     4: table([['1 1 1 1', 1], ['2 2', 1], ['2 1 1', 1], ['1 1 2', 1], ['1 2 1', 1], ['3 1', 1], ['4', 1],
       ['0.5 0.5 1 1 1', 2], ['1 1 0.5 0.5 1', 2], ['1 0.5 0.5 1 1', 2], ['0.5 0.5 1 2', 2], ['1 0.5 0.5 2', 2], ['1 1 1 0.5 0.5', 2], ['0.5 0.5 1 0.5 0.5 1', 2], ['2 0.5 0.5 1', 2],
-      ['0.5 0.5 0.5 0.5 1 1', 3], ['1 1 0.5 0.5 0.5 0.5', 3], ['0.5 0.5 0.5 0.5 2', 3], ['2 0.5 0.5 0.5 0.5', 3],
-      ['1.5 0.5 1 1', 4], ['1.5 0.5 2', 4], ['1 1 1.5 0.5', 4], ['1.5 0.5 1.5 0.5', 4], ['r1 1 1 1', 4], ['1 1 1 r1', 4], ['2 1 r1', 4], ['r1 1 2', 4], ['2 r1 1', 4],
-      ['r0.5 0.5 1 1 1', 5], ['0.5 1 0.5 1 1', 5, 3], ['1.5 1.5 1', 5], ['1 0.5 1 0.5 1', 5, 3], ['0.5 1 0.5 2', 5, 3], ['1.5 0.5 r1 1', 5], ['r1 0.5 0.5 1 1', 5], ['1 1 0.5 1 0.5', 5, 3],
+      ['0.5 0.5 0.5 0.5 1 1', 3], ['1 1 0.5 0.5 0.5 0.5', 3], ['0.5 0.5 0.5 0.5 2', 3], ['2 0.5 0.5 0.5 0.5', 3], ['1 0.5 0.5 0.5 0.5 1', 3], ['0.5 0.5 1 0.5 0.5 0.5 0.5', 3],
+      ['1.5 0.5 1 1', 4], ['1.5 0.5 2', 4], ['1 1 1.5 0.5', 4], ['1.5 0.5 1.5 0.5', 4], ['r1 1 1 1', 4], ['1 1 1 r1', 4], ['2 1 r1', 4], ['r1 1 2', 4], ['2 r1 1', 4], ['r1 1 r1 1', 4],
+      ['r0.5 0.5 1 1 1', 5], ['0.5 1 0.5 1 1', 5], ['1.5 1.5 1', 5], ['1 0.5 1 0.5 1', 5], ['0.5 1 0.5 2', 5], ['1.5 0.5 r1 1', 5], ['r1 0.5 0.5 1 1', 5], ['1 1 0.5 1 0.5', 5],
       ['0.25 0.25 0.25 0.25 1 1 1', 6], ['1 0.25 0.25 0.25 0.25 2', 6], ['0.5 0.25 0.25 1 2', 6], ['0.25 0.25 0.5 1 1 1', 6], ['1 1 0.75 0.25 1', 6], ['0.75 0.25 0.75 0.25 2', 6], ['0.25 0.25 0.25 0.25 0.5 0.5 2', 6], ['1 0.5 0.25 0.25 1 1', 6], ['0.5 0.25 0.25 0.5 0.25 0.25 1 1', 6]]),
     3: table([['1 1 1', 1], ['2 1', 1], ['1 2', 1], ['3', 1],
       ['0.5 0.5 1 1', 2], ['1 0.5 0.5 1', 2], ['1 1 0.5 0.5', 2], ['0.5 0.5 2', 2], ['2 0.5 0.5', 2],
-      ['0.5 0.5 0.5 0.5 1', 3], ['1 0.5 0.5 0.5 0.5', 3], ['0.5 0.5 0.5 0.5 0.5 0.5', 3],
+      ['0.5 0.5 0.5 0.5 1', 3], ['1 0.5 0.5 0.5 0.5', 3], ['0.5 0.5 0.5 0.5 0.5 0.5', 3], ['0.5 0.5 1 0.5 0.5', 3],
       ['1.5 0.5 1', 4], ['r1 1 1', 4], ['2 r1', 4], ['1 1 r1', 4], ['1.5 0.5 r1', 4],
-      ['r0.5 0.5 1 1', 5], ['0.5 1 0.5 1', 5, 3], ['1 0.5 1 0.5', 5, 3], ['1.5 1.5', 5],
+      ['r0.5 0.5 1 1', 5], ['0.5 1 0.5 1', 5], ['1 0.5 1 0.5', 5], ['1.5 1.5', 5],
       ['0.25 0.25 0.25 0.25 1 1', 6], ['1 0.75 0.25 1', 6], ['0.5 0.25 0.25 1 1', 6], ['0.25 0.25 0.5 2', 6]])
   };
 
@@ -57,7 +58,7 @@
   const STYLE = {
     classical: { sync: 0.6, chroma: 0.08, copy: 0.65 },
     pentatonic: { sync: 0.8, chroma: 0, copy: 0.55, penta: true },
-    jazz: { sync: 1.8, chroma: 0.35, copy: 0.45, swing: true },
+    jazz: { sync: 1.8, pairs: 1.6, chroma: 0.35, copy: 0.45, swing: true },
     rock: { sync: 2.2, chroma: 0.08, copy: 0.6 },
     latin: { sync: 2.2, chroma: 0.15, copy: 0.55 },
     baroque: { sync: 0.3, chroma: 0.1, copy: 0.75 },
@@ -74,7 +75,7 @@
   function cellsFor(o) {
     const lv = o.level, young = o.density < 0.3 && lv > 1;   // a very light bar keeps to the older rhythm words
     let ok = CELLS[o.meter].filter(c => {
-      if (c.lv > lv && !(o.style === 'jazz' && c.jazz && lv >= 3)) return false;
+      if (c.lv > lv) return false;   // no style runs ahead of the reader: off-beats wait for level 5, jazz too
       if (young && c.lv >= lv) return false;
       const last = c.toks[c.toks.length - 1];
       if (o.final) { if (last.rest || last.dur < (o.long ? 2 : 1)) return false; } else if (c.s === '4') return false;
@@ -85,7 +86,7 @@
     if (o.density <= 0.25) { const f = ok.filter(c => c.n <= Math.ceil(want)); if (f.length) ok = f; }
     if (!ok.length) ok = CELLS[o.meter].filter(c => c.lv === 1 && c.s !== '4');
     const st = STYLE[o.style] || STYLE.classical;
-    const w = ok.map(c => (1 / (1 + (c.n - want) * (c.n - want) * 0.4)) * (c.lv === lv && lv > 1 ? 2.2 : 1) * (c.rests ? 0.6 : 1) * (c.sync || c.jazz ? st.sync : 1));
+    const w = ok.map(c => (1 / (1 + (c.n - want) * (c.n - want) * 0.4)) * (c.lv === lv && lv > 1 ? 2.2 : 1) * (c.rests ? 0.6 : 1) * (c.sync ? st.sync : 1) * (c.pairs && st.pairs || 1));   // jazz likes long-short pairs (they swing)
     return { ok, w };
   }
   const pickCell = o => { const { ok, w } = cellsFor(o); return wpick(ok, w); };

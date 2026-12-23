@@ -80,7 +80,8 @@ const Phrasebook = {
     const pool = this.phrases.filter(p => { const d = this.dials(p); return d.level === level && d.hand === hand && d.meter === meter && p.bars === q.bars && p.style === q.style && p.id !== this.last; });
     while (pool.length) {
       const p = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], ph = this.build(p, q.key);
-      if (ph) { this.last = p.id; return ph; }
+      // off-beats (a long note that starts between the beats) wait for level 5, also in a person's phrase
+      if (ph && (level >= 5 || !ph.rh.concat(ph.lh).some(n => !n.rest && n.dur >= 1 && n.beat % 1))) { this.last = p.id; return ph; }
     }
     return null;
   }
