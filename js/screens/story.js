@@ -6,14 +6,14 @@
 const Paint = {
   assets: null,   // the promise of the pixel art (set in main.js)
   /* o: scene, floor (selector: characters stand on the bottom of this element), span (least scene pixels across),
-        cover (the painting reaches the top of a tall screen), room (scene pixels that must fit above the floor), px() (css px per scene pixel, instead of span), place() (make the actors; called again after a re-layout) */
+        cover (the painting reaches the top of a tall screen), front (false: without the layer in front), vig (how dark the corners are, 0 to 1), room (scene pixels that must fit above the floor), px() (css px per scene pixel, instead of span), place() (make the actors; called again after a re-layout) */
   mount(o) {
     const root = $('#app .screen'), box = () => $(o.floor || '.p-arena', root), P = this;
     Stage.beat = () => Band.playing ? Band.nowBeat() : null;
     const floorY = () => box().getBoundingClientRect().bottom - root.getBoundingClientRect().top - (o.lift === undefined ? 10 : o.lift);
     P.root = root; P.place = null;
     Stage.mount(root, {
-      scene: o.scene, watch: box(),
+      scene: o.scene, watch: box(), front: o.front, vig: o.vig,
       px: o.px || (() => {
         const r = root.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
         // the title painting on an upright screen: as big as in a battle, and the land takes most of the height
@@ -75,6 +75,20 @@ const Paint = {
     let k = Math.max(1, Math.floor((max || 4) * dpr));
     for (; k > 1; k--) { const px = k / dpr, n = this.rows(items, r.width / px - 36).length; if (r.height < 260 ? 78 + (n - 1) * 30 <= r.height / px : 86 + (n - 1) * 40 <= r.height / px) break; }   // room for the tall back row, and every face shows (short phones overlap more, so nobody gets tiny)
     return k / dpr;
+  },
+  /* wooden steps under every row but the front one. spots: what choirSpots gave */
+  risers(spots) {
+    const rows = {}; spots.forEach(s => { (rows[Math.round(s.y)] = rows[Math.round(s.y)] || []).push(s); });
+    const ys = Object.keys(rows).map(Number).sort((a, b) => a - b), px = Stage.px;
+    ys.slice(0, -1).forEach((y, i) => {
+      const x0 = Stage.worldX(Math.min(...rows[y].map(s => s.x - s.w / 2))) - 5, x1 = Stage.worldX(Math.max(...rows[y].map(s => s.x + s.w / 2))) + 5, h = Math.round(Stage.ground - y / px), deep = Math.round((ys[i + 1] - y) / px);
+      Stage.prop('riser' + i, -h - 0.5, g => {
+        const a = Stage.X(x0), w = Stage.X(x1) - a, t = Stage.Y(h) - 3;
+        g.fillStyle = '#2a1430'; for (let k = 0; k <= Math.round(w / 64); k++) { const n = Math.max(1, Math.round(w / 64)), x = Math.round(a + 3 + k * (w - 10) / n); g.fillRect(x, t + 10, 4, deep - 6); g.fillStyle = '#4a2440'; g.fillRect(x, t + 10, 1, deep - 6); g.fillStyle = '#2a1430'; }
+        g.fillStyle = '#1d0f26'; g.fillRect(a - 1, t - 1, w + 2, 12); g.fillStyle = '#7c4238'; g.fillRect(a, t, w, 10); g.fillStyle = '#c98a55'; g.fillRect(a, t, w, 2); g.fillStyle = '#96553f'; g.fillRect(a, t + 2, w, 3); g.fillStyle = '#5a2c33'; g.fillRect(a, t + 8, w, 2);
+        for (let x = a + 22; x < a + w - 4; x += 31) { g.fillRect(x, t + 1, 1, 8); }
+      });
+    });
   },
   /* css positions { id, x, y, w } inside the screen: the back row first */
   choirSpots(items, box) {

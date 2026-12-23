@@ -92,6 +92,11 @@ const Stage = {
   flash(color, ms) { if (!this.cv || this.calm() || performance.now() - this.fl.t0 < 340) return; this.fl.c = color; this.fl.t0 = performance.now(); this.fl.ms = ms || 160; },
 
   /* ---- actors ---- */
+  /* a thing that is painted by a function, among the actors (layer says who stands in front) */
+  prop(id, layer, paint) {
+    const p = { layer, update() {}, drawShadow() {}, draw: paint }; if (this.actors[id]) this.order.splice(this.order.indexOf(this.actors[id]), 1);
+    this.actors[id] = p; this.order.push(p); this.order.sort((a, b) => a.layer - b.layer); return p;
+  },
   actor(id, opts) {
     if (this.actors[id]) this.order.splice(this.order.indexOf(this.actors[id]), 1);
     const a = this.actors[id] = new Actor(opts || {});
@@ -150,11 +155,12 @@ const Stage = {
     const g = this.g, iw = img.width; let x0 = Math.round((this.w - iw) / 2 - (this.cam.x - 240) * par);
     if (name === 'fg' && iw > this.w + 40) x0 = Math.max(this.w - iw, Math.min(0, x0));   // the branch in front keeps touching the edge of a narrow screen
     const lid = top > 0 ? this.lid(img, sc, name) : null;
-    const put = x => { g.drawImage(img, x, top); if (lid && lid.crown) g.drawImage(lid.crown, x, top - lid.crown.height); };
+    const pic = name === 'fg' && (top > 0 || top + sc.h < this.h) ? this.soft(img, lid && lid.melt, top + sc.h < this.h) : img;
+    const put = x => { g.drawImage(pic, x, top); if (lid && lid.crown) g.drawImage(lid.crown, x, top - lid.crown.height); };
     put(x0);
     for (let x = x0 - iw; x > -iw - 8; x -= iw) put(x);
     for (let x = x0 + iw; x < this.w + 8; x += iw) put(x);
-    if (lid && lid.melt) { g.save(); g.translate(0, top); g.fillStyle = this.melt(sc.top); g.fillRect(-8, 0, this.w + 16, 40); g.restore(); }
+    if (lid && lid.melt && name !== 'fg') { g.save(); g.translate(0, top); g.fillStyle = this.melt(sc.top); g.fillRect(-8, 0, this.w + 16, 40); g.restore(); }
   },
   /* On a tall screen there is room above the picture. Leaves that are cut by its top edge grow into full crowns
      (the same leaves, mirrored); a cave, a wall or a lamp on a chain melts into the colour above, dot by dot */
@@ -176,6 +182,14 @@ const Stage = {
       }
     } catch (e) {}
     return img._lid = L;
+  },
+  /* the layer in front of the characters: its own edges dissolve */
+  soft(img, up, down) {
+    const k = 'soft' + (up ? 1 : 0) + (down ? 1 : 0); if (img[k]) return img[k];
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'destination-out'; g.fillStyle = this.melt('#000');
+    if (up) g.fillRect(0, 0, c.width, 40);
+    if (down) { g.translate(0, c.height); g.scale(1, -1); g.fillRect(0, 0, c.width, 40); }
+    return img[k] = c;
   },
   melts: {},
   melt(color) {
@@ -221,11 +235,11 @@ const Stage = {
     if (typeof FX !== 'undefined') FX.draw(g, 'back');
     for (let i = 0; i < this.order.length; i++) this.order[i].draw(g);
     if (typeof FX !== 'undefined') FX.draw(g, 'fx');
-    this.drawLayer(sc, 'fg', sc.par[4], this.ground - sc.ground);
-    g.globalAlpha = 1 - this.dm.v; this.floor(sc); g.globalAlpha = 1;
+    if (this.opts.front !== false) this.drawLayer(sc, 'fg', sc.par[4], this.ground - sc.ground);
     this.drawAmbient(true, dt);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(this.vig, 0, 0);
+    if (this.opts.vig !== undefined) g.globalAlpha = this.opts.vig;
+    g.drawImage(this.vig, 0, 0); g.globalAlpha = 1;
     g.setTransform(1, 0, 0, 1, sx, sy);
     if (typeof FX !== 'undefined') FX.draw(g, 'top');
     g.setTransform(1, 0, 0, 1, 0, 0);

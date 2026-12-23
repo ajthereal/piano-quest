@@ -28,8 +28,16 @@ document.addEventListener('visibilitychange', () => {
 });
 const UI = {
   screen: '',
-  toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(UI._tt); UI._tt = setTimeout(() => t.classList.remove('show'), ms || 4500); },
-  show(html, name) { $('#app').innerHTML = html; UI.screen = name; fillSlots($('#app')); UI.micChanged(); },
+  /* a short message at the bottom. In a fight it hangs over the scenery, so that it never covers the music or the keys */
+  toast(msg, ms) {
+    const t = $('#toast'), a = UI.screen === 'battle' && $('#arena'), r = a ? a.getBoundingClientRect() : null; t.textContent = msg; UI._tat = performance.now();
+    t.style.cssText = r ? `left:${r.left + r.width / 2}px;top:${r.top + 8}px;bottom:auto;width:max-content;max-width:${Math.min(r.width - 16, 560)}px` : '';
+    t.classList.add('show'); clearTimeout(UI._tt); UI._tt = setTimeout(() => t.classList.remove('show'), ms || 4500);
+  },
+  show(html, name) {
+    if (UI.screen !== name && performance.now() - (UI._tat || 0) > 400) { const t = $('#toast'); if (t) t.classList.remove('show'); }   // an old message does not follow to the next screen
+    $('#app').innerHTML = html; UI.screen = name; fillSlots($('#app')); UI.micChanged();
+  },
   micChip() { return '<button class="micchip" type="button"><span class="dot"></span><span class="mi"></span><span class="ms"></span><span class="mt"></span><span class="meter"><i></i><i></i><i></i></span></button>'; },
   micChanged() {
     $$('.micchip').forEach(c => {

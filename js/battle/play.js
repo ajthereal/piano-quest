@@ -346,8 +346,8 @@ const Play = {
     if (s.hits > 0 || s.g.wrong > 0 || this.usedKeys) return '';
     if (typeof Midi !== 'undefined' && Midi.state === 'on') return '';
     if (Mic.state !== 'on') return 'The mic is off, so I could not hear you. Tap the mic button at the top, or use the on-screen keys.';
-    if (Mic.heard.loud < 3) return 'I could not hear the piano. Play a little louder or closer to the iPad, or turn the mic sensitivity up in the Practice Room.';
-    if (Mic.heard.pitched < 3) return 'I heard sounds, but no clear piano notes. Is there music or talking nearby? The Practice Room has a mic test.';
+    if (Mic.heard.loud < 3) return 'I could not hear the piano. Bring me a little closer to it, or open Practice, then Microphone and timing.';
+    if (Mic.heard.pitched < 3) return 'I heard sounds, but no clear piano notes. Is there music or talking nearby? There is a test in Practice, under Microphone and timing.';
     return '';
   },
   stop() {

@@ -73,10 +73,11 @@ const Ending = {
     $('#eMap').onclick = () => { Snd.fx('tap'); Music.stop(); Worlds.open(); };
     const box = () => $('.e-choir');
     Paint.mount({
-      scene: 'title', floor: '.e-choir', lift: 6, px: () => Paint.choirPx(items, box(), 2.6),
+      scene: 'title', vig: 0.35, floor: '.e-choir', lift: 6, px: () => Paint.choirPx(items, box(), 2.6),
       place: () => {
         this.noTree();
-        actors = Paint.choirSpots(items, box()).map(s => { const a = Paint.at(s.id, s.x, s.y, { enemy: s.id }); a.land = s.it.land; return a; });
+        const spots = Paint.choirSpots(items, box()); Paint.risers(spots);
+        actors = spots.map(s => { const a = Paint.at(s.id, s.x, s.y, { enemy: s.id }); a.land = s.it.land; return a; });
         const b = box().getBoundingClientRect(), r = Paint.root.getBoundingClientRect();
         actors.hero = Paint.at('hero', b.left - r.left + b.width / 2, b.bottom - r.top + 4, { spr: heroBattleId() });
       }

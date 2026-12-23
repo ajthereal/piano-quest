@@ -38,14 +38,12 @@ const Friends = {
       [0, 4, 7, 12, 11, 7, 9, 7, 5, 4, 2, 0].forEach((step, n) => later(2300 + n * 330, () => { const id = ids[n % ids.length], a = actors[id]; if (a) { a.hop(9); FX.notes(a, 1); } Snd.safe(c => { Voice.flute(72 + step, c.currentTime + 0.02, 0.45, 0.14, Snd.sfx); Voice.choir(48 + [0, 4, 7][n % 3], c.currentTime + 0.02, 0.6, 0.1, Snd.sfx); }); }));
       later(6500, () => { busy = false; ids.forEach(id => actors[id] && actors[id].hop(12)); Snd.fx('song'); FX.confetti(); });
     };
-    Paint.mount({
-      scene: 'neon2', floor: '#frStage', lift: 6, px: () => Paint.choirPx(items, $('#frStage'), 4),
+    Paint.mount({   // front: the curtains would hide the singers at the sides
+      scene: 'neon2', front: false, vig: 0.35, floor: '#frStage', lift: 6, px: () => Paint.choirPx(items, $('#frStage'), 4),
       place: () => {
         actors = {}; $$('.fr-tap').forEach(b => b.remove());
-        // the curtains in front would hide the singers at the sides
-        if (Stage.cur && Stage.cur.layers && Stage.cur.layers.fg) Stage.cur = Object.assign({}, Stage.cur, { layers: Object.assign({}, Stage.cur.layers, { fg: null }) });
-        const root = Paint.root;
-        Paint.choirSpots(items, $('#frStage')).forEach(s => {
+        const root = Paint.root, spots = Paint.choirSpots(items, $('#frStage')); Paint.risers(spots);
+        spots.forEach(s => {
           const known_ = known(s.id);
           actors[s.id] = Paint.at(s.id, s.x, s.y, s.id === 'kitten' ? { spr: 'kitten' } : { enemy: s.id, dark: !known_ });
           const b = document.createElement('button'), w = Math.max(44, s.w), h = Math.max(44, (s.it.boss ? 56 : 38) * Stage.px);
