@@ -152,7 +152,8 @@ class Judge {
     if (e.grade) return;
     e.grade = g; e.dt = dt !== undefined ? dt : e.firstT ? e.firstT - e.t : 0; if (heard !== undefined) e.heard = heard;
     if (g === 'half' && e.midis.length > 1) { const i = e.midis.findIndex(m => e.got.indexOf(m) < 0); if (i >= 0 && e.refs) e.missing = e.refs[i][0] === 'L' ? 'left' : 'right'; }
-    if (RIGHT[g]) { e.hitAt = e.firstT; this.last = e; }
+    if (e.firstT) e.hitAt = e.firstT;   // a key that sounded may ring on
+    if (RIGHT[g]) this.last = e;
     if (this.onJudge) this.onJudge(e, g);
   }
   tick(now) { this.ev.forEach(e => { if (!e.grade && now > e.t + this.win.good) this.grade(e, e.got.length ? 'half' : 'miss'); }); }
@@ -236,7 +237,7 @@ class Plan {
     for (let b = Math.max(0, b0 - lead); b < b0; b++) if (this.bars[b].mode !== 'listen') this.bars[b].reading = true;
     const prev = this.bars[b0 - 1]; if (prev && prev.mode === 'band') prev.countIn = true;
   }
-  /* write a phrase over these chords. x: { chords, form, soft (fewer notes, for calm magic) } */
+  /* write a phrase over these chords. x: { chords, form, soft (fewer notes, for calm magic), before (rewriting this one) } */
   compose(x) {
     const d = this.def, P = x.chords.length, mode = this.song.mode === 'minor' ? 'minor' : 'major';
     const style = d.style || this.song.style || 'classical';
@@ -249,7 +250,7 @@ class Plan {
       const plain = a => a.map(s => s.trim().split(/\s+/).map(c => c.split('/')[0].replace(/(maj9|maj7|7sus4|add9|9|7|sus4|sus2|6)$/, '')).join(' ')).join('|');
       if (own && plain(own.chords) === plain(x.chords)) return Object.assign(own, { meter: this.meter });
     }
-    const last = this.phrases[this.phrases.length - 1];
+    const i = x.before ? this.phrases.indexOf(x.before) : this.phrases.length, last = this.phrases[i - 1];
     const ph = Composer.compose({ level, hand: d.hand || 'R', key: this.key, bars: P, meter: this.meter, chords: x.chords.slice(), style, density, favour: d.favour,
       motif: x.form ? motifAt(this.song, x.form, Math.min(2, P)) : this.song.motif, prev: last && last.ph, avoid: SEEN.slice() });
     if (ph.sig) { SEEN.push(ph.sig); while (SEEN.length > 60) SEEN.shift(); }
@@ -288,7 +289,7 @@ class Plan {
   /* magic was chosen for a phrase that is about to appear: write it again in that magic's style, over the same chords */
   recast(rec, x) {
     const old = rec.evs, lh = rec.ph.clef !== 'treble', b0 = rec.start / this.meter;
-    rec.ph = this.compose(Object.assign({ chords: rec.chords, form: this.bars[b0].form }, x));
+    rec.ph = this.compose(Object.assign({ chords: rec.chords, form: this.bars[b0].form, before: rec }, x));
     this.judge.ev = this.judge.ev.filter(e => old.indexOf(e) < 0);
     rec.evs = this.judge.add(rec.ph, rec.start, this.beatPerf);
     this.judge.ev.sort((a, b) => a.t - b.t);

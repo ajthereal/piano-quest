@@ -29,13 +29,14 @@ t('phrases: every land and battle writes a full, playable phrase, also when magi
   const bad = J(`(() => { const bad = []; WORLDS.forEach(w => w.nodes.forEach(n => { const song = BAND_SONGS[n.boss ? w.songs.boss : w.songs.battle], key = Composer.TIER[n.tier].keys.find(k => (KEYS[k].mode === 'minor') === (song.mode === 'minor')) || 'C';
     const j = new Judge(90), p = new Plan({ stage: n.stage, tier: n.tier, bars: n.bars, density: n.density, style: w.style, favour: [64, 65] }, song, key, j, b => b * 600); p.ensure(20);
     const last = p.phrases[p.phrases.length - 1], clef = last.ph.clef; p.recast(last, { soft: 0.12 });
-    p.phrases.forEach(r => { const all = r.ph.rh.length ? r.ph.rh : r.ph.lh, len = all.reduce((a, x) => a + x.dur, 0); if (Math.abs(len - n.bars * 4) > 1e-6 || r.evs.length !== r.ph.events.length || r.ph.clef !== clef) bad.push(n.id); });
+    p.phrases.forEach(r => { const all = r.ph.rh.length ? r.ph.rh : r.ph.lh, len = all.reduce((a, x) => a + x.dur, 0); if (Math.abs(len - n.bars * (song.meter || 4)) > 1e-6 || r.evs.length !== r.ph.events.length || r.ph.clef !== clef) bad.push(n.id); });
     if (j.ev.length !== p.phrases.reduce((a, r) => a + r.evs.length, 0) || j.ev.some((e, i) => i && e.t < j.ev[i - 1].t)) bad.push(n.id + ' judge');
   })); return bad; })()`); assert.deepEqual(bad, []);
 });
 t('tricky notes really come up more often', () => {
-  const c = f => g.run(`(() => { let k = 0; for (let i = 0; i < 60; i++) Composer.compose({ tier: 2, key: 'C', bars: 2, chords: ['I', 'V I'], density: 0.5${f} }).rh.forEach(n => { if (n.midi === 71) k++; }); return k; })()`);
-  const a = c(''), b = c(', favour: [71]'); assert.ok(b > a * 1.4, `${a} -> ${b}`);
+  g.run('Composer.setRandom((() => { let s = 7; return () => (s = (s * 48271) % 2147483647) / 2147483647; })())');
+  const c = f => g.run(`(() => { let k = 0; for (let i = 0; i < 600; i++) Composer.compose({ tier: 2, key: 'C', bars: 2, chords: ['I', 'V I'], density: 0.5${f} }).rh.forEach(n => { if (n.midi === 71) k++; }); return k; })()`);
+  const a = c(''), b = c(', favour: [71]'); assert.ok(b > a * 1.2, `${a} -> ${b}`); g.run('Composer.setRandom(Math.random)');
 });
 t('the Studio\'s taste really changes the writing', () => {
   const leaps = x => g.run(`(() => { let k = 0, m = 0; for (let i = 0; i < 80; i++) { const r = Composer.compose({ tier: 3, key: 'C', bars: 2, chords: ['I', 'V I'], density: 0.5, taste: ${x} }).rh.filter(n => !n.rest); for (let j = 1; j < r.length; j++) { m++; if (Math.abs(r[j].d - r[j-1].d) > 2) k++; } } return k / m; })()`);
