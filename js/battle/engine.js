@@ -107,7 +107,7 @@ class Judge {
     if (match) {
       // notes before this one that are still open count as missed
       this.ev.forEach(e => { if (!e.grade && e.t < match.t - 1 && t > e.t) this.grade(e, e.got.length ? 'half' : 'miss'); });
-      if (!match.firstT) match.firstT = t;
+      if (match.firstT === undefined) match.firstT = t;
       this.take(match, mf, midi, src, info);
       if (match.got.length >= match.midis.length) {
         const d = match.firstT - match.t;
@@ -121,7 +121,7 @@ class Judge {
       return null;
     }
     // a note that is still ringing on the piano is not a mistake; a key pressed again at once is a slip of the finger
-    const ringing = this.ev.some(e => e.grade && e.hitAt && (keys ? e.midis.indexOf(midi) >= 0 && t - e.hitAt < 250 : e.midis.some(m => mod(m - midi, 12) === 0) && t - e.hitAt < 2500));
+    const ringing = this.ev.some(e => e.grade && e.hitAt !== undefined && (keys ? e.midis.indexOf(midi) >= 0 && t - e.hitAt < 250 : e.midis.some(m => mod(m - midi, 12) === 0) && t - e.hitAt < 2500));
     if (!ringing && src !== 'chord') this.grade(best, 'wrong', t - best.t, midi);
     return null;
   }
@@ -140,7 +140,7 @@ class Judge {
     const e = this.ev.find(x => !x.grade); if (!e) return null;
     const f = this.fits(e, midi);
     if (f && (f.exact || !this.sure(src, info))) {
-      e.got.push(f.want); if (!e.firstT) e.firstT = t;
+      e.got.push(f.want); if (e.firstT === undefined) e.firstT = t;
       if (e.got.length >= e.midis.length) { this.grade(e, e.tries ? 'good' : 'perfect', 0); this.prevAt = t; this.prevMidis = e.midis; }
       return e;
     }
@@ -150,9 +150,9 @@ class Judge {
   }
   grade(e, g, dt, heard) {
     if (e.grade) return;
-    e.grade = g; e.dt = dt !== undefined ? dt : e.firstT ? e.firstT - e.t : 0; if (heard !== undefined) e.heard = heard;
+    e.grade = g; e.dt = dt !== undefined ? dt : e.firstT !== undefined ? e.firstT - e.t : 0; if (heard !== undefined) e.heard = heard;
     if (g === 'half' && e.midis.length > 1) { const i = e.midis.findIndex(m => e.got.indexOf(m) < 0); if (i >= 0 && e.refs) e.missing = e.refs[i][0] === 'L' ? 'left' : 'right'; }
-    if (e.firstT) e.hitAt = e.firstT;   // a key that sounded may ring on
+    if (e.firstT !== undefined) e.hitAt = e.firstT;   // a key that sounded may ring on
     if (RIGHT[g]) this.last = e;
     if (this.onJudge) this.onJudge(e, g);
   }
