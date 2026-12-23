@@ -269,3 +269,4 @@
 @keyframes gone { 60% { opacity: 1; } 100% { opacity: 0; } }
 .battle.calm .b-enemy.crack { animation: none; }
 .ov.wave .wave-mon { filter: brightness(.82) saturate(.75) hue-rotate(-12deg); }   /* still under the spell */
+.spell-head .grade.g-sum { color: var(--text); }

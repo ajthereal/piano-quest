@@ -91,6 +91,7 @@ const Play = {
   /* time spent at the music. When the music waits for a key, the clock stops after 40 seconds without one */
   mark() { const now = performance.now(), ms = Math.min(this.mode === 'wait' ? 40000 : 600000, now - this.clock); this.clock = now; Skill.time(ms / 1000); },
   onJudge(e, g) {
+    this.judged = (this.judged || 0) + 1;
     if (!this.cfg.showKey && !this.cfg.lesson) Skill.judged(e, g, this.cfg.names, this.mode === 'wait');   // with the key lit it is not reading
     this.onJudgeClass(e);
     if (g === 'octave') e.message = `Right letter, one octave too ${e.oct > 0 ? 'high' : 'low'}.`;
@@ -278,6 +279,15 @@ const Play = {
     this.doneRecs.add(rec); const s = this.plan.phraseDone(rec) || this.judge.stats(rec.evs);
     this.mark(); if (!this.cfg.showKey && !this.cfg.lesson) Skill.phrase(rec); Store.save();
     if (this.cfg.onPhraseDone) this.cfg.onPhraseDone(rec, s);
+    if (!this.cfg.lesson) this.lineResult(s);
+  },
+  /* half a second after a line, its result takes the place of the last note's word, until the next note is judged */
+  lineResult(s) {
+    const n = s.n, right = s.g.perfect + s.g.good, at = this.judged, plan = this.plan;
+    if (n) setTimeout(() => {
+      const gl = $('#grade'); if (!gl || !this.active || this.plan !== plan || this.judged !== at) return;
+      gl.textContent = right === n ? `All ${n}!` : `${right} of ${n}`; gl.className = 'grade ' + (right === n ? 'g-perfect' : 'g-sum') + ' pop-in';
+    }, 500);
   },
   frame(now) {
     const beat = this.beat(now), m = this.meter, bar = Math.floor(beat / m);
