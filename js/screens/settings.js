@@ -54,7 +54,7 @@ const Settings = {
         + (Profiles.list().length > 1 ? g('Remove', '<button class="btn danger small" id="seDel">Remove this bard</button>') : ''),
       about: () => g('Your privacy', '<p>The sound from your microphone never leaves this device and is never recorded.</p>')
         + `<div class="seg links"><a class="btn small" href="privacy.html${location.search}">Privacy</a><a class="btn small" href="credits.html${location.search}">Credits</a></div>`
-        + (HomeScreen.offer() ? g('Home Screen', '<button class="btn small" id="seHome">Show me how</button>', 'Open the game from an icon, like an app.') : '')
+        + (HomeScreen.offer() ? g('Home Screen', '<button class="btn small" id="seHome">Show me how</button>', 'Keeps your progress safe, and opens like an app.') : '')
         + g('Help', '<p>No sound on iPhone? Turn off silent mode. To write to us, use the support link on the App Store page.</p>')
         + `<p class="muted">Piano Quest, version ${CONFIG.version}</p>`
     };

@@ -21,9 +21,9 @@ const HomeScreen = {
     const share = '<svg class="hs-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
     const o = UI.overlay(this.inApp() ? `<h2>Open this in Safari</h2><p>You are inside another app, where the microphone may not work.</p>
       <ol class="hs"><li>Tap the three dots at the top.</li><li>Choose <b>Open in external browser</b> or <b>Open in Safari</b>.</li></ol><div class="row-end"><button class="btn ghost" id="hsNo">Play here anyway</button></div>`
-      : `<h2>Put Piano Quest on your Home Screen</h2><p>Then it opens like an app, on the full screen.</p>
+      : `<h2>Put Piano Quest on your Home Screen</h2><p><b>This keeps your progress safe.</b> Your level, stars and songs are saved in the app on your Home Screen. In Safari they can be erased if you do not play for a week.</p>
       <ol class="hs"><li>Tap Share ${share} in Safari. On some iPhones it is behind the three dots.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open the game from the new icon and make your bard there.</li></ol>
-      <p class="muted small">Bards made here in Safari do not move to the icon.</p><div class="row-end"><button class="btn gold" id="hsNo">Not now</button></div>`);
+      <p class="muted small">Do this first: a bard made here in Safari does not move to the new icon.</p><div class="row-end"><button class="btn gold" id="hsNo">Not now</button></div>`);
     $('#hsNo', o).onclick = () => { Snd.fx('tap'); UI.closeOverlay(); };
   }
 };
