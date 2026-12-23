@@ -138,13 +138,52 @@ const Stage = {
     g.fillStyle = sc.top; g.fillRect(-8, -8, w + 16, H + 16);
     g.fillStyle = sc.bottom; g.fillRect(-8, top + sc.h - 1, w + 16, Math.max(0, H - top - sc.h + 9));
     for (let i = 0; i < LAYERS.length; i++) this.drawLayer(sc, LAYERS[i], sc.par[i], top);
+    this.floor(sc);
+  },
+  /* the ground, too, melts into the colour below the picture */
+  floor(sc) {
+    const g = this.g, end = this.ground - sc.ground + sc.h; if (end >= this.h) return;
+    g.save(); g.translate(0, end); g.scale(1, -1); g.fillStyle = this.melt(sc.bottom); g.fillRect(-8, 0, this.w + 16, 40); g.restore();
   },
   drawLayer(sc, name, par, top) {
     const img = sc.layers[name]; if (!img) return;
-    const g = this.g, iw = img.width, x0 = Math.round((this.w - iw) / 2 - (this.cam.x - 240) * par);
-    g.drawImage(img, x0, top);
-    for (let x = x0 - iw; x > -iw - 8; x -= iw) g.drawImage(img, x, top);
-    for (let x = x0 + iw; x < this.w + 8; x += iw) g.drawImage(img, x, top);
+    const g = this.g, iw = img.width; let x0 = Math.round((this.w - iw) / 2 - (this.cam.x - 240) * par);
+    if (name === 'fg' && iw > this.w + 40) x0 = Math.max(this.w - iw, Math.min(0, x0));   // the branch in front keeps touching the edge of a narrow screen
+    const lid = top > 0 ? this.lid(img, sc, name) : null;
+    const put = x => { g.drawImage(img, x, top); if (lid && lid.crown) g.drawImage(lid.crown, x, top - lid.crown.height); };
+    put(x0);
+    for (let x = x0 - iw; x > -iw - 8; x -= iw) put(x);
+    for (let x = x0 + iw; x < this.w + 8; x += iw) put(x);
+    if (lid && lid.melt) { g.save(); g.translate(0, top); g.fillStyle = this.melt(sc.top); g.fillRect(-8, 0, this.w + 16, 40); g.restore(); }
+  },
+  /* On a tall screen there is room above the picture. Leaves that are cut by its top edge grow into full crowns
+     (the same leaves, mirrored); a cave, a wall or a lamp on a chain melts into the colour above, dot by dot */
+  lid(img, sc, name) {
+    if (img._lid) return img._lid;
+    const L = { melt: false, crown: null }, W = img.width, N = 110;
+    try {
+      const c = document.createElement('canvas'); c.width = W; c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+      const D = g.getImageData(0, 0, W, N), d = D.data, hex = parseInt(sc.top.slice(1), 16), T = [hex >> 16, hex >> 8 & 255, hex & 255]; let full = 0, other = 0;
+      for (let x = 0; x < W; x++) if (d[x * 4 + 3] > 40) { full++; if (Math.abs(d[x * 4] - T[0]) + Math.abs(d[x * 4 + 1] - T[1]) + Math.abs(d[x * 4 + 2] - T[2]) > 36) other++; }
+      if (full < 3) return img._lid = L;
+      if (name === 'sky') L.melt = other > W * 0.04;
+      else if (full > W * 0.5 || !/^(meadow[12]|bamboo|coast[12]|title)/.test(sc.id)) L.melt = true;
+      else {
+        const keep = new Uint8Array(W * N), todo = []; for (let x = 0; x < W; x++) if (d[x * 4 + 3] > 40) { keep[x] = 1; todo.push(x); }
+        while (todo.length) { const i = todo.pop(), x = i % W; [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W].forEach(j => { if (j >= 0 && j < W * N && !keep[j] && d[j * 4 + 3] > 40) { keep[j] = 1; todo.push(j); } }); }
+        for (let i = 0; i < W * N; i++) if (!keep[i]) d[i * 4 + 3] = 0;
+        g.putImageData(D, 0, 0); const m = document.createElement('canvas'); m.width = W; m.height = N; const q = m.getContext('2d'); q.translate(0, N); q.scale(1, -1); q.drawImage(c, 0, 0); L.crown = m;
+      }
+    } catch (e) {}
+    return img._lid = L;
+  },
+  melts: {},
+  melt(color) {
+    if (this.melts[color]) return this.melts[color];
+    const B = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+    const c = document.createElement('canvas'); c.width = 8; c.height = 40; const g = c.getContext('2d'); g.fillStyle = color;
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 8; x++) if (Math.pow(1 - y / 40, 1.3) > (B[(y & 7) * 8 + x] + 0.5) / 64) g.fillRect(x, y, 1, 1);
+    return this.melts[color] = this.g.createPattern(c, 'repeat-x');
   },
   drawAmbient(front, dt) {
     const a = AMBIENT[this.kind]; if (!a) return;
@@ -183,6 +222,7 @@ const Stage = {
     for (let i = 0; i < this.order.length; i++) this.order[i].draw(g);
     if (typeof FX !== 'undefined') FX.draw(g, 'fx');
     this.drawLayer(sc, 'fg', sc.par[4], this.ground - sc.ground);
+    g.globalAlpha = 1 - this.dm.v; this.floor(sc); g.globalAlpha = 1;
     this.drawAmbient(true, dt);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(this.vig, 0, 0);

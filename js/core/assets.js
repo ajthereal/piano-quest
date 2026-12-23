@@ -51,7 +51,7 @@ const Assets = {
     let sc = this.scenes[id];
     if (sc) return sc;
     if (art) {
-      sc = this.scenes[id] = { ground: art.ground, h: 270, par: LAYERS.concat('fg').map((n, i) => art.par && art.par[i] !== undefined ? art.par[i] : [0.1, 0.3, 0.6, 1, 1.3][i]), top: art.top || '#17122b', bottom: art.bottom || '#17122b', ambient: art.ambient, layers: {} };
+      sc = this.scenes[id] = { id, ground: art.ground, h: 270, par: LAYERS.concat('fg').map((n, i) => art.par && art.par[i] !== undefined ? art.par[i] : [0.1, 0.3, 0.6, 1, 1.3][i]), top: art.top || '#17122b', bottom: art.bottom || '#17122b', ambient: art.ambient, layers: {} };
       (art.layers || []).forEach(name => {
         const im = new Image();
         im.onload = () => { sc.layers[name] = im; };
