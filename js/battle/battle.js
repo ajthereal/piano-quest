@@ -107,7 +107,7 @@ const Battle = {
       px: () => {
         const p = Math.min((short() ? arena.clientWidth : innerWidth) / 180, innerHeight / (short() ? 180 : innerHeight > innerWidth ? 300 : 270));
         // a tall guardian on a phone: a little smaller, so that no plate hides its face
-        if (!this.mon || !n.boss || !short() && !(innerHeight > innerWidth && innerWidth < 600)) return Math.max(1, p);
+        if (!this.mon || !n.boss && !this.longGrand() || !short() && !(innerHeight > innerWidth && innerWidth < 600)) return Math.max(1, p);
         const at = q => $(q).getBoundingClientRect(), a = at('#arena'), pl = at('.b-enemy'), above = short() && pl.right > a.left + a.width * 0.6 ? pl.bottom : at('#bMsg').bottom;
         const tall = ((short() ? a.bottom : Math.min(innerHeight * 0.45, this.room().most)) - above) / (this.mon.tall + 6);
         return Math.max(1, Math.min(p, tall));
@@ -160,10 +160,14 @@ const Battle = {
     }
     root.style.setProperty('--staffh', Math.round(h) + 'px');
   },
+  /* four bars for two hands on an upright phone: the page breaks into two rows, and the two on the scene get smaller */
+  longGrand() { const n = this.n; return innerHeight > innerWidth && innerWidth < 600 && (n.hand === 'A' || n.hand === 'B') && n.bars >= 4 && n.stage < 4; },
   /* what the parts under the scene need, the smallest readable sheet (least), and how far down the scene may reach then (most) */
   room() {
     const box = $('#staffBox'), H = $('.battle').clientHeight, chrome = $('#spell').offsetHeight - box.offsetHeight, keys = $('#keysBox').offsetHeight, magic = $('#magic').offsetHeight, grand = this.n.hand === 'A' || this.n.hand === 'B';
-    const least = (grand ? keys ? 202 : 230 : keys ? 160 : 190) * Math.min(1, H / 820), rest = magic + keys + chrome + 34;
+    // two hands on an upright phone: the reader comes first. A long line needs room for two rows of two staves
+    const phone = innerHeight > innerWidth && innerWidth < 600;
+    const least = grand && phone ? (this.longGrand() ? 276 : 170) : (grand ? keys ? 202 : 230 : keys ? 160 : 190) * Math.min(1, H / 820), rest = magic + keys + chrome + 34;
     return { H, keys, magic, chrome, grand, least, rest, most: H - rest - least };
   },
   /* where the two stand. No name plate may cover a face, however tall it is */
