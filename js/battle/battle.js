@@ -53,7 +53,7 @@ const Battle = {
     if (!keep && !arc && this.newBard()) return this.guide();
     const news = !keep && !arc && this.cameOn && Reading.news ? Reading.news(w, i) : ''; this.cameOn = false;
     const intro = news || (this.gentle && !keep ? 'A gentler try: slower music and softer blows.' : keep ? 'The song plays on. Get ready!' : arc ? `Wave ${arc.wave}: ${e.name}${n.boss ? ', a guardian!' : '!'} ${this.bpm} beats per minute.` : n.boss ? `${e.name} blocks the way, twisted by noise!` : `${e.name} blocks the path!`);
-    this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
+    this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' && Store.d.input !== 'midi' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
     if (n.boss && !keep) this.enter();
     const ok = Play.start({
       def: { stage: n.stage, level: n.level, hand: n.hand, meter: n.meter, bars: n.bars, density: n.density, style: w.style, boss: n.boss, favour: Skill.tricky() },
