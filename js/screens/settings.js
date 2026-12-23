@@ -1,4 +1,4 @@
-/* ==== SETTINGS: five small pages, no scrolling. Every change is saved at once ==== */
+/* ==== SETTINGS: six small pages, no scrolling. Every change is saved at once ==== */
 'use strict';
 const Settings = {
   tab: 'piano', from: 'title',
@@ -6,13 +6,12 @@ const Settings = {
     if (UI.screen !== 'settings' && UI.screen !== 'setup' && UI.screen !== 'check') this.from = UI.screen;
     if (tab) this.tab = tab;
     UI.closeOverlay();
-    UI.show(`<div class="screen pq settings"><div class="topbar"><button class="btn small gold" id="seOk">Done</button><h2 class="bar-title">Settings</h2>${UI.micChip()}</div>
-      <div class="tabs" role="tablist">${[['piano', 'Piano'], ['read', 'Reading'], ['game', 'Game'], ['bard', 'Bard'], ['about', 'About']].map(t => `<button role="tab" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>
-      <div class="p-arena"></div><div class="win panel" id="sePage"></div></div>`, 'settings');
+    UI.show(`<div class="screen pq settings night"><div class="topbar"><button class="btn small gold" id="seOk">Done</button><h2 class="bar-title">Settings</h2>${UI.micChip()}</div>
+      <div class="tabs" role="tablist">${[['piano', 'Piano'], ['read', 'Reading'], ['game', 'Game'], ['sound', 'Sound'], ['bard', 'Bard'], ['about', 'About']].map(t => `<button role="tab" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>
+      <div class="win panel" id="sePage"></div></div>`, 'settings');
     $('#seOk').onclick = () => { Snd.fx('tap'); if (this.from === 'map' && typeof MapScreen !== 'undefined') MapScreen.open(); else Title.open(); };
     $$('[data-tab]').forEach(b => b.onclick = () => { Snd.fx('tap'); this.tab = b.dataset.tab; this.page(); });
     this.page();
-    Paint.mount({ scene: 'meadow3', span: 220, cover: true, place: () => {} });
   },
   /* a row of choices; the chosen one is gold */
   seg(key, options) { return `<div class="seg" data-key="${key}">${options.map(o => `<button class="btn small${o[0] === this.val(key) ? ' gold' : ''}" data-v="${o[0]}" aria-pressed="${o[0] === this.val(key)}">${o[1]}</button>`).join('')}</div>`; },
@@ -39,15 +38,17 @@ const Settings = {
     const pages = {
       piano: () => g('How you play', `<div class="row"><span>${input}</span><button class="btn small gold" id="seSetup">Set up</button></div>${Setup.btButton()}`)
         + g('Keys on the screen', this.seg('keys', [['auto', 'When needed'], ['always', 'Always'], ['never', 'Never']]))
-        + g('Headphones', this.seg('phones', [['off', 'No'], ['on', 'Yes']]), 'With headphones the band can play while you do.')
         + g('Timing delay', `<div class="row"><input type="range" id="seLat" min="0" max="300" step="5" value="${d.lat}" aria-label="Timing delay"><span class="num" id="seLatTxt">${d.lat} ms</span></div>`, 'Set up measures this for you.'),
       read: () => g('Reading level', this.seg('read', [1, 2, 3, 4, 5, 6].map(i => [String(i), String(i)])), `<b>${levelName(d.read || 1)}.</b> ${LEVEL_INFO[d.read || 1][1]}`)
-        + `<button class="btn small" id="seCheck">Find my level</button>`
+        + g('Not sure?', '<div class="row"><button class="btn small" id="seCheck">Find my level</button></div>', 'A few short lines, about two minutes.')
         + g('Note names', this.seg('names', [['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']]), 'Auto: each name fades away once you know the note.')
         + g('Look-ahead training', this.seg('lookAhead', [['off', 'Off'], ['on', 'On']]), 'Bars you have read fade out, so your eyes move on.'),
       game: () => g('Challenge', this.seg('challenge', Object.keys(CHALLENGE).map(k => [k, CHALLENGE[k].name])), CHALLENGE[d.challenge].about)
         + g('Speed of the music', this.seg('tempo', [['0.8', 'Slower'], ['1', 'Normal'], ['1.15', 'Faster']]))
         + g('Calm effects', this.seg('calm', [['off', 'Off'], ['on', 'On']]), 'On: no shaking and no flashes.'),
+      sound: () => g('Music', Volume.slider('musicVol'), 'At 0 the music is silent.')
+        + g('Sounds', Volume.slider('sfxVol'), 'The beat clicks of a fight stay on, so you can keep time.')
+        + g('Headphones', this.seg('phones', [['off', 'No'], ['on', 'Yes']]), 'With headphones the band can play while you do.'),
       bard: () => g('Name', `<div class="row"><input type="text" id="seName" maxlength="14" value="${esc(d.name)}" aria-label="Bard name"></div>`)
         + g('Start again', `<button class="btn danger small" id="seReset">Reset progress</button>`, 'Back to level 1 and the first land.')
         + (Profiles.list().length > 1 && !FAMILY.some(f => f.id === Store.who) ? g('Remove', '<button class="btn danger small" id="seDel">Remove this bard</button>') : ''),
@@ -59,7 +60,7 @@ const Settings = {
     page.innerHTML = pages[this.tab]();
     page.dataset.tab = this.tab;
     $$('[data-key]', page).forEach(s => $$('button', s).forEach(b => b.onclick = () => { Snd.fx('tap'); this.set(s.dataset.key, b.dataset.v); this.page(); }));
-    Setup.bindBt(page);
+    Setup.bindBt(page); Volume.bind(page);
     const on = (id, ev, fn) => { const el = $(id, page); if (el) el[ev] = fn; };
     on('#seSetup', 'onclick', () => { Snd.fx('tap'); Setup.open({ next: () => Settings.open() }); });
     on('#seCheck', 'onclick', () => { Snd.fx('tap'); Check.open({ next: () => Settings.open() }); });

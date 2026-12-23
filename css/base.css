@@ -56,6 +56,7 @@ p { margin: 6px 0; } a { color: var(--info); }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; flex: 0 0 auto; position: relative; z-index: 6; }
 .area-name { font: 600 1.25rem/1.1 var(--f-px); color: var(--gold); text-shadow: 0 2px 0 var(--ink), 0 0 8px var(--ink); text-align: center; }
 .micchip { min-height: 44px; display: flex; align-items: center; gap: 8px; background: rgba(23, 18, 43, .82); border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px #8d80c8; color: #fff; padding: 4px 12px; font-size: .9rem; font-weight: 800; max-width: 46vw; text-align: left; line-height: 1.15; }
+.micchip:not(.on) .meter { display: none; }   /* a still meter looks like three dots */
 .micchip .dot { width: 12px; height: 12px; background: #8a80b0; flex: 0 0 auto; } .micchip.on { box-shadow: inset 0 0 0 2px var(--good-l); } .micchip.on .dot { background: var(--good-l); } .micchip.err { box-shadow: inset 0 0 0 2px var(--bad-l); } .micchip.err .dot { background: var(--bad); }
 .micchip .meter { display: flex; gap: 2px; align-items: flex-end; height: 16px; } .micchip .meter i { width: 4px; height: 16px; background: var(--good-l); transform-origin: bottom; transform: scaleY(.15); }
 

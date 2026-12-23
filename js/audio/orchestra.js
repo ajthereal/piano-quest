@@ -33,7 +33,7 @@ const Mix = {
       [[.011, .5], [.019, -.42], [.027, .36], [.041, -.28], [.053, .2]].forEach(([t, v], i) => { d[Math.floor((t + ch * .0031 * (i % 2 ? 1 : -1) + .004) * c.sampleRate)] += v; });
     }
     const v = this.rev = c.createConvolver(); v.buffer = b; const pre = c.createDelay(.1); pre.delayTime.value = .016; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220;
-    this.revGain = c.createGain(); this.revGain.gain.value = 1.15; this.send = c.createGain(); this.send.connect(hp); hp.connect(pre); pre.connect(v); v.connect(this.revGain); this.revGain.connect(Snd.master); return v;
+    this.revGain = c.createGain(); this.revGain.gain.value = 1.15; this.send = c.createGain(); this.send.connect(hp); this.sendS = c.createGain(); this.sendS.connect(hp); hp.connect(pre); pre.connect(v); v.connect(this.revGain); this.revGain.connect(Snd.master); Snd.applyVol(); return v;
   },
   /* before the player's turn the room falls silent, so the microphone hears only the piano */
   duck(t0, t1) { if (!this.revGain) return; const g = this.revGain.gain; g.setTargetAtTime(.0001, t0, .07); g.setTargetAtTime(1.15, t1, .05); },
@@ -42,9 +42,9 @@ const Mix = {
     return this.set; },
   chan(id, pan, rev, bus) {
     if (!this.set || this.set.bus !== Snd.music || this.set.bus.context !== Snd.ctx) this.fresh();
-    const key = id + (bus ? '@' : ''); let x = this.set.ch[key]; if (x) return x;
+    const key = id + (bus ? bus === Snd.sfx ? '@s' : '@' : ''); let x = this.set.ch[key]; if (x) return x;
     const c = Snd.ctx, inp = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = pan; inp.connect(p); p.connect(bus || this.set.out);
-    if (rev) { const s = c.createGain(); s.gain.value = rev; p.connect(s); s.connect(this.send); }
+    if (rev) { const s = c.createGain(); s.gain.value = rev; p.connect(s); s.connect(bus && bus === Snd.sfx ? this.sendS : this.send); }
     x = this.set.ch[key] = inp; return x;
   },
   /* only what the note detector cannot hear: everything under 2.4 kHz is cut */
@@ -83,8 +83,8 @@ const Orch = {
     let s0 = at, from = 0, first = true;   // a long note: the held part comes round again, cross-faded
     while (s0 < end) { const len = avail - from - .05, last = s0 + len >= end; seg(s0, from, len, first ? I.a : .28, last ? I.r : .3, last ? end : s0 + len - .3); if (last) break; s0 += len - .3; from = avail * .3; first = false; }
   },
-  hit(k, t, vel, safe) {
-    const c = Snd.ctx, set = HIT_OF[k], h = HIT[k]; if (!set || !h) return; const buf = this.bufs[set], out = safe ? Mix.safe() : Mix.chan('d' + k, h[1], h[2]);
+  hit(k, t, vel, safe, bus) {
+    const c = Snd.ctx, set = HIT_OF[k], h = HIT[k]; if (!set || !h) return; const buf = this.bufs[set], out = safe ? Mix.safe() : Mix.chan('d' + k, h[1], h[2], bus);
     if (!buf) { SYNTH.drum(k, t, vel * h[0], out); return; }
     const [o, d] = ORCHESTRA[set].hits[k], g = c.createGain(), s = c.createBufferSource(); s.buffer = buf; g.gain.value = h[0] * Math.pow(vel, 1.2) * (safe ? 1.7 : 1); s.connect(g); g.connect(out); s.start(Math.max(c.currentTime, t), Math.max(0, o + (this.shift[set] || 0)), d);
   }

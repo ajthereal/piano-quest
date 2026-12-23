@@ -32,7 +32,8 @@
   .wl h1 { font-size: 1.15rem; flex: 1; } .wl #wBook { font-size: 0; } .wl #wBook .ico { font-size: 1.1rem; } .wl .rd-right .micchip .ico + .ms { display: none; }
   .wl-songs { font-size: .9rem; gap: 8px; padding: 4px 10px; flex-direction: column; } .wl-crystals .emb { width: 24px; height: 27px; }
 }
-@media (max-height: 520px) { .wl-card { flex-basis: 300px; } .wl-songs { flex-direction: row; min-height: 44px; } .wl-lesson { min-height: 0; } }
+@media (max-width: 599px) { .wl .topbar { flex-wrap: wrap; row-gap: 6px; } .wl h1 { font-size: 1.35rem; order: 1; flex: 0 0 100%; } .wl .rd-right { margin-left: auto; } }   /* a narrow phone: the title gets its own line */
+@media (max-height: 520px) { .wl-card { flex-basis: 400px; } .wl-songs { flex-direction: row; min-height: 44px; } .wl-lesson { min-height: 0; } }
 
 /* ---- the road ---- */
 .rd-map { background: var(--ink); touch-action: none; }
@@ -218,7 +219,7 @@
   .pc-sheet .staff-box { min-height: 90px; } .pc-sheet .staff { max-height: 30vh; }
   .pc-btns { position: sticky; bottom: 0; } .pc-desk.playing .pc-btns { position: static; } .pc-desk.playing .pc-sheet .staff { max-height: 38vh; } .pc-desk.playing .pc-btns .btn { min-height: 44px; } .pc-res { font-size: .875rem; }
   .dy-plan li { flex: 1 1 0; } .dy-plan span { display: none; } .pc-btns .btn.big { min-height: 44px; font-size: 1.15rem; }
-  .pc-main .dy-day i { width: 28px; height: 28px; } .pc-main .dy-day b { display: none; } .pc-main .dy-day i .ico { width: 20px; height: 20px; }
+  .pc-main .dy-day i { width: 28px; height: 28px; } .pc-main .dy-week { gap: 16px; } .pc-main .dy-day { flex-direction: row; gap: 4px; } .pc-main .dy-day b { font-size: .875rem; } .pc-main .dy-day i .ico { width: 20px; height: 20px; }
   .pc-door { padding: 4px 12px; }
   .pc-phone .pc-tstaff { flex-direction: row; } .pc-phone .staff { flex: 1; min-width: 0; max-height: 84px; }
 }

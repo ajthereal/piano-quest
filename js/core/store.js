@@ -6,7 +6,7 @@ const FAMILY = [
   { id: 'jayden', key: 'pianoQuest.v1', name: 'Jayden', hero: 'boy', tempo: 1, names: false, challenge: 'normal' },
   { id: 'jasmine', key: 'pianoQuest.v1.jasmine', name: 'Jasmine', hero: 'girl', tempo: 0.8, names: true, challenge: 'gentle' }
 ];
-const DEVICE_KEYS = ['keys', 'sens', 'lat', 'gateCal', 'midiLat', 'input', 'phones'];
+const DEVICE_KEYS = ['keys', 'sens', 'lat', 'gateCal', 'midiLat', 'input', 'phones', 'musicVol', 'sfxVol'];
 const Profiles = {
   KEY: 'pianoQuest.profiles', MAX: 6,
   list() { const l = Store.read(this.KEY); return Array.isArray(l) ? l : CONFIG.edition === 'family' ? FAMILY.slice() : []; },
@@ -28,7 +28,7 @@ const Store = {
       seenIntro: false, at: { w: WORLDS[0].id, n: 0 }, from: null, worlds: {}, chapters: {}, arcade: { high: 0, best: {} },
       learned: {}, song: null, losses: {}, notes: {}, days: {}, read: 1, skill: {}, easy: 0,   // easy: fights in a row that were read without trouble
      
-      input: '', phones: false, lookAhead: false, calm: false,   // how the player plays; headphones on; played bars fade; no shaking or flashing
+      musicVol: 100, sfxVol: 100, input: '', phones: false, lookAhead: false, calm: false,   // how the player plays; headphones on; played bars fade; no shaking or flashing
       seen: {}, practice: null, today: null, perf: {}, mine: null };
   },
   read(key) { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch (e) { this.ok = false; return null; } },

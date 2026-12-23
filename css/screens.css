@@ -140,6 +140,7 @@
 .fr-say { align-self: center; text-align: center; }
 .pq > .fr-tap { position: absolute; z-index: 2; background: none; border: 0; padding: 0; cursor: pointer; }
 .fr-tap:focus-visible { outline: 3px solid var(--gold); }
+.pq > .fr-light { position: absolute; z-index: 1; pointer-events: none; mix-blend-mode: screen; clip-path: polygon(44% 0, 56% 0, 82% 100%, 18% 100%); background: linear-gradient(rgba(255, 224, 150, .34), rgba(255, 207, 92, .1)); }
 
 /* ---- magic book and new magic ---- */
 .ov.book .dlg { max-width: 860px; }
@@ -150,6 +151,7 @@
 .spell-card > .ico { width: 34px; height: 34px; margin-top: 2px; } .spell-card p { margin: 2px 0 4px; font-size: .9rem; line-height: 1.35; }
 .spell-card b { font: 700 1.15rem var(--f-px); } .spell-card.on { border-color: #8a4b12; box-shadow: inset 0 0 0 2px var(--gold); }
 .spell-card.locked { filter: grayscale(.8); opacity: .65; }
+@media (max-height: 520px) { .ov.book .spell-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; } .ov.book .spell-card { gap: 6px; padding: 6px; } .ov.book .spell-card > .ico { width: 24px; height: 24px; } }
 .learn { text-align: center; } .learn h2 { font-size: 2.2rem; }
 .learn-art { position: relative; height: 150px; display: flex; justify-content: center; align-items: center; overflow: hidden; }
 .learn-art .slot { width: 170px; height: 120px; position: relative; }
@@ -165,7 +167,9 @@
 .tabs { display: flex; justify-content: center; gap: 4px; align-self: center; width: min(760px, 100%); }
 .tabs button { flex: 1; min-height: 46px; background: rgba(23, 18, 43, .86); border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px #6a5cae; font: 600 1.05rem var(--f-px); cursor: pointer; padding: 0 2px; }
 .tabs button.on { background: var(--gold); box-shadow: none; color: #40260a; }
-.settings #sePage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; align-content: start; max-height: calc(100% - 120px); overflow: auto; }
+.settings #sePage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; align-content: start; max-height: calc(100% - 120px); overflow: auto; width: min(760px, 100%); align-self: center; margin-block: 0 auto; }
+.screen.settings.night { background: radial-gradient(ellipse at 50% -10%, #4a3a8a 0%, #241b45 45%, #17122b 100%); }
+@media (min-width: 700px) and (min-height: 600px) { .pq.settings .tabs { margin-top: 7vh; } .pq.settings #sePage { padding: 28px 32px; gap: 26px 40px; min-height: 340px; } }
 .group h3 { margin: 0 0 6px; font-size: 1.15rem; } .group p { margin: 4px 0; } .group .row { margin: 0; } .group .about { font-size: .9rem; line-height: 1.35; }
 .group input[type=text] { width: 100%; }
 .settings .seg { margin: 0; } .settings .seg .btn { flex: 1 1 auto; }
@@ -174,6 +178,7 @@
 .seg.links { align-items: center; } #seCheck { align-self: end; justify-self: start; }
 .settings #sePage > p { margin: 0; align-self: center; }
 @media (max-width: 640px) { .settings #sePage { grid-template-columns: 1fr; } }
+@media (max-width: 430px) { .tabs { gap: 2px; } .tabs button { font-size: .92rem; } }
 
 @media (orientation: portrait) and (min-height: 700px) {
   .t-head { margin-top: 5vh; } .logo.art img { width: min(680px, 86vw); max-height: 32vh; }
@@ -230,7 +235,7 @@
   .e-roll { height: 19vh; } .e-songs .emblem { width: 30px; height: 30px; } .ending { gap: 2px; }
   .friends .fr-say { position: absolute; left: max(12px, var(--sal)); bottom: max(10px, var(--sab)); max-width: 33%; z-index: 3; font-size: .9rem; line-height: 1.25; padding: 4px 8px; }
   .tabs button { min-height: 44px; }
-  .settings #sePage { max-height: calc(100% - 100px); grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+  .settings #sePage { max-height: calc(100% - 100px); grid-template-columns: 1fr 1fr; gap: 4px 18px; margin-block: 0 auto; }
 }
 
 /* ==== ROAD SCREENS (map, lands, practice, progress) and the battle's windows. css/road.css takes over the road:
@@ -314,3 +319,13 @@
 @media (max-width: 600px) {
   .map-foot { flex-wrap: wrap; justify-content: center; }
 }
+
+/* ---- volume ---- */
+.row.vol { flex-wrap: nowrap; } .row.vol input[type=range] { flex: 1; min-width: 0; min-height: 44px; margin: 0; } .row.vol .num { min-width: 3.2em; text-align: right; }
+.pa-vol { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; width: min(360px, 100%); margin: 0 auto 8px; font: 600 1.05rem var(--f-px); text-align: left; }
+.pa-vol .row { margin: 0; }
+@media (max-height: 520px) {   /* a phone on its side: the pause window must not scroll */
+  .pa-vol ~ .menu.mid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin: 0; } .pa-vol ~ .menu.mid .btn { min-height: 44px; font-size: 1rem; }
+  .pa-vol { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); width: 100%; margin-bottom: 6px; column-gap: 8px; }
+}
+.friends .area-name { white-space: nowrap; }
