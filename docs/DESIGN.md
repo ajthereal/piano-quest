@@ -101,13 +101,20 @@ Full-screen scene. Top: pause, area name, mic. Name plates in the top corners, n
 ## 7. Look
 Pixel characters and scenery; calm night-blue and gold interface like an old storybook.
 Tokens: ink `#17122b`, panel `#241b45`, panel light `#3a2d6b`, line `#f3e3b3`, gold `#ffcf5c`, gold dark `#b9771a`, paper `#fbf5e4`, text `#f7f1ff`, muted `#b9aee0`, good `#2fa55a`, bad `#d6383f`, info `#5cc8ff`.
-Fonts (in `assets/fonts`, OFL): **Pixelify Sans** for titles, numbers and buttons, **Nunito** for reading text. Touch targets 44px or more. Text at least 14px on phones, 16px on iPad.
+Fonts (in `assets/fonts`, OFL): **Jersey 15** (family name `Quest`) for titles, numbers and buttons, **Nunito** for reading text. Touch targets 44px or more. Text at least 14px on phones, 16px on iPad.
 Scenery light: one clear light source per scene, cool shadows, warm lights, each depth plane paler than the one in front, shapes in clusters (never single-pixel noise), dark framing shapes only at the edges.
 
-## 8. Who writes what
+## 8. Hearing the piano
+Two ears listen to the same sound, every 25 ms (`js/audio/mic.js`).
+- `js/audio/ear.js` knows the score. For every note that is due it asks one question: was this key struck just now? It answers from 34 numbers (loudness and rise of each overtone, the keys beside it, the octave below, the other hand) with small trees learned from recorded pianos (`ear-data.js`, made by `tools/ear`). Two looks in a row have to agree. Right notes only come from here.
+- `js/audio/detector.js` hears any note. It finds wrong keys, and serves free playing and the set up.
+- The judge waits 190 ms longer before it calls a miss when the microphone is on (`Judge.grace`), because an ear is sure only 0.1 s after the key.
+Numbers to keep: 99% of the right notes, 98% with both hands, 9 of 10 wrong keys (`tools/ear/README.md`).
+
+## 9. Who writes what
 - `js/audio`, `js/music/band.js`, `songs.js`, `theory.js`: the band and the score.
 - `js/music/compose.js`, `staff.js`, `phrasebook.js`, `js/learn`, `js/data/worlds.js`, `js/studio`, `css/staff.css`: reading and teaching.
-- `js/battle/engine.js`, `play.js`, `rules.js`, `js/audio/mic.js`, `tools/sim.cjs`: the battle form and the judge.
+- `js/battle/engine.js`, `play.js`, `rules.js`, `js/audio/mic.js`, `ear.js`, `tools/sim.cjs`: the battle form, the judge and the ears.
 - `js/core/stage.js`, `fx.js`, `ui.js`, `icons.js`, `js/battle/battle.js`, `arcade.js`, `css/base.css`, `css/battle.css`: stage and battle.
 - `js/screens/title.js`, `setup.js`, `check.js`, `story.js`, `chapter.js`, `settings.js`, `friends.js`, `magicbook.js`, `css/screens.css`: getting started, story and the small screens.
 - `js/screens/map.js`, `practice.js`, `report.js`, `songbook.js`, `css/road.css`: the road, practice, progress, songs.
