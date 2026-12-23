@@ -2,10 +2,24 @@
 right in Piano Quest). Holds his lyre-keyboard at the waist.
 
 Animations: idle (breathe + blink), cast (plays the keys, gem lights up,
-notes fly; one frame per half-beat so it can follow the music), hurt.
+notes fly; one frame per half-beat so it can follow the music), hurt, and
+from bard_moves.py: walk, kneel, bow, play_front.
 Build:  python3 tools/pixel/pixel.py build tools/pixel/specs/bard_battle.py OUT
 """
+import importlib.util
+import os
+import types
+
 from pixel import Palette, Canvas, Sheet, grid
+
+GIRL = False
+
+
+def _moves():
+    spec = importlib.util.spec_from_file_location('bard_moves', os.path.join(os.path.dirname(__file__), 'bard_moves.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 PAL = Palette({
     'O': '#1d1627',                                   # outline, black keys
@@ -312,7 +326,7 @@ def sheet():
               keys_lift=2, fx=[(SWEAT, 36, 10)]), 200),
         (pose(lean=-1, eyes='blink', keys_lift=1), 160),
     ], 'white flash, knocked back, recover')
-    return s
+    return _moves().add(types.SimpleNamespace(**globals()), s, GIRL)
 
 
 def build(outdir):

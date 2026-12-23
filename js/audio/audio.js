@@ -14,12 +14,13 @@ const Snd = {
     try { this.ctx.resume(); } catch (e) {}
     return this.ctx;
   },
-  /* master -> glue compressor -> limiter -> speaker */
+  /* master -> tone (less rumble, a little air) -> glue compressor -> limiter -> speaker */
   wire(ctx) {
     this.ctx = ctx; const c = ctx, m = this.master = c.createGain(), glue = c.createDynamicsCompressor(), lim = c.createDynamicsCompressor(), out = c.createGain();
     m.gain.value = 1; glue.threshold.value = -20; glue.knee.value = 12; glue.ratio.value = 2.2; glue.attack.value = .012; glue.release.value = .22;
     lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09; out.gain.value = .92;
-    m.connect(glue); glue.connect(lim); lim.connect(out); out.connect(c.destination);
+    const eq = (type, f, g, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (g !== undefined) b.gain.value = g; if (q) b.Q.value = q; return b; }, tone = [eq('highpass', 42, undefined, .7), eq('lowshelf', 130, -3), eq('peaking', 2800, 1.5, .8), eq('highshelf', 6500, 3)];
+    let last = m; tone.forEach(b => { last.connect(b); last = b; }); last.connect(glue); glue.connect(lim); lim.connect(out); out.connect(c.destination);
     this.sfx = c.createGain(); this.sfx.gain.value = .8; this.sfx.connect(m); this.newBus();
   },
   newBus() { const g = this.music = this.ctx.createGain(); g.gain.value = this.MUSIC; g.connect(this.master); return g; },
