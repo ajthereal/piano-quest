@@ -6,7 +6,7 @@ const FAMILY = [
   { id: 'jayden', key: 'pianoQuest.v1', name: 'Jayden', hero: 'boy', tempo: 1, names: false, challenge: 'normal' },
   { id: 'jasmine', key: 'pianoQuest.v1.jasmine', name: 'Jasmine', hero: 'girl', tempo: 0.8, names: true, challenge: 'gentle' }
 ];
-const DEVICE_KEYS = ['keys', 'sens', 'lat', 'gateCal'];
+const DEVICE_KEYS = ['keys', 'sens', 'lat', 'gateCal', 'midiLat', 'input', 'phones'];
 const Profiles = {
   KEY: 'pianoQuest.profiles', MAX: 6,
   list() { const l = Store.read(this.KEY); return Array.isArray(l) ? l : CONFIG.edition === 'family' ? FAMILY.slice() : []; },
@@ -26,7 +26,9 @@ const Store = {
     const h = Profiles.get(who) || { name: 'Bard', hero: 'boy', tempo: 1, names: false, challenge: 'normal' };
     return { v: 2, level: 1, xp: 0, name: h.name, hero: h.hero, tempo: h.tempo, names: h.names, challenge: h.challenge || 'normal', keys: 'auto', sens: 3, lat: 90, gateCal: null,
       seenIntro: false, at: { w: WORLDS[0].id, n: 0 }, worlds: {}, chapters: {}, arcade: { high: 0, best: {} },
-      learned: {}, song: null, losses: {}, notes: {}, days: {}, read: 1, phones: false, skill: {} };
+      learned: {}, song: null, losses: {}, notes: {}, days: {}, read: 1, skill: {},
+      input: '', phones: false, lookAhead: false, calm: false,   // how the player plays; headphones on; played bars fade; no shaking or flashing
+      seen: {}, practice: null, today: null, perf: {}, mine: null };
   },
   read(key) { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch (e) { this.ok = false; return null; } },
   device() {
@@ -65,7 +67,7 @@ const Store = {
       localStorage.setItem('pianoQuest.device', JSON.stringify(dev));
     } catch (e) { if (this.ok) { this.ok = false; UI.toast('Progress cannot be saved in this browser (private mode?), but you can keep playing.'); } }
   },
-  resetProgress() { const f = this.fresh(this.who); Object.assign(this.d, { level: 1, xp: 0, seenIntro: false, at: f.at, worlds: {}, chapters: {}, arcade: f.arcade, learned: {}, song: null, losses: {}, skill: {} }); this.save(); }
+  resetProgress() { const f = this.fresh(this.who); Object.assign(this.d, { level: 1, xp: 0, seenIntro: false, at: f.at, worlds: {}, chapters: {}, arcade: f.arcade, learned: {}, song: null, losses: {}, skill: {}, seen: {}, perf: {}, today: null }); this.save(); }
 };
 const heroBattleId = () => Store.d.hero === 'girl' ? 'hero2_battle' : 'hero_battle';
 const heroMapId = () => Store.d.hero === 'girl' ? 'hero2_map' : 'hero_map';
