@@ -85,6 +85,68 @@ def pose(dy=0, eyes='open', mouth='smile', tail='a', paws=False, lift=0, glow=0)
             c.stamp(grid('C'), x, y)
     return c
 
+# battle size, walking to the right: the same head, a long back, the tail up
+SIDE_BODY = grid('''
+    ..LLLLLLLLLL..
+    .LLdLLdLLLLLL.
+    GLGdGGdGGLLWWL
+    GGGGGGGGGGWWWL
+    GGGGGGGGGGWWWG
+    .gGWWWWWWWWWg.
+''')
+TAIL_UP = [grid(t) for t in ('''
+    .LL..
+    LdG..
+    GG...
+    dG...
+    GG...
+    .dG..
+    ..GG.
+    ...GG''', '''
+    LL...
+    GdL..
+    .GG..
+    .dG..
+    .GG..
+    .dG..
+    ..GG.
+    ...GG''')]
+PAW = {'stand': grid('''
+    GG
+    GG
+    WW'''), 'out': grid('''
+    GG.
+    .GG
+    .WW'''), 'back': grid('''
+    .GG
+    GG.
+    WW.'''), 'up': grid('''
+    GG.
+    .WW
+    ...''')}
+DARK = {'W': 'w', 'G': 'g', 'L': 'G'}
+# (near front, near hind, far front, far hind, body bob, tail)
+STEPS = [('out', 'back', 'back', 'out', 0, 0), ('stand', 'stand', 'up', 'stand', 1, 0),
+         ('back', 'stand', 'out', 'up', 0, 1), ('back', 'out', 'out', 'back', 0, 1),
+         ('up', 'stand', 'stand', 'stand', 1, 1), ('out', 'up', 'back', 'stand', 0, 0)]
+
+
+def side(nf, nh, ff, fh, bob=0, tail=0, lift=0, legs_dy=0, stretch=0, eyes='open'):
+    c = Canvas(W, H)
+    c.stamp(TAIL_UP[tail], 2, 7 + bob - lift)
+    for name, x in ((ff, 17 + stretch), (fh, 9 - stretch)):
+        far = [''.join(DARK.get(ch, ch) for ch in r) for r in PAW[name]]
+        c.stamp(far, x, 20 - lift + legs_dy)
+    c.stamp(SIDE_BODY, 5, 14 + bob - lift)
+    for name, x in ((nf, 15 + stretch), (nh, 6 - stretch)):
+        c.stamp(PAW[name], x, 20 - lift + legs_dy)
+    h = head(eyes)
+    c.stamp(h, 13, 5 + bob - lift)
+    c.stamp(grid('YY'), 18, 17 + bob - lift)
+    c.outline('O')
+    return c
+
+
 # the map size: side view, facing left
 MINI = grid('''
     .G..G.......G.
@@ -116,6 +178,11 @@ def build(outdir):
     s.add('cast', [(pose(-1, 'happy', 'meow', 'a', True, 0, 1), 200), (pose(-1, 'happy', 'meow', 'b', True, 1, 2), 200)])
     s.add('hurt', [(pose(1, 'shut', 'meow', 'b'), 260), (pose(0, 'shut', 'smile', 'b'), 200)])
     s.add('cheer', [(pose(0, 'happy', tail='a'), 140), (pose(0, 'happy', 'meow', 'b', True, 2), 170), (pose(0, 'happy', 'meow', 'a', True, 1), 140), (pose(1, 'happy', tail='b'), 140)])
+    s.add('walk', [(side(*st), 110) for st in STEPS])
+    s.add('sit_blink', [(pose(), 500), (pose(eyes='shut'), 130), (pose(), 160), (pose(eyes='shut', tail='b'), 120), (pose(tail='b'), 500)])
+    s.add('jump', [(side('back', 'out', 'back', 'out', 2, 0, 0, 0, 0, 'happy'), 120),
+                   (side('out', 'back', 'out', 'back', -1, 1, 3, 0, 2, 'happy'), 220),
+                   (side('stand', 'stand', 'stand', 'stand', 1, 0, 0, 0, 1), 120)])
     a = s.export(outdir, scale=8)['lint']
     m = Sheet('kitten_map', PAL, (16, 13))
     st = mini(); m.add('idle', [(st, 800), (mini(dy=1), 500), (st, 600), (mini(blink=True), 130)])

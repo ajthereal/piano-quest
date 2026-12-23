@@ -47,7 +47,7 @@ const BAND_SONGS = {
   bamboo_battle: { title: 'Lantern Shore', mode: 'major', kit: 'pentatonic', style: 'pentatonic', motif: '0/1 -2/0.5 -4/0.5 -2/1 0/1',
     form: [
       { name: 'A', chords: ['IVmaj7', 'V', 'iii7', 'vi7', 'ii7', 'V7sus4', 'Imaj9', 'I6'],
-        lead: '9/1 7/0.5 5/0.5 7/1 9/1  8/1.5 7/0.5 4/2  4/0.5 5/0.5 7/1 9/0.5 8/0.5 7/1  5/1 7/0.5 5/0.5 2/2  5/0.5 7/0.5 8/1 9/0.5 8/0.5 7/1  8/1 9/0.5 8/0.5 4/2  7/0.5 8/0.5 9/1 11/1 9/0.5 8/0.5  7/2 5/1 4/1', counter: '2/4  1/4  1/4  0/4  0/4  0/4  1/4  0/4' },
+        lead: '9/1 7/0.5 5/0.5 7/1 9/1  8/1.5 7/0.5 4/2  4/0.5 6/0.5 8/1 9/0.5 8/0.5 6/1  5/1 7/0.5 5/0.5 2/2  5/0.5 7/0.5 8/1 9/0.5 8/0.5 7/1  8/1 9/0.5 8/0.5 4/2  7/0.5 8/0.5 9/1 11/1 9/0.5 8/0.5  7/2 5/1 4/1', counter: '2/4  1/4  1/4  0/4  0/4  0/4  1/4  0/4' },
       { name: 'B', chords: ['vi7', 'IVmaj7', 'V', 'I/3', 'vi7', 'IVmaj7', 'bVIImaj7', 'V7sus4'],
         lead: '12/1 11/0.5 9/0.5 11/2  9/1 7/0.5 9/0.5 5/2  8/0.5 9/0.5 8/0.5 7/0.5 8/1 11/1  9/1.5 8/0.5 7/1 4/1  12/1 11/0.5 9/0.5 11/2  9/1 7/0.5 9/0.5 12/2  12/1 10/0.5 8/0.5 b6/1 8/1  8/1 7/0.5 8/0.5 11/2', counter: '4/4  5/4  6/4  4/4  7/4  7/4  3/4  0/4' }] },
   bamboo_boss: { title: 'The Static Kitsune', mode: 'major', kit: 'pentatonic', style: 'pentatonic', motif: '0/1 -2/0.5 0/0.5 -2/0.5 -4/0.5 -5/1',
@@ -140,7 +140,7 @@ const BAND_SONGS = {
 };
 
 /* ---- the clock band (first guardian): ticking wood, plucked strings, low winds ---- */
-KITS.clock = { name: 'Clockwork', parts: [
+KITS.clock = { name: 'Clockwork', dg: .72, parts: [
   { r: 'bass', i: 'pizz', s: 'march', lo: 36, v: .85 }, { r: 'bass', i: 'tuba', s: 'march', lo: 34, v: .7, from: 1 }, { r: 'comp', i: 'pizz', s: 'ost8', n: 3, lo: 55, hi: 72, v: .56 }, { r: 'comp', i: 'celesta', s: 'ost16', n: 2, lo: 72, hi: 90, v: .3, from: 1 },
   { r: 'pad', i: 'trem', n: 3, lo: 52, hi: 70, v: .34, from: 1 }, { r: 'counter', i: 'horn', v: .5, from: 1 }, { r: 'lead', i: 'bassoon', oct: -12, v: .7, to: 1 }, { r: 'lead', i: 'clarinet', v: .72 }, { r: 'lead', i: 'trumpet', short: 'tptstac', v: .72, from: 2 }, { r: 'lead', i: 'xylo', oct: 12, v: .36, from: 1 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 57, hi: 72, v: .5, from: 3 }],
   drums: [{ wood: 'x.......x.......', woodL: '....x.......x...' }, { wood: 'x...o...x...o...', woodL: '..x...x...x...x.', bdrumS: 'x.......x.......', triM: '....x.......x...' }, { wood: 'x...x...x...x...', woodL: '..x...x...x...x.', bdrum: 'X.......x.......', msnare: '....x..o....x.oo', anvil: '............o...' }, { wood: 'xoxoxoxoxoxoxoxo', bdrum: 'X...x...X...x...', msnare: 'o.oxo.oxo.oxoxxx', anvil: '....x.......x...' }],
@@ -158,7 +158,7 @@ const LAND_SONGS = { meadow: ['order', 'classical', 84], bamboo: ['wind', 'penta
 const holes = (str, keep) => { let b = 0; return str.trim().split(/\s+/).map(t => { const d = +t.split('/')[1], bar = Math.floor(b / 4 + 1e-6); b += d; return keep.indexOf(bar % 8) >= 0 ? t : 'r/' + d; }).join(' '); };
 const up = (str, k) => str.replace(/(^|\s)(#|b)?(-?\d+)\//g, (m, a, acc, n) => `${a}${acc || ''}${+n + k}/`);
 Object.keys(LAND_SONGS).forEach(w => {
-  const [id, kit, bpm] = LAND_SONGS[w], jazz = kit === 'jazz', ch = jazz ? ['Imaj7', 'V7/7', 'vi7', 'iii7', 'IVmaj7', 'Imaj7/3', 'ii7', 'V7sus4 V7'] : kit === 'pentatonic' ? ['Imaj9', 'V/7', 'vi7', 'iii7', 'IVmaj7', 'I/3', 'ii7', 'V7sus4 V7'] : P8, har = jazz || kit === 'pentatonic' ? GREAT_LINES.harmonyJazz : GREAT_LINES.harmony, line = id === 'depth' || id === 'harmony' ? GREAT_LINES.order : GREAT_LINES[id], k4 = kit === 'baroque' ? 'organ' : kit;
+  const [id, kit, bpm] = LAND_SONGS[w], jazz = kit === 'jazz', ch = jazz ? ['I6', 'V7/7', 'vi7', 'iii7', 'IVmaj7', 'I6/3', 'ii7', 'V7sus4 V7'] : kit === 'pentatonic' ? ['Iadd9', 'V/7', 'vi7', 'iii7', 'IVmaj7', 'I/3', 'ii7', 'V7sus4 V7'] : P8, har = jazz || kit === 'pentatonic' ? GREAT_LINES.harmonyJazz : GREAT_LINES.harmony, line = id === 'depth' || id === 'harmony' ? GREAT_LINES.order : GREAT_LINES[id], k4 = kit === 'baroque' ? 'organ' : kit;
   BAND_SONGS['lost_' + w] = { title: 'A land without its song', mode: 'major', kit: 'lost', style: 'classical', bpm: 66, key: w === 'castle' ? 'Am' : 'D', form: [{ name: 'A', chords: ch, lead: holes(line, [0, 1, 4]), counter: har, dyn: .9 }, { name: 'B', chords: ['vi', 'iii', 'IVmaj7', 'I/3', 'ii7', 'vi', 'IV', 'V7sus4'], lead: holes(GREAT_LINES.order, [2, 3, 6]), dyn: .8 }] };
   if (w === 'castle') Object.assign(BAND_SONGS.lost_castle, { mode: 'minor', form: [{ name: 'A', chords: ['i', 'V/#7', 'i/7', 'IV/#6', 'VI', 'i/5', 'iiø7', 'V7'], lead: holes(BAND_SONGS.castle_boss.form[0].lead, [0, 1, 4, 5]), counter: '2/4 1/4 4/4 3/4 2/4 2/4 3/4 1/4' }] });
   BAND_SONGS['free_' + w] = { title: 'Song of the free land', mode: 'major', kit: k4 === 'organ' ? 'baroque' : k4, style: 'classical', bpm, key: { meadow: 'D', bamboo: 'G', neon: 'F', coast: 'D', volcano: 'G', frost: 'C', arcade: 'G', castle: 'D' }[w], form: [
