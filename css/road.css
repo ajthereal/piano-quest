@@ -1,7 +1,4 @@
 /* ==== ROAD: the lands, the road through a land, practice, songbook and progress ==== */
-/* Pixelify's 2 reads as 8 and its 5 as S: these screens take their numbers from the reading font */
-@font-face { font-family: 'PQ Digits'; font-weight: 400 900; src: url(../assets/fonts/nunito-latin-800-normal.woff2) format('woff2'); unicode-range: U+30-39; }
-.wl, .rd-map, .pc, .sb, .sb-stage, .rp, .rp-paper, .dy-done, .sb-bravo, .pc-mic { --f-px: 'PQ Digits', 'Pixelify Sans', ui-monospace, monospace; }
 .rd-right { display: flex; gap: 8px; align-items: center; }
 .wl h1, .pc h1, .sb h1, .rp h1, .sb-top h1 { font-size: 1.6rem; margin: 0; text-shadow: 0 2px 0 var(--ink), 0 0 8px var(--ink); text-align: center; }
 .emb { width: 40px; height: 45px; image-rendering: pixelated; flex: 0 0 auto; }

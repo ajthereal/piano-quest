@@ -19,13 +19,13 @@ const KITS = {
     drums: [{ triM: '....x.......x...' }, { msnareS: 'x..ox.x.x..ox.o.', bdrumS: 'x.......o.......', triM: '....x.......x...' }, { msnare: 'x..ox.x.x..oxoxo', bdrumS: 'X.......x.......', tamb: '....x.......x...' }, { msnare: 'X.oxx.x.X.oxxoxx', bdrum: 'X...o...X...o...', tamb: '..x...x...x...x.' }],
     fill: { msnare: '........xoxoxxXX', bdrumS: '........x...x...' }, safe: { hat: 'x...o...x...o...', tamb: '....x.......x...' } },
   /* Crystal Caverns: a music-box waltz */
-  musicbox: { name: 'Music box', parts: [
+  musicbox: { name: 'Music box', g: 1.18, parts: [
     { r: 'bass', i: 'pizz', s: 'waltz', lo: 38, v: .7 }, { r: 'comp', i: 'harp', s: 'waltz', n: 3, lo: 57, hi: 76, v: .4 }, { r: 'comp', i: 'celesta', s: 'arp8', n: 3, lo: 67, hi: 91, v: .26, from: 1 }, { r: 'pad', i: 'strings', n: 3, lo: 55, hi: 72, v: .28, from: 1 },
     { r: 'guide', i: 'choir', lo: 60, hi: 74, v: .3, from: 2 }, { r: 'lead', i: 'mbox', oct: 12, v: .74 }, { r: 'lead', i: 'flute', v: .5, from: 1 }, { r: 'lead', i: 'strings', v: .5, from: 2 }, { r: 'comp', i: 'spic', s: 'ost8', n: 2, lo: 60, hi: 74, v: .42, from: 3 }],
     drums: [{ triM: '........x...' }, { tri: 'o...........', triM: '....o...o...' }, { tri: 'x...........', triM: '....x...x...', bdrumS: 'o...........' }, { tri: 'x...........', tamb: '....x...x...', bdrumS: 'X.......o...' }],
     fill: { chimes: 'x...........' }, safe: { hat: 'x...o...o...' } },
   /* Bamboo Isles: Japanese fusion, koto over a funk rhythm section */
-  pentatonic: { name: 'Japanese fusion', dg: .7, parts: [
+  pentatonic: { name: 'Japanese fusion', g: .95, dg: .7, parts: [
     { r: 'bass', i: 'ebass', s: 'funk', lo: 28, v: .82 }, { r: 'comp', i: 'koto', s: 'koto', n: 3, lo: 57, hi: 82, v: .62 }, { r: 'comp', i: 'fm', s: 'stab', p: 'x..o..x...x.o...', n: 4, lo: 54, hi: 72, v: .42, from: 1 }, { r: 'pad', i: 'strings', n: 3, lo: 57, hi: 76, v: .24, from: 1 },
     { r: 'counter', i: 'strings', v: .4, from: 2 }, { r: 'lead', i: 'shaku', v: .88, g: 1.4 }, { r: 'lead', i: 'koto', oct: 12, v: .4, from: 2 }, { r: 'lead', i: 'flute', oct: 12, v: .5, from: 3 }, { r: 'comp', i: 'shami', s: 'riff16', n: 2, lo: 52, hi: 66, v: .42, from: 3 }],
     drums: [{ wood: 'x.....x.........', shakeD: 'o...o...o...o...' }, { kick: 'x.....x...x.....', side: '....x.......x...', hat: 'x.xox.x.x.xox.xo', woodL: '......o.......o.' }, { kick: 'X.....x...xo....', snare: '....X.......X..o', hat: 'xoxoxoxoxoxoxoxo', taiko: 'x...............' }, { kick: 'X..x..x...xx....', snare: '....X..o.o..X..o', hatH: 'x.x.x.x.x.x.x.x.', taiko: 'X.........x.....', taikoH: '..............xx' }],
@@ -43,37 +43,37 @@ const KITS = {
     drums: [{ ride: 'x...x...x...', hatP: '....x.......' }, { ride: 'x...x..xx...', hatP: '....x.......', kickS: 'o...........' }, { ride: 'x...x..xx..x', hatP: '....x.......', kickS: 'x.......o...', ghost: '......o...o.' }, { rideH: 'x...x..xx..x', hatP: '....x.......', kick: 'x.......x...', snare: '....o..x..o.' }],
     fill: { snare: '......x.xoxx' }, safe: { ride: 'x...x..xx...', hatP: '....x.......' } },
   /* Carnival Coast: bossa nova that grows into samba */
-  latin: { name: 'Latin', dg: .66, parts: [
+  latin: { name: 'Latin', g: .72, dg: .66, parts: [
     { r: 'bass', i: 'upright', s: 'bossa', lo: 29, v: .86, to: 2 }, { r: 'bass', i: 'ebass', s: 'samba', lo: 29, v: .8, from: 3 }, { r: 'comp', i: 'nylon', s: 'bossa', n: 4, lo: 52, hi: 71, v: .54 }, { r: 'pad', i: 'strings', n: 3, lo: 58, hi: 77, v: .22, from: 1 },
     { r: 'guide', i: 'vibes', lo: 62, hi: 78, v: .34, from: 1 }, { r: 'counter', i: 'accord', v: .42, from: 1 }, { r: 'lead', i: 'flute', oct: 12, v: .86, g: 1.5 }, { r: 'lead', i: 'steel', v: .66, g: 1.3, from: 2 }, { r: 'lead', i: 'trumpet', harm: 1, v: .5, from: 3 }, { r: 'comp', i: 'piano', s: 'montuno', n: 3, lo: 60, hi: 84, v: .46, from: 2 }],
     drums: [{ shakeD: 'x...x...x...x...', shakeU: '..o...o...o...o.', side: 'x.....x.....x...' }, { shakeD: 'xoxoxoxoxoxoxoxo', side: 'x..x..x...x..x..', kickS: 'x..xx..xx..xx..x', congaT: '..o...o...o...o.', congaO: '......x.......xx' }, { shakeD: 'XoxoXoxoXoxoXoxo', side: 'x..x..x...x..x..', kick: 'x..xx..xx..xx..x', congaT: 'x.o...o.x.o...o.', congaO: '......xx......xx', cow: 'x.......x...x...' }, { shakeD: 'XxxxXxxxXxxxXxxx', kick: 'x..xx..xx..xx..x', bdrumS: '....X.......X...', snare: 'x..x.x.xx.x.x.xx', tambS: 'xxxxxxxxxxxxxxxx', cow: 'x.x..x.xx.x.x..x' }],
     fill: { quinto: '........xx.xx.xx', congaO: '..........x..x..', snare: '........xoxxxxxx' }, safe: { shakeD: 'x.o.x.o.x.o.x.o.', cabasa: '..x...x...x...x.', clave: '................' } },
   /* Volcano Stage: two guitars, organ, bass and drums */
-  rock: { name: 'Rock', dg: .7, parts: [
+  rock: { name: 'Rock', g: .62, dg: .7, parts: [
     { r: 'bass', i: 'ebass', s: 'riff', p: 'x.x.xxx.x.x.xxx.', lo: 28, v: .88 }, { r: 'comp', i: 'mutegtr', s: 'chug', p: 'x.xxx.xxx.xxx.xx', lo: 40, v: .6, to: 1 }, { r: 'comp', i: 'dist', s: 'power', p: 'X.....X...X.....', lo: 40, v: .74, from: 1 }, { r: 'comp', i: 'dist2', s: 'power', p: 'X..X..X...X.x...', lo: 40, v: .74, from: 2 },
     { r: 'pad', i: 'rockorg', n: 3, lo: 57, hi: 76, v: .4, from: 1 }, { r: 'counter', i: 'strings', oct: 12, v: .4, from: 2 }, { r: 'lead', i: 'odlead', v: .86, g: 1.7 }, { r: 'lead', i: 'odlead', harm: 1, v: .56, g: 1.5, from: 3 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 57, hi: 72, v: .46, from: 3 }],
     drums: [{ hat: 'x...x...x...x...', kickS: 'x.......x.......' }, { kick: 'X.....x.x.......', snare: '....X.......X...', hatH: 'x.x.x.x.x.x.x.x.' }, { kickH: 'X.x...x.X.x.....', snareH: '....X.......X...', hatO: 'x...x...x...x...', ghost: '.......o.o......' }, { kickH: 'X.xxx.x.X.xxx.xx', snareH: '....X.......X..x', rideB: 'x...x...x...x...', crash: 'x...............' }],
     fill: { snareH: '........x.xxxx..', htom: '............x...', ltom: '..............xx', kickH: '........x...x...' }, safe: { hatO: 'x...x...x...x...', hat: '..x...x...x...x.', clap: '....x.......x...' } },
   /* Frost Cathedral: a minuet for harpsichord, recorder, oboe and strings */
-  baroque: { name: 'Baroque', parts: [
+  baroque: { name: 'Baroque', g: 1.2, parts: [
     { r: 'bass', i: 'harpsi', s: 'walkq', lo: 36, v: .62 }, { r: 'bass', i: 'strings', s: 'pedal', lo: 36, v: .42, from: 1 }, { r: 'comp', i: 'harpsi', s: 'figured', n: 3, lo: 55, hi: 72, v: .5 }, { r: 'pad', i: 'strings', n: 3, lo: 55, hi: 74, v: .26, from: 1 },
     { r: 'counter', i: 'oboe', v: .54, from: 1 }, { r: 'lead', i: 'recorder', oct: 12, v: .7 }, { r: 'lead', i: 'harpsi', v: .4 }, { r: 'lead', i: 'strings', v: .5, from: 2 }, { r: 'guide', i: 'horn', lo: 55, hi: 70, v: .32, from: 3 }],
     drums: [{}, { sleigh: 'o...........' }, { sleigh: 'x...o...o...', timpani: '' }, { sleigh: 'x...x...x...', bdrumS: 'x...........' }],
     drums4: [{}, { sleigh: 'o.......o.......' }, { sleigh: 'x...o...x...o...' }, { sleigh: 'x...x...x...x...', bdrumS: 'x.......o.......' }],
     fill: {}, safe: { triM: 'o...........' }, safe4: { triM: 'o.......o.......' } },
   /* the Frozen Organist: full organ, choir and bells */
-  organ: { name: 'Organ and choir', dg: .8, parts: [
+  organ: { name: 'Organ and choir', g: .9, dg: .8, parts: [
     { r: 'bass', i: 'organ', s: 'pedal', lo: 31, v: .8 }, { r: 'comp', i: 'organ', s: 'toccata', n: 3, lo: 60, hi: 84, v: .5 }, { r: 'pad', i: 'choir', n: 3, lo: 55, hi: 74, v: .44, from: 1 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 55, hi: 70, v: .5, from: 1 }, { r: 'bass', i: 'spic', s: 'ost', lo: 36, v: .55, from: 2 },
     { r: 'lead', i: 'organ', v: .86, g: 1.5 }, { r: 'lead', i: 'trumpet', v: .7, g: 1.2, from: 2 }, { r: 'lead', i: 'tbell', v: .34, from: 2, strong: 1 }, { r: 'counter', i: 'horn', v: .5, from: 1 }],
     drums: [{}, { bdrumS: 'x.......o.......', sleigh: 'x...x...x...x...' }, { bdrum: 'x.......x.....x.', sleigh: 'x...x...x...x...', msnareS: '....x.......x.oo' }, { bdrum: 'X.....x.X.....x.', msnare: 'o.ooX.ooo.ooX.oo', taiko: 'X...............' }],
     fill: { msnare: '........oooxxxXX', bdrum: '........x...x...' }, safe: { sleigh: 'x...x...x...x...' } },
   /* Starlight Arcade: a sound chip with three voices and noise */
-  chip: { name: 'Chiptune', parts: [
+  chip: { name: 'Chiptune', g: 0.6, parts: [
     { r: 'bass', i: 'tri', s: 'octaves', lo: 36, v: .62 }, { r: 'comp', i: 'sq12', s: 'arp16', n: 3, lo: 64, hi: 88, v: .52 }, { r: 'counter', i: 'sq50', v: .5, from: 1 }, { r: 'guide', i: 'sq50', lo: 60, hi: 74, v: .34, from: 2 }, { r: 'lead', i: 'sq25', oct: 0, v: .92 }, { r: 'lead', i: 'sq50', harm: 1, v: .5, from: 2 }, { r: 'lead', i: 'glock', oct: 12, v: .3, from: 3 }],
     drums: [{ ch: 'x...x...x...x...' }, { ck: 'X.....x.x.......', cs: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.' }, { ck: 'X..x..x.X.x.....', cs: '....X.......X..o', ch: 'xoxoxoxoxoxoxoxo' }, { ck: 'X..xX.x.X..xX.x.', cs: '....X..o....X.xx', ch: 'xoxoxoxoxoxoxoxo', co: '..x...x...x...x.' }],
     fill: { cs: '........xxxxXXXX' }, safe: { hat: 'x.o.x.o.x.o.x.o.', clap: '....x.......x...' } },
   /* the castle: strings that never rest, brass, choir and big drums */
-  castle: { name: 'Orchestra and choir', dg: .6, parts: [
+  castle: { name: 'Orchestra and choir', g: .79, dg: .6, parts: [
     { r: 'bass', i: 'spic', s: 'ost', lo: 36, v: .8 }, { r: 'bass', i: 'trombone', s: 'pedal', lo: 38, v: .5, from: 1 }, { r: 'bass', i: 'tuba', s: 'march', lo: 34, v: .6, from: 2 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 60, hi: 76, v: .56 }, { r: 'pad', i: 'choir', n: 3, lo: 55, hi: 74, v: .46, from: 1 }, { r: 'pad', i: 'strings', n: 3, lo: 58, hi: 77, v: .3, from: 2 },
     { r: 'counter', i: 'strings', oct: 12, v: .5, from: 1 }, { r: 'lead', i: 'horn', v: .86, oct: 0, g: 1.2 }, { r: 'lead', i: 'trumpet', v: .78, g: 1.15, from: 1 }, { r: 'lead', i: 'choir', oct: 0, v: .4, from: 2 }, { r: 'lead', i: 'organ', v: .4, from: 3 }],
     drums: [{ taiko: 'x.........o.....' }, { taiko: 'X.....x...x.....', taikoH: '............o.o.', msnareS: '..oo..oo..oo..oo' }, { taiko: 'X.....x...x..x..', taikoH: '...x....x...x.xx', msnare: 'o.oxo.oxo.oxo.xx' }, { taiko: 'X..x..X..x..X.x.', taikoH: '..x..x..x..x..xx', msnare: 'XooxXooxXooxXxXx', bdrum: 'X.......X.......' }],
@@ -108,7 +108,11 @@ const Band = {
     this.home = homeFor(this.key, 30, 36); this.ctx = keyCtx(this.key, this.home);
     this.form = S.form.map(sec => Object.assign({}, sec, { lead: parseLead(sec.lead), counter: parseLead(sec.counter), bassline: parseLead(sec.bass) }));
     this.plan = opts.plan || (bar => this.loopSpec(bar)); this.cache = {}; this.mem = {}; this.next = 0; this.seed = 11; this.startA = c.currentTime + (opts.delay || .18);
-    Orch.need(this.list(S)); if (S.loop !== false) setTimeout(() => { if (this.playing && this.song === S) Orch.need(['win', 'lose', 'levelup'].reduce((a, k) => a.concat(this.list(BAND_SONGS[k])), [])); }, 6000); Mix.fresh();   /* jingles */ if (Snd.music && Snd.music.gain) Snd.music.gain.value = Snd.MUSIC * (S.g || this.kit.g || 1); this.playing = true; clearInterval(this.timer); this.timer = setInterval(() => this.pump(), 40); this.pump(); return true;
+    Orch.need(this.list(S)); Mix.fresh();
+    // the jingles must be ready the moment a fight ends
+    if (S.loop !== false) setTimeout(() => { if (this.playing && this.song === S) Orch.need(['win', 'lose', 'levelup'].reduce((a, k) => a.concat(this.list(BAND_SONGS[k])), [])); }, 6000);
+    if (Snd.music && Snd.music.gain) Snd.music.gain.value = Snd.MUSIC * (S.g || this.kit.g || 1);
+    this.playing = true; clearInterval(this.timer); this.timer = setInterval(() => this.pump(), 40); this.pump(); return true;
   },
   formLen() { let t = 0; this.form.forEach(s => t += s.chords.length); return t; },
   /* bar n of the song: { sec, bar } */

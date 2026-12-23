@@ -1,13 +1,11 @@
 /* ==== BASE: the interface kit every screen uses. Frames are 9-slice pixel art from tools/pixel/ui/kit.py ==== */
-@font-face { font-family: 'Pixelify Sans'; font-weight: 400 500; font-display: swap; src: url(../assets/fonts/pixelify-sans-latin-400-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Pixelify Sans'; font-weight: 600; font-display: swap; src: url(../assets/fonts/pixelify-sans-latin-600-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Pixelify Sans'; font-weight: 700 900; font-display: swap; src: url(../assets/fonts/pixelify-sans-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: Quest; font-weight: 100 900; font-display: swap; size-adjust: 112%; src: url(../assets/fonts/jersey-15-latin-400-normal.woff2) format('woff2'); }   /* Jersey 15: a pixel font in which C is not O and 2 is not 8 */
 @font-face { font-family: Nunito; font-weight: 400 700; font-display: swap; src: url(../assets/fonts/nunito-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: Nunito; font-weight: 800 900; font-display: swap; src: url(../assets/fonts/nunito-latin-800-normal.woff2) format('woff2'); }
 :root {
   --ink: #17122b; --panel: #241b45; --panel2: #3a2d6b; --line: #f3e3b3; --gold: #ffcf5c; --gold-d: #b9771a; --paper: #fbf5e4;
   --text: #f7f1ff; --muted: #b9aee0; --good: #2fa55a; --good-l: #7ee79b; --bad: #d6383f; --bad-l: #ff9a9a; --info: #5cc8ff;
-  --f-px: 'Pixelify Sans', ui-monospace, monospace; --f-txt: Nunito, ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --f-px: Quest, ui-monospace, monospace; --f-txt: Nunito, ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   --sat: env(safe-area-inset-top); --sar: env(safe-area-inset-right); --sab: env(safe-area-inset-bottom); --sal: env(safe-area-inset-left);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

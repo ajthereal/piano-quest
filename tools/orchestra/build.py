@@ -271,6 +271,12 @@ def main():
     with ProcessPoolExecutor(2) as ex:
         for name, d, size, sec, note in list(ex.map(notes, jobs)) + list(ex.map(hits, hj)):
             data[name] = d; tot += size; print(f'{name:10} {size / 1024:6.0f} KB {sec:5.1f}s  {note[:150]}')
+    # true pitches, measured from the finished samples (tools/check/tune.py): some libraries label their notes wrongly or play a little sharp
+    fix = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tune.json')))
+    for n, t in fix.items():
+        for row in data.get(n, {}).get('notes', []):
+            k = f'{row[0]:g}'
+            if k in t: row[0] = t[k]
     body = ',\n'.join(f' {json.dumps(k)}: {json.dumps(v, separators=(",", ":"))}' for k, v in sorted(data.items()))
     open(data_file, 'w').write('/* ==== ORCHESTRA DATA: made by tools/orchestra/build.py, do not edit by hand ====\n   notes: [midi, start, length, ms until it speaks]. hits: key: [start, length] (seconds in assets/orchestra/<name>.mp3) */\n\'use strict\';\nconst ORCHESTRA = {\n' + body + '\n};\n')
     print(f'{tot / 1e6:.1f} MB')
