@@ -16,8 +16,8 @@ window.addEventListener('error', e => { try { UI.toast('Something went wrong: ' 
   });
   setTimeout(() => { const l = $('#loading'); if (l && !ready) l.hidden = false; }, 1000);
   Paint.mount({
-    scene: 'title', span: 200, place: () => {
-      const b = $('.p-arena').getBoundingClientRect(), r = Paint.root.getBoundingClientRect(), x = b.left - r.left + b.width / 2, y = b.bottom - r.top - 10;
+    scene: 'title', span: 200, lift: innerWidth > innerHeight && innerHeight > 600 ? 70 : 10, place: () => {
+      const b = $('.p-arena').getBoundingClientRect(), r = Paint.root.getBoundingClientRect(), x = b.left - r.left + b.width / 2, y = b.bottom - r.top - (innerWidth > innerHeight && innerHeight > 600 ? 70 : 10);
       Paint.at('hero', x - 22 * Stage.px, y, { spr: heroBattleId() }); Paint.at('pet', x + 18 * Stage.px, y, { spr: 'kitten' });
     }
   });
