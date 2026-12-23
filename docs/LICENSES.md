@@ -12,6 +12,9 @@ Cut into single notes, tuned and encoded again as MP3 by `tools/orchestra/build.
 
 CC BY 3.0 requires the credit for Fluid R3: the author, the licence and that we changed it. Keep it on the Credits screen.
 
+## Recordings the microphone's ear learned from (`js/audio/ear-data.js`)
+Not in the game. Only measurements of them (34 numbers for each note) went into the small decision trees, made by `tools/ear`: a Steinway from VCSL (CC0), and the pianos of Fluid R3 (CC BY 3.0), MusyngKite and FatBoy (both CC BY-SA 3.0) from github.com/gleitz/midi-js-soundfonts.
+
 ## Fonts
 - **Jersey 15** (the pixel font, by The Soft Type Project Authors) and **Nunito** (`assets/fonts`): SIL Open Font License 1.1, texts in `JERSEY-OFL.txt` and `NUNITO-OFL.txt`.
 - **Bravura** music font outlines in `js/music/glyphs.js`: SIL Open Font License 1.1, text in `BRAVURA-OFL.txt`.
