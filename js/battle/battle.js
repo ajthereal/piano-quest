@@ -295,8 +295,20 @@ const Battle = {
     Stage.freeze(size > 1 ? 90 : big ? 55 : 32); Stage.shake(size > 1 ? 4 : big ? 2 : 1, size > 1 ? 260 : 100);
     FX.hit(this.mon, size || (big ? 1 : 0), big ? 'gold' : g === 'half' || g === 'octave' ? 'orange' : 'cyan');
     this.mon.play('hurt').lunge(size > 1 ? 10 : big ? 6 : 4, 170).flash('#ffffff', big ? 55 : 35);
-    FX.text(dmg, this.mon.x + (Math.random() - 0.5) * 30, Math.min(this.mon.tall, 70) * 0.75 + Math.random() * 10, { color: big ? 'gold' : g === 'half' || g === 'octave' ? 'orange' : 'white', size: size > 1 ? 18 : big ? 14 : 11 });
+    this.damage(dmg, big ? 'gold' : g === 'half' || g === 'octave' ? 'orange' : 'white', size > 1 ? 18 : big ? 14 : 11);
     this.sfx(size > 1 ? 'big' : 'hit');
+  },
+  /* damage numbers stand beside the head, never on the face. Hits close together add up into one growing number;
+     after a pause the next one takes the other side */
+  damage(n, color, size) {
+    const now = performance.now(), last = this.num;
+    if (last && now - last.at < 400 && FX.list.indexOf(last.e) >= 0) {
+      last.at = now; last.sum += n; last.e.str = last.sum; last.e.t = 90; last.e.size = Math.max(last.e.size, size, 14); if (color === 'gold') last.e.color = color;
+      return;
+    }
+    const mon = this.mon, a = $('#arena').getBoundingClientRect(), edge = Stage.worldX(a.right - $('.battle').getBoundingClientRect().left);
+    const off = mon.wide / 2 + 9, side = this.numSide = -(this.numSide || 1), x = side > 0 && mon.x + off + 14 < edge ? mon.x + off : mon.x - off;
+    this.num = { at: now, sum: n, e: FX.text(n, x, Math.min(mon.tall, 84) * 0.8, { color, size, ms: 950 }) };
   },
   /* the gathered magic goes out: at the end of its phrase, or at once when it finishes the enemy off */
   release(id, worked) {
@@ -305,7 +317,7 @@ const Battle = {
     this.hero.play('cast_release');
     if (!worked) {   // the notes fall; what each one already did to the enemy stays done
       FX.fizzle(this.hero, 8); FX.text('Fizzle...', this.hero.x, this.hero.tall + 8, { color: 'grey', size: 12 }); Stage.dim(0, 500);
-      if (dmg) { this.air -= dmg; FX.text(dmg, this.mon.x, this.mon.tall * 0.6, { color: 'grey', delay: 200 }); }
+      if (dmg) { this.air -= dmg; this.after(200, () => this.damage(dmg, 'grey', 11)); }
       return;
     }
     if (a.heal) { FX.heal(this.hero); if (!m.dmg) FX.rise(); }
@@ -384,7 +396,7 @@ const Battle = {
     const at = (beat, fn) => Play.at(beat, () => { if (this.tok === tok && this.turnTok === turn && this.active && !this.ending) fn(); });
     // wind up: a BIG one is announced as soon as the band starts
     at(big ? bar * meter : hit - 1, () => {
-      if (kind === 'dizzy') { this.fx.stun--; this.say(`${this.e.name} is dizzy and misses the turn!`); FX.text('Dizzy', this.mon.x, this.mon.tall * 0.8, { color: 'gold', size: 12 }); this.paint(); return; }
+      if (kind === 'dizzy') { this.fx.stun--; this.say(`${this.e.name} is dizzy and misses the turn!`); FX.text('Dizzy', this.mon.x, Math.min(this.mon.tall, 90) + 6, { color: 'gold', size: 12 }); this.paint(); return; }
       this.turn++;
       this[big ? 'say' : 'chat'](big ? `Watch out! ${this.e.name} is filling up with noise...` : `${this.e.name} attacks!`);
       if (big) { const ms = (hit - Play.beat(performance.now())) * msb; FX.charge(this.mon, Math.max(200, ms - 300)); this.mon.flash('#ff4dc4', 160).hop(8, 300); FX.text('!', this.mon.x, Math.min(this.mon.tall, 90) + 6, { color: 'red', size: 20, ms: Math.max(400, ms - 200) }); }
