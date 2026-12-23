@@ -224,6 +224,10 @@ const Staff = {
       list.forEach(p => { s += `<text class="nname g-bar" data-bar="${p.bar}" x="${d.info.get(p).x}" y="${y}" text-anchor="middle">${stepName(p.d, p.alter)}</text>`; });
       if (above) min = y - 17; else max = y + 6;
     }
+    if (opts.count) {   // beat numbers under the notes (the first lesson)
+      ps.filter(p => !p.rest && !p.cont).forEach(p => { s += `<text class="nname count g-bar" data-bar="${p.bar}" data-i="${p.i}" x="${d.info.get(p).x}" y="${max + 19}" text-anchor="middle">${opts.count(p)}</text>`; });
+      max += 26;
+    }
     return { svg: s, min, max };
   },
   /* both staves of one stretch of music, ready to stack */

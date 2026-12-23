@@ -225,3 +225,28 @@
 .rc-note { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .9rem; }
 .rc-note .staff { width: 210px; height: 120px; max-height: none; }
 @media (max-height: 520px) { .ov.result h2 { margin: 0; } .ov.result p { margin: 2px 0; } .rc-note .staff { height: 72px; width: 120px; } .rc-top .stars { font-size: 1.4rem; } }
+
+/* the first lesson (js/learn/lesson.js): its card sits where the magic buttons will be */
+.battle > .magic.lesson-card { align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 760px; justify-self: center; padding: 2px 6px; border-width: 8px; border-image-width: 8px; min-height: 88px; }
+.ls-main { flex: 1 1 0; min-width: 0; text-align: center; }
+.ls-main p { margin: 0; line-height: 1.25; text-wrap: balance; }
+.ls-text { font-size: 1.2rem; font-weight: 800; }
+.ls-sub { font-size: 1rem; color: var(--muted); } .ls-sub:empty { display: none; }
+.lesson-card .btn { flex: 0 0 auto; min-height: 44px; }
+.ls-dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 4px; }
+.ls-dots i { width: 10px; height: 10px; background: #2c2456; box-shadow: 0 0 0 2px var(--line); }
+.ls-dots i.on { background: var(--gold); } .ls-dots i.done { background: var(--good-l); }
+.battle.lesson #beatbar { visibility: hidden; }
+.battle.lesson .kw { color: transparent; }
+.battle.lesson .kb.mark { box-shadow: 0 0 0 2px var(--gold), 0 0 10px 3px var(--gold); }
+.battle.lesson .staff .ghost ellipse { fill: #c3d2f5; stroke: #4c5fa6; }
+.battle.lesson .staff .ghost .ledger { stroke: #4c5fa6; } .battle.lesson .staff .ghost text { fill: #4c5fa6; }
+.staff .count { fill: #6a6485; } .staff .count.lit { fill: #1d8a46; font-size: 25px; }
+@media (max-width: 600px) { .ls-text { font-size: 1.05rem; } .ls-sub { font-size: .95rem; } .lesson-card .btn { font-size: .95rem; white-space: normal; width: 76px; padding: 0 2px; line-height: 1.1; } }
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle > .magic.lesson-card { min-height: 0; gap: 6px; padding: 0 2px; }
+  .ls-text { font-size: .95rem; } .ls-sub { font-size: .9rem; } .ls-dots { margin-bottom: 2px; } .ls-dots i { width: 7px; height: 7px; }
+  .lesson-card .btn { font-size: .9rem; white-space: normal; width: 70px; padding: 0 2px; line-height: 1.1; }
+}
+.battle.lesson #intent { visibility: hidden; }
+.battle.lesson .msg:empty { visibility: hidden; }

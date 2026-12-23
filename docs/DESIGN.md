@@ -98,6 +98,8 @@ Scenes: `js/data/scenes.js` lists `SCENE_ART[id] = { ground, layers: [...], par:
 ## 6. Battle screen
 Full-screen scene. Top: pause, area name, mic. Name plates in the top corners, never over a character. A one-line message between them. Characters stand in the middle, whole bodies visible. Below: gems and magic buttons in one row, then the sheet of music (as large as possible: it is the point of the game), then on-screen keys only when needed. Hits land on the beat: hit-stop, spark, number, shake for big ones. Colour is never the only sign: a right note gets a small star, a wrong one a cross and a ghost of the note that was played.
 
+**The first lesson** (`js/learn/lesson.js`): a new bard's first fight starts with five small steps on C D E against a sleeping enemy (waiting mode, no letter names, help only when needed). Bards who read some notes get one card and one line. Practice has "First lesson" to see it again.
+
 ## 7. Look
 Pixel characters and scenery; calm night-blue and gold interface like an old storybook.
 Tokens: ink `#17122b`, panel `#241b45`, panel light `#3a2d6b`, line `#f3e3b3`, gold `#ffcf5c`, gold dark `#b9771a`, paper `#fbf5e4`, text `#f7f1ff`, muted `#b9aee0`, good `#2fa55a`, bad `#d6383f`, info `#5cc8ff`.

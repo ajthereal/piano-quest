@@ -133,5 +133,7 @@ const Keys = {
     return true;
   }
 };
-function keysWanted() { if (typeof Midi !== 'undefined' && Midi.state === 'on') return false;   // a real piano is plugged in
+function keysWanted() {
+  if (Play.active && Play.cfg.needKeys && Play.cfg.needKeys()) return true;   // the first lesson shows the key to play
+  if (typeof Midi !== 'undefined' && Midi.state === 'on') return false;   // a real piano is plugged in
   return Store.d.keys === 'always' || (Store.d.keys === 'auto' && Mic.state !== 'on'); }

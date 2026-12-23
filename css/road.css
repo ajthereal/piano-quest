@@ -289,3 +289,4 @@
   .rp-paper { position: static; background: #fff; padding: 0; display: block; }
   .rp-sheet { max-width: none; padding: 0; } .rp-acts, .rp-msg { display: none; }
 }
+.pc-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; flex: 0 0 auto; }
