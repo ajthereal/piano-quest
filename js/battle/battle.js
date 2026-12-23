@@ -32,7 +32,7 @@ const Battle = {
     this.queue = 'attack'; this.casting = null; this.combo = 0;
     Wake.req();
     const where = arc ? `Arcade · Wave ${arc.wave} · ${w.name}` : w.areas[n.area].name;
-    UI.show(`<div class="screen battle${n.boss ? ' boss-fight' : ''}">
+    UI.show(`<div class="screen battle${n.boss ? ' boss-fight' : ''}${n.hand === 'A' || n.hand === 'B' ? ' two-hands' : ''}">
       <button class="btn small ghost b-pause" id="bPause" aria-label="Pause">${pxIcon('pause')}<span>Pause</span></button>
       <div class="plate b-hero"><div class="np-name"><b>${esc(Store.d.name)}</b> <small>Lv ${Store.d.level}</small></div>${arc ? `<div class="hearts" id="hearts">${Arcade.heartsHtml()}</div><div class="np-score num" id="score">${Arcade.run.score.toLocaleString()} points</div>` : '<div class="hpbar" id="pHp"><s></s><i></i></div><div class="np-sub num" id="pHpTxt"></div>'}<div class="auras" id="auras"></div></div>
       <div class="b-mid"><span class="area-name">${where}</span><div class="msg win" id="bMsg" aria-live="polite"></div></div>
@@ -90,13 +90,13 @@ const Battle = {
     const root = $('.battle'), box = $('#staffBox'); if (!root || !box || !this.n) return;
     const H = root.clientHeight, chrome = $('#spell').offsetHeight - box.offsetHeight, keys = $('#keysBox').offsetHeight, magic = $('#magic').offsetHeight;
     const grand = this.n.hand === 'A' || this.n.hand === 'B', phone = innerHeight > innerWidth && innerWidth < 600;
-    const least = (grand ? keys ? 190 : 230 : keys ? 160 : 190) * Math.min(1, H / 820);
+    const least = (grand ? keys ? 202 : 230 : keys ? 160 : 190) * Math.min(1, H / 820);
     let h;
     if (short) h = Math.max(grand ? 130 : 96, H - magic - keys - chrome - 24);   // a phone on its side: the music has its own column
     else {
       const top = $('#arena').offsetTop, hero = top + ((this.hero ? this.hero.tall : 44) + 6) * Stage.px;   // the bard never goes under a plate
       const mon = top + ((this.mon ? this.mon.tall : 64) + 8) * Stage.px;
-      const floor = Math.max(hero, phone ? Math.min(mon, H * (this.n.boss ? 0.45 : 0.38)) : mon);
+      const floor = Math.max(hero, phone ? Math.min(mon, H * (keys > 90 ? 0.33 : 0.38)) : mon);
       const rest = magic + keys + chrome + 34, cap = phone ? H : H * (grand ? 0.36 : 0.3);
       h = Math.min(Math.max(least, Math.min(cap, H - floor - rest)), H - hero - rest);
     }

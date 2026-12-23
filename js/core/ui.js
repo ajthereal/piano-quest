@@ -73,11 +73,55 @@ const Keys = {
       cb(+k.dataset.m, performance.now());
     }));
   },
+  /* the old fixed ranges: screens that are not playing a phrase */
   range(clef) {
     const narrow = innerWidth < 600;
     if (clef === 'bass') return [43, 64];
     if (clef === 'grand') return narrow ? [48, 76] : [43, 84];
     return narrow ? [59, 79] : [57, 84];
+  },
+  /* white keys are counted like notes on the staff: d = octave * 7 + letter */
+  white: m => (Math.floor(m / 12) - 1) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][m % 12],
+  span(midis) {
+    const black = m => [1, 3, 6, 8, 10].indexOf(m % 12) >= 0;
+    return midis.length ? [Math.min(...midis.map(m => Keys.white(black(m) ? m - 1 : m))), Math.max(...midis.map(m => Keys.white(black(m) ? m + 1 : m)))] : null;
+  },
+  /* only the keys this player needs, big enough for a finger.
+     o: { hands: ['L','R'], level, key, midis: { L: [], R: [] } (the notes coming up), position: true for five-finger battles } */
+  fitted(box, o, cb) {
+    const phone = Math.min(innerWidth, innerHeight) < 560, least = phone ? 38 : 48, most = phone ? 62 : 74;
+    const W = box.clientWidth || innerWidth, fit = Math.max(5, Math.floor((W - 8) / least)), count = s => s[1] - s[0] + 1;
+    const prev = box._segs || {}, two = o.hands.length > 1;
+    const segFor = (h, pad) => {
+      const need = Keys.span(o.midis[h]);
+      if (o.position) {   // the five-finger position, and a key on each side of it
+        const r = Composer.rangeOf(o.level, h, o.key);
+        return [Math.min(r[0] - pad, need ? need[0] : 99), Math.max(r[1] + pad, need ? need[1] : 0)];
+      }
+      const old = prev[h];
+      if (old && (!need || need[0] >= old[0] && need[1] <= old[1])) return old.slice();   // the keys stay still while they can
+      const r = Composer.rangeOf(Math.max(3, o.level || 3), h, o.key), n = need || [r[0], r[0] + 4];
+      const size = Math.max(n[1] - n[0] + 1, two ? 5 : Math.min(fit, 10)), lo = n[0] - Math.floor((size - n[1] + n[0] - 1) / 2);
+      return [lo, lo + size - 1];
+    };
+    let segs = o.hands.map(h => segFor(h, 1));
+    box._segs = {}; o.hands.forEach((h, i) => { box._segs[h] = segs[i]; });
+    let names = o.hands.map(h => h === 'L' ? 'left' : 'right'), rows = false;
+    if (two) {
+      const all = [Math.min(segs[0][0], segs[1][0]), Math.max(segs[0][1], segs[1][1])];
+      if (count(all) <= fit && count(all) <= count(segs[0]) + count(segs[1]) + 4) { segs = [all]; names = []; }   // one keyboard over both hands
+      else {
+        if (o.position && count(segs[0]) + count(segs[1]) > fit) segs = o.hands.map(h => segFor(h, 0));
+        rows = count(segs[0]) + count(segs[1]) > fit;
+      }
+    }
+    const sig = JSON.stringify([segs, rows, W]);
+    if (box.dataset.sig === sig && box.firstChild) return false;
+    box.dataset.sig = sig;
+    const widest = Math.max(...segs.map(count));
+    box.innerHTML = `<div class="kbds${rows ? ' rows' : ''}">${segs.map((s, i) => `<div class="kbd" style="${rows ? `width:${100 * count(s) / widest}%;max-width:${count(s) * most}px` : `flex:${count(s)} 1 0;max-width:${count(s) * most}px`}">${names.length > 1 ? `<small>${names[i]}</small>` : ''}${Keys.html(stepMidi(s[0], 0), stepMidi(s[1], 0))}</div>`).join('')}</div>`;
+    Keys.bind(box, cb);
+    return true;
   }
 };
 function keysWanted() { return Store.d.keys === 'always' || (Store.d.keys === 'auto' && Mic.state !== 'on'); }

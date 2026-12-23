@@ -56,10 +56,22 @@ const Play = {
   },
   keysVisible() {
     const kb = $('#keysBox'); if (!kb) return;
-    const clef = this.clef || 'treble', cable = typeof Midi !== 'undefined' && Midi.state === 'on';
-    if (keysWanted() && !cable) {
-      if (kb.dataset.clef !== clef) { const [lo, hi] = Keys.range(clef); kb.innerHTML = Keys.html(lo, hi); kb.dataset.clef = clef; Keys.bind(kb, (m, t) => this.input(m, t, 'tap')); }
-    } else { kb.innerHTML = ''; kb.dataset.clef = ''; }
+    const press = (m, t) => this.input(m, t, 'tap');
+    if (!keysWanted()) { kb.innerHTML = ''; kb.dataset.sig = ''; kb._segs = null; return; }
+    if (!this.active) {
+      const [lo, hi] = Keys.range(this.clef || 'treble'); kb.innerHTML = Keys.html(lo, hi); kb.dataset.sig = ''; Keys.bind(kb, press); return;
+    }
+    const tall = kb.offsetHeight;
+    if (Keys.fitted(kb, this.keyNeed(), press)) { this.hinted = null; if (tall && kb.offsetHeight !== tall && typeof Stage !== 'undefined' && Stage.cv) Stage.layout(); }
+  },
+  /* which keys the music on the sheet asks for */
+  keyNeed() {
+    const def = this.cfg.def, clef = this.clef || 'treble';
+    const hands = def.hand === 'R' ? ['R'] : def.hand === 'L' ? ['L'] : def.hand ? ['L', 'R'] : clef === 'grand' ? ['L', 'R'] : clef === 'bass' ? ['L'] : ['R'];
+    const recs = this.view === 'page' && this.shown && !def.script ? [this.shown] : this.plan.phrases.filter(r => !this.doneRecs.has(r)).slice(0, 2);
+    const midis = { L: [], R: [] };
+    recs.forEach(r => [['R', r.ph.rh], ['L', r.ph.lh]].forEach(([h, ns]) => (ns || []).forEach(n => { if (!n.rest) midis[h].push(n.midi); })));
+    return { hands, level: def.level || 1, key: this.cfg.key, midis, position: !def.script && def.level <= 2 };
   },
   cls: g => g === 'miss' || g === 'wrong' ? 'bad' : g === 'half' || g === 'octave' ? 'half' : 'good',
   /* the one word said after a note */
@@ -153,7 +165,7 @@ const Play = {
     const x = this.cfg.onCast && this.cfg.onCast(rec);
     if (x) this.plan.recast(rec, x);
   },
-  setClef(clef) { if (clef !== this.clef) { this.clef = clef; const kb = $('#keysBox'); if (kb) kb.dataset.clef = ''; this.keysVisible(); } },
+  setClef(clef) { this.clef = clef; this.keysVisible(); },
   /* ---- scroll view (stages 4-5): a strip that moves under a fixed play line ---- */
   scrollRender(beat, again) {
     const box = $('#staffBox'); if (!box) return;
@@ -320,6 +332,10 @@ const Play = {
       Staff.head(box, this.rendered.r, e.beat - this.rendered.rec.start);
       if (this.rendered.script) this.rowLight(this.rendered.r, e.beat - this.rendered.rec.start);
       box.querySelectorAll('.note.ev' + e.id).forEach(el => el.classList.add('now'));
+    }
+    if (this.cfg.showKey && this.hinted !== e.id) {
+      this.hinted = e.id;
+      $$('#keysBox [data-m]').forEach(k => k.classList.toggle('hint', e.midis.indexOf(+k.dataset.m) >= 0));
     }
   },
   /* why nothing was heard, in plain words */

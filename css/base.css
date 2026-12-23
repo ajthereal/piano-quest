@@ -77,6 +77,12 @@ input[type=range]::-webkit-slider-runnable-track { height: 10px; background: var
 /* on-screen piano */
 .keys { position: relative; height: 96px; } .kw, .kb { position: absolute; top: 0; padding: 0; border: 2px solid var(--ink); touch-action: none; }
 .kw { height: 100%; background: linear-gradient(#fff 0 82%, #d9d2ea 82%); color: #7a6fa0; font: 600 .8rem var(--f-px); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; }
+.kbds { display: flex; gap: 12px; justify-content: center; align-items: flex-end; width: 100%; }
+.kbds.rows { flex-direction: column; align-items: center; gap: 4px; } .kbds.rows .keys { height: 58px; }
+.kbd { min-width: 0; position: relative; }
+.kbd small { display: block; text-align: center; font: 600 .95rem/1 var(--f-px); color: var(--gold); text-shadow: 0 1px 0 var(--ink); padding: 0 0 2px; }
+.kw.hint, .kb.hint { background: #5cc8ff; box-shadow: 0 0 12px 3px #5cc8ff; }
+.kw.hint::before { content: '\25BC'; position: absolute; left: 0; right: 0; top: 46%; color: #17122b; font-size: 1rem; text-align: center; }
 .kb { height: 60%; background: linear-gradient(#3a2f5a 0 12%, #17122b 12% 86%, #2a2146 86%); z-index: 2; } .kw.down { background: var(--gold); } .kb.down { background: var(--gold-d); }
 
 @media (max-width: 520px) { html, body { font-size: 15.5px; } .btn { font-size: 1.05rem; } .btn.big { font-size: 1.3rem; } h2 { font-size: 1.5rem; } .keys { height: 80px; } }
