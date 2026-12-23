@@ -163,9 +163,10 @@ const Play = {
       else { this.strip = st; st.size = this.sheetSize(); for (let k = 0; k < 6; k++) this.scrollMove(this.lastBeat || 0); this.strip = null; }   // paused: only scaled (the clef column settles its width)
       return;
     }
-    const was = this.rendered; if (was.size === this.sheetSize()) return;
+    const was = this.rendered, waits = box.classList.contains('waits'); if (was.size === this.sheetSize()) return;
     const lit = [...box.querySelectorAll('.count.lit')].map(e => e.dataset.i);
     if (was.script) this.showScript(true); else this.draw(...was.args);
+    if (waits) box.classList.add('waits');
     this.remark();
     lit.forEach(i => $$(`#staffBox .count[data-i="${i}"]`).forEach(e => e.classList.add('lit')));
     if (this.lastAt !== undefined) { Staff.head(box, this.rendered.r, this.lastAt); if (this.rendered.script) this.rowLight(this.rendered.r, this.lastAt); }
