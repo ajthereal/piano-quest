@@ -160,7 +160,7 @@ const Stage = {
     const g = this.g, iw = img.width; let x0 = Math.round((this.w - iw) / 2 - (this.cam.x - 240) * par) + this.shift;
     if (name === 'fg' && iw > this.w + 40) x0 = Math.max(this.w - iw, Math.min(0, x0));   // the branch in front keeps touching the edge of a narrow screen
     const lid = top > 0 ? this.lid(img, sc, name) : null;
-    const pic = name === 'fg' && (top > 0 || top + sc.h < this.h) ? this.soft(img, lid && lid.melt, top + sc.h < this.h) : img;
+    const own = lid && lid.pic || img, pic = name === 'fg' && (top > 0 || top + sc.h < this.h) ? this.soft(own, lid && lid.melt, top + sc.h < this.h) : own;
     // on a wider screen the picture goes on as in a mirror, so no edge shows
     const put = (x, flip) => {
       if (flip) { g.save(); g.translate(2 * x + iw, 0); g.scale(-1, 1); }
@@ -185,8 +185,13 @@ const Stage = {
       if (name === 'sky') L.melt = other > W * 0.04;
       else if (full > W * 0.5 || !/^(meadow[12]|bamboo|coast[12]|title)/.test(sc.id)) L.melt = true;
       else {
-        const keep = new Uint8Array(W * N), todo = []; for (let x = 0; x < W; x++) if (d[x * 4 + 3] > 40) { keep[x] = 1; todo.push(x); }
-        while (todo.length) { const i = todo.pop(), x = i % W; [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W].forEach(j => { if (j >= 0 && j < W * N && !keep[j] && d[j * 4 + 3] > 40) { keep[j] = 1; todo.push(j); } }); }
+        const keep = new Uint8Array(W * N), crumbs = [];
+        for (let x0 = 0; x0 < W; x0++) {
+          if (keep[x0] || d[x0 * 4 + 3] <= 40) continue; const todo = [x0], all = [x0]; keep[x0] = 1;
+          while (todo.length) { const i = todo.pop(), x = i % W; [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W].forEach(j => { if (j >= 0 && j < W * N && !keep[j] && d[j * 4 + 3] > 40) { keep[j] = 1; todo.push(j); all.push(j); } }); }
+          if (all.length < 160) { all.forEach(i => { keep[i] = 0; }); crumbs.push(...all); }   // one lost leaf at the edge would float in the air
+        }
+        if (crumbs.length) { const k = document.createElement('canvas'); k.width = W; k.height = img.height; const q = k.getContext('2d'); q.drawImage(img, 0, 0); crumbs.forEach(i => q.clearRect(i % W, Math.floor(i / W), 1, 1)); L.pic = k; }
         for (let i = 0; i < W * N; i++) if (!keep[i]) d[i * 4 + 3] = 0;
         g.putImageData(D, 0, 0); const m = document.createElement('canvas'); m.width = W; m.height = N; const q = m.getContext('2d'); q.translate(0, N); q.scale(1, -1); q.drawImage(c, 0, 0); L.crown = m;
       }
