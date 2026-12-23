@@ -7,13 +7,13 @@ const INST = {
   trem: { g: .4, pan: -.2, rev: .4, a: .06, r: .3, hold: 1 }, upright: { g: 1.05, pan: .05, rev: .1, a: .002, r: .12 }, flute: { g: .62, pan: .25, rev: .36, a: .02, r: .14, hold: 1 }, oboe: { g: .52, pan: .12, rev: .34, a: .015, r: .12, hold: 1 },
   clarinet: { g: .58, pan: .2, rev: .34, a: .015, r: .12, hold: 1 }, bassoon: { g: .7, pan: .15, rev: .28, a: .005, r: .1 }, horn: { g: .55, pan: -.32, rev: .46, a: .03, r: .25, hold: 1 }, trumpet: { g: .5, pan: .3, rev: .34, a: .01, r: .12, hold: 1 },
   tptstac: { g: .52, pan: .3, rev: .32, a: .002, r: .1 }, mute: { g: .5, pan: .18, rev: .26, a: .008, r: .12, hold: 1 }, trombone: { g: .52, pan: .36, rev: .36, a: .012, r: .14, hold: 1 }, tuba: { g: .85, pan: .2, rev: .26, a: .004, r: .12 },
-  harp: { g: .72, pan: .34, rev: .38, a: .002, r: .5, ring: 1.4 }, glock: { g: .4, pan: -.3, rev: .42, a: .001, r: .5, ring: 1.2 }, vibes: { g: .6, pan: -.22, rev: .3, a: .001, r: .4, ring: .9 }, marimba: { g: .75, pan: -.2, rev: .24, a: .001, r: .2, ring: .5 },
-  xylo: { g: .5, pan: -.25, rev: .26, a: .001, r: .2, ring: .4 }, tbell: { g: .5, pan: -.1, rev: .5, a: .002, r: .9, ring: 2.6 }, timpani: { g: .95, pan: -.05, rev: .4, a: .001, r: .4, ring: 1 }, organ: { g: .42, pan: 0, rev: .5, a: .012, r: .2, hold: 1 },
+  harp: { g: .72, pan: .34, rev: .38, a: .002, r: .5, ring: 1.4 }, glock: { lo: 79, hi: 108, g: .4, pan: -.3, rev: .42, a: .001, r: .5, ring: 1.2 }, vibes: { g: .6, pan: -.22, rev: .3, a: .001, r: .4, ring: .9 }, marimba: { g: .75, pan: -.2, rev: .24, a: .001, r: .2, ring: .5 },
+  xylo: { lo: 65, g: .5, pan: -.25, rev: .26, a: .001, r: .2, ring: .4 }, tbell: { g: .5, pan: -.1, rev: .5, a: .002, r: .9, ring: 2.6 }, timpani: { g: .95, pan: -.05, rev: .4, a: .001, r: .4, ring: 1 }, organ: { g: .42, pan: 0, rev: .5, a: .012, r: .2, hold: 1 },
   harpsi: { g: .55, pan: -.12, rev: .28, a: .001, r: .14 }, recorder: { g: .5, pan: .22, rev: .34, a: .015, r: .1, hold: 1 }, koto: { g: .8, pan: -.26, rev: .32, a: .001, r: .35, ring: 1 }, sax: { g: .6, pan: .1, rev: .24, a: .012, r: .1, hold: 1 }, saxstac: { g: .6, pan: .1, rev: .22, a: .003, r: .08 },
   fm: { g: .55, pan: -.2, rev: .22, a: .001, r: .25 }, choir: { g: .42, pan: 0, rev: .55, a: .08, r: .4, hold: 1 }, shaku: { g: .66, pan: .16, rev: .42, a: .02, r: .16, hold: 1 }, shami: { g: .7, pan: .3, rev: .28, a: .001, r: .15 }, nylon: { g: .8, pan: -.24, rev: .24, a: .001, r: .2 },
   dist: { g: .42, pan: -.42, rev: .16, a: .002, r: .07, hold: 1 }, dist2: { of: 'dist', g: .42, pan: .42, rev: .16, a: .002, r: .07, hold: 1, cents: 7 }, odlead: { g: .5, pan: .05, rev: .26, a: .004, r: .1, hold: 1 }, mutegtr: { g: .6, pan: -.4, rev: .1, a: .001, r: .06 },
-  ebass: { g: .95, pan: 0, rev: .05, a: .002, r: .08 }, rockorg: { g: .34, pan: .3, rev: .24, a: .004, r: .08, hold: 1 }, steel: { g: .6, pan: .24, rev: .28, a: .001, r: .2, ring: .5 }, mbox: { g: .55, pan: .1, rev: .4, a: .001, r: .5, ring: 1.4 },
-  celesta: { g: .55, pan: -.24, rev: .38, a: .001, r: .4, ring: 1 }, accord: { g: .4, pan: .22, rev: .26, a: .012, r: .1, hold: 1 }, panfl: { g: .55, pan: .2, rev: .34, a: .015, r: .14, hold: 1 }
+  ebass: { g: .95, pan: 0, rev: .05, a: .002, r: .08 }, rockorg: { g: .34, pan: .3, rev: .24, a: .004, r: .08, hold: 1 }, steel: { g: .6, pan: .24, rev: .28, a: .001, r: .2, ring: .5 }, mbox: { lo: 65, g: .55, pan: .1, rev: .4, a: .001, r: .5, ring: 1.4 },
+  celesta: { lo: 60, g: .55, pan: -.24, rev: .38, a: .001, r: .4, ring: 1 }, accord: { g: .4, pan: .22, rev: .26, a: .012, r: .1, hold: 1 }, panfl: { g: .55, pan: .2, rev: .34, a: .015, r: .14, hold: 1 }
 };
 /* drums: loudness, pan, room per hit */
 const HIT = { kick: [1, 0, .05], kickH: [1.05, 0, .06], kickS: [.7, 0, .05], snare: [.8, .05, .18], snareH: [.85, .05, .2], ghost: [.4, .05, .12], side: [.6, .08, .16], hat: [.34, .24, .05], hat2: [.34, .24, .05], hatH: [.4, .24, .06], hatO: [.38, .24, .1], hatP: [.4, .24, .05], ride: [.36, -.3, .1], ride2: [.36, -.3, .1], rideH: [.42, -.3, .12], rideB: [.4, -.3, .14], crash: [.5, -.35, .2], htom: [.8, -.18, .16], ltom: [.9, .22, .16],
@@ -66,7 +66,8 @@ const Orch = {
   /* t: when the note should be HEARD. o: { bus, cents, dark } */
   note(inst, midi, t, dur, vel, o) {
     o = o || {}; const c = Snd.ctx, I = INST[inst]; if (SYNTH[inst]) { SYNTH[inst](midi, t, dur, vel, Mix.chan(inst, (SYNTH[inst].pan || 0), .1, o.bus)); return; }
-    if (!I) return; const src = I.of || inst, buf = this.bufs[src], out = Mix.chan(inst, I.pan, I.rev, o.bus);
+    if (!I) return; while (I.lo && midi < I.lo) midi += 12; while (I.hi && midi > I.hi) midi -= 12;   // little bells have no low notes: they play an octave higher
+    const src = I.of || inst, buf = this.bufs[src], out = Mix.chan(inst, I.pan, I.rev, o.bus);
     if (!buf) { SYNTH.plain(midi, t, dur, vel * I.g, out, I.hold); return; }
     const N = ORCHESTRA[src].notes; let n = N[0]; for (let i = 1; i < N.length; i++) if (Math.abs(N[i][0] - midi) < Math.abs(n[0] - midi)) n = N[i];
     const rate = Math.pow(2, (midi - n[0]) / 12 + ((I.cents || 0) + (o.cents || 0)) / 1200), pre = n[3] / 1000 / rate, at = Math.max(c.currentTime, t - pre), avail = n[2] / rate, off = Math.max(0, n[1] + (this.shift[src] || 0)), v = Math.max(.0002, I.g * Math.pow(vel, 1.25) * (o.gain || 1));
