@@ -116,7 +116,7 @@ const PlayIn = {
   kind() { const k = this.kinds(); return k[this.lv] || k[0]; },
   meter() { return this.target ? BAND_SONGS[this.target.id].meter || 4 : this.kind().meter; },
   song() { return BAND_SONGS[this.target ? this.target.id : Studio.songIn(Studio.world, this.meter())]; },
-  home() { const k = this.key(); if (this.target) return homeFor(k, 33, 39); const d = this.kind(), r = Composer.rangeOf(d.level, d.hand === 'L' ? 'L' : 'R', k); return homeFor(k, r[0], r[1]); },
+  home() { const k = this.key(), at = this.target && BAND_SONGS[this.target.id].home || 24; if (this.target) return homeFor(k, at, at + 6); const d = this.kind(), r = Composer.rangeOf(d.level, d.hand === 'L' ? 'L' : 'R', k); return homeFor(k, r[0], r[1]); },
   backing() { if (this.chords) return this.chords; if (!this.target) return null; const sec = BAND_SONGS[this.target.id].form[this.target.sec]; return sec.chords.slice(this.target.bar, this.target.bar + this.target.bars); },
   render(el) {
     const T = this.target, song = T ? BAND_SONGS[T.id] : null, kinds = this.kinds(), kind = T ? null : this.kind();
@@ -152,12 +152,14 @@ const PlayIn = {
     const d = this.target ? null : this.kind(), grid = d && d.level < 2 ? 1 : 0.5, key = this.key(), home = this.home(), meter = this.meter();
     let ns = SNotes.quantise(raw, this.bars * meter, grid).map(n => Object.assign({ beat: n.beat }, SNotes.toStep(n.midi, key, home)));
     // a song melody or a phrase played in another octave: move the whole tune, never single notes
-    const range = d ? Composer.rangeOf(d.level, d.hand === 'L' ? 'L' : 'R', key) : null, lo = d ? range[0] - home : 0, hi = d ? range[1] - home : 11, out = k => ns.filter(n => n.s + k < lo || n.s + k > hi).length;
-    const k = [0, 7, -7, 14, -14].reduce((a, b) => out(b) < out(a) ? b : a, 0); ns.forEach(n => { n.s += k; });
+    const range = d ? Composer.rangeOf(d.level, d.hand === 'L' ? 'L' : 'R', key) : null, lo = d ? range[0] - home : 0, hi = d ? range[1] - home : 15, mean = a => a.reduce((x, n) => x + n.s, 0) / a.length, was = d ? [] : this.before();
+    const cost = k => ns.filter(n => n.s + k < lo || n.s + k > hi).length + (was.length ? Math.abs(mean(ns) + k - mean(was)) / 7 : 0), k = [0, 7, -7, 14, -14, 21, -21].reduce((a, b) => cost(b) < cost(a) - 1e-6 ? b : a, 0); ns.forEach(n => { n.s += k; });
     this.notes = ns; this.sel = -1;
     if (!this.target) this.chords = SNotes.suggest(SNotes.fill(ns, this.bars * meter, meter), this.bars, key, meter); else this.chords = this.backing();
     this.paint(); this.hear();
   },
+  /* the tune that stands in these bars of the song now (or in the whole part): new bars go into the same octave */
+  before() { const T = this.target, m = this.meter(), all = SNotes.read(BAND_SONGS[T.id].form[T.sec].lead), here = all.filter(n => n.beat >= T.bar * m && n.beat < (T.bar + T.bars) * m); return here.length ? here : all; },
   filled() { const m = this.meter(); return SNotes.fill(this.notes, this.bars * m, m); },
   phrase() {
     const key = this.key(), ctx = keyCtx(key, this.home()), T = this.target, meter = this.meter(), d = T ? { level: 4, hand: 'R' } : this.kind(), beats = this.bars * meter;
@@ -165,7 +167,7 @@ const PlayIn = {
     this.filled().forEach(n => {
       const bar = Math.floor(n.beat / meter + 1e-6), left = d.hand === 'L' || turns && n.beat >= beats / 2 - 1e-6, to = left ? lh : rh;
       if (n.rest) { to.push({ rest: true, beat: n.beat, dur: n.dur, bar }); return; }
-      const sp = ctx.spell(n.s, n.shift), drop = T || turns && left ? 7 : 0;
+      const sp = ctx.spell(n.s, n.shift), drop = turns && left ? 7 : 0;
       to.push({ d: sp.d - drop, alter: sp.alter, midi: T ? sp.midi : sp.midi - (turns && left ? 12 : 0), beat: n.beat, dur: n.dur, bar, hand: left ? 'L' : 'R', ev: 'n' + this.notes.indexOf(n.src) });
     });
     let R = rh, L = lh;
@@ -236,8 +238,10 @@ const SongDesk = {
   edit() { const s = BAND_SONGS[this.id], o = Studio.d.songs[this.id] = Studio.d.songs[this.id] || {}; if (!o.form) o.form = JSON.parse(JSON.stringify(s.form)); if (!o.kit) o.kit = s.kit; return o; },
   put(T, notes, chords) {
     this.id = T.id; const sec = this.edit().form[T.sec];
-    sec.lead = SNotes.splice(sec.lead, sec.chords.length, T.bar, T.bars, notes, BAND_SONGS[T.id].meter || 4); chords.forEach((c, i) => { sec.chords[T.bar + i] = c; }); Studio.save();
+    sec.lead = SNotes.splice(sec.lead, sec.chords.length, T.bar, T.bars, notes, BAND_SONGS[T.id].meter || 4); chords.forEach((c, i) => { sec.chords[T.bar + i] = c; }); this.hush(sec, T.bar, T.bars); Studio.save();
   },
+  /* the written second voice was made for the old tune and the old chord, so it rests in bars that were changed */
+  hush(sec, bar, bars) { if (sec.counter) sec.counter = SNotes.splice(sec.counter, sec.chords.length, bar, bars, [], BAND_SONGS[this.id].meter || 4); },
   render(el) {
     const s = BAND_SONGS[this.id], key = MODES[s.mode === 'minor' ? 'minor' : 'major'];
     const opts = WORLDS.map(w => [...new Set([w.songs.battle, ...w.nodes.map(n => n.song).filter(Boolean), w.songs.boss])].map(id => `<option value="${id}">${w.name}: ${BAND_SONGS[id].title}${id === w.songs.boss ? ' (guardian)' : ''}</option>`).join('')).join('');
@@ -260,7 +264,7 @@ const SongDesk = {
     if (!q) { a.innerHTML = '<p class="hint">Tap a bar to change it. Tap a later bar as well to pick several.</p>'; return; }
     a.innerHTML = `<div class="chips"><button class="btn recbtn" id="sRec">Play ${q.bars > 1 ? 'these ' + q.bars + ' bars' : 'this bar'} in</button><button class="btn" id="sHear">Hear ${q.bars > 1 ? 'them' : 'it'}</button>${q.bars === 1 ? '<button class="btn" id="sCh">Change the chord</button>' : ''}<button class="btn ghost" id="sNo">Clear</button></div>`;
     $('#sRec').onclick = () => PlayIn.open(Object.assign({}, q)); $('#sHear').onclick = () => this.play(q); $('#sNo').onclick = () => { this.sel = null; Studio.render(); };
-    const c = $('#sCh'); if (c) c.onclick = () => chordPicker(s.form[q.sec].chords[q.bar], key, x => { this.edit().form[q.sec].chords[q.bar] = x; Studio.save(); Studio.render(); this.play(q); });
+    const c = $('#sCh'); if (c) c.onclick = () => chordPicker(s.form[q.sec].chords[q.bar], key, x => { const sec = this.edit().form[q.sec]; if (sec.chords[q.bar] !== x) this.hush(sec, q.bar, 1); sec.chords[q.bar] = x; Studio.save(); Studio.render(); this.play(q); });
     a.scrollIntoView({ block: 'nearest' });
   },
   play(q) {
