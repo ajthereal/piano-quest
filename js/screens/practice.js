@@ -28,7 +28,10 @@ const Practice = {
         <button class="pc-door win" id="dTricky">${pxIcon('bang')}<span><b>Tricky notes</b><span>Work on the notes that still slip away.</span><em>${tricky.length ? tricky.map(midiName).join(', ') : 'None right now'}</em></span></button>
       </div>
       <div class="pc-foot"><button class="btn small ghost pc-setup" id="dSetup">${pxIcon('mic')}Microphone and timing</button><button class="btn small ghost pc-setup" id="dLesson">${pxIcon('note')}First lesson</button></div></div>`, 'practice');
-    Road.backdrop($('.pc'), this.scene(), { dim: 0.25 });
+    // the bard and the kitten keep you company where the cards leave them room
+    const guests = () => { const d = $('.pc-hubscreen .pc-doors'), a = Stage.actors.hero, k = Stage.actors.pet; if (!d || !a) return; const low = Math.max(...[...d.children].map(x => x.getBoundingClientRect().bottom)), on = 208 * Stage.px - 50 * Stage.px > low - $('.pc').getBoundingClientRect().top; a.alpha = on ? 1 : 0; if (k) k.alpha = on ? 1 : 0; };
+    Road.backdrop($('.pc'), this.scene(), { dim: 0.25, onResize: guests });
+    Road.bard(226); Stage.actor('pet', { spr: 'kitten', layer: 3, x: 268 }); guests(); setTimeout(guests, 60);
     $('#prBack').onclick = () => { Mic.calEnd(); (this.from === 'map' ? MapScreen : Title).open(); };
     $('#dToday').onclick = () => { Snd.fx('tap'); Daily.open(); };
     $('#dRead').onclick = () => { Snd.fx('tap'); this.readDesk(); };

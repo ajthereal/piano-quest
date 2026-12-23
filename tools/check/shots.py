@@ -52,16 +52,15 @@ def progress(pg): pg.evaluate("Report.open()"); pg.wait_for_timeout(1500)
 
 def level(pg):
     pg.evaluate("""() => { Check.open({}); Check.got = [['R', 2, .9], ['R', 3, .92], ['R', 4, .6], ['R', 4, .55], ['R', 3, .9], ['L', 3, .7], ['L', 3, .75], ['B', 3, .6]].map(([hand, level, acc]) => ({ hand, level, acc })); Check.level = 3; }""")
-    pg.wait_for_timeout(900); pg.evaluate("Check.result()"); pg.wait_for_timeout(1600)
+    pg.wait_for_timeout(900); pg.evaluate("() => { $$('#ckPath i').forEach(i => { i.className = 'on'; }); Check.result(); }"); pg.wait_for_timeout(1600)
 
 
 def song(pg):
-    pg.evaluate("() => { UI.closeOverlay(); Store.d.read = 2; Songbook.start(WORLDS[0]); }"); pg.wait_for_timeout(1200)
-    if pg.evaluate("!Play.active"): pg.locator('button:visible', has_text='Start').first.click()
+    pg.evaluate("() => { UI.closeOverlay(); Store.d.read = 2; Songbook.perform('coast'); }"); pg.wait_for_timeout(1500); pg.click('#coGo')
     pg.evaluate(BOT); until(pg, "window.__hits >= 14 && performance.now() - __at > 60", 90)
 
 
-def practice(pg): pg.evaluate("Practice.open()"); pg.wait_for_timeout(1500)
+def practice(pg): pg.evaluate("Practice.open(); Practice.readDesk()"); pg.wait_for_timeout(1500)
 
 
 def b64(p): return base64.b64encode(p.read_bytes()).decode()

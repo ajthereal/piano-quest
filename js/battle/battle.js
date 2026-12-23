@@ -112,6 +112,7 @@ const Battle = {
         const tall = ((short() ? a.bottom : Math.min(innerHeight * 0.45, this.room().most)) - above) / (this.mon.tall + 6);
         return Math.max(1, Math.min(p, tall));
       },
+      centre: () => { if (!short()) return root.clientWidth / 2; const a = arena.getBoundingClientRect(); return a.left - root.getBoundingClientRect().left + a.width / 2; },   // a phone on its side: the scene is the left column
       onLayout: () => { this.sizeSheet(short()); this.place(); },
       groundAt: () => (arena.getBoundingClientRect().bottom - root.getBoundingClientRect().top - 4 * Stage.px) / root.clientHeight,
       onResize: () => { this.place(); Play.refit(); }

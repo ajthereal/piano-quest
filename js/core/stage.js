@@ -28,7 +28,7 @@ const Stage = {
     this.actors = {}; this.order = []; this.t = 0; this.cur = this.prev = null; this.amb = [];
     this.cam = { x: 240, from: 240, to: 240, t0: 0, ms: 0 }; this.zm = { z: 1, from: 1, to: 1, t0: 0, ms: 0 };
     this.dm = { v: 0, from: 0, to: 0, t0: 0, ms: 0 }; this.sh = { p: 0, t0: 0, ms: 1 }; this.fl = { c: '#fff', t0: 0, ms: 0 }; this.frozen = 0;
-    this.md = { v: 0, from: 0, to: 0, t0: 0, ms: 0, c: '#000', blend: 'source-over' };
+    this.md = { v: 0, from: 0, to: 0, t0: 0, ms: 0, c: '#000', blend: 'source-over' }; this.shift = 0;
     if (typeof FX !== 'undefined') FX.reset();
     this.layout();
     if (window.ResizeObserver) { this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(el); if (this.opts.watch) this.ro.observe(this.opts.watch); }
@@ -61,6 +61,7 @@ const Stage = {
       this.seedAmbient();
     }
     this.cv.style.width = w * this.px + 'px'; this.cv.style.height = h * this.px + 'px';
+    this.shift = o.centre ? Math.round(o.centre() / this.px - w / 2) : 0;   // the middle of the picture goes where the player looks
     this.g.imageSmoothingEnabled = false;
     if (o.onResize) o.onResize();
   },
@@ -156,14 +157,19 @@ const Stage = {
   },
   drawLayer(sc, name, par, top) {
     const img = sc.layers[name]; if (!img) return;
-    const g = this.g, iw = img.width; let x0 = Math.round((this.w - iw) / 2 - (this.cam.x - 240) * par);
+    const g = this.g, iw = img.width; let x0 = Math.round((this.w - iw) / 2 - (this.cam.x - 240) * par) + this.shift;
     if (name === 'fg' && iw > this.w + 40) x0 = Math.max(this.w - iw, Math.min(0, x0));   // the branch in front keeps touching the edge of a narrow screen
     const lid = top > 0 ? this.lid(img, sc, name) : null;
     const pic = name === 'fg' && (top > 0 || top + sc.h < this.h) ? this.soft(img, lid && lid.melt, top + sc.h < this.h) : img;
-    const put = x => { g.drawImage(pic, x, top); if (lid && lid.crown) g.drawImage(lid.crown, x, top - lid.crown.height); };
+    // on a wider screen the picture goes on as in a mirror, so no edge shows
+    const put = (x, flip) => {
+      if (flip) { g.save(); g.translate(2 * x + iw, 0); g.scale(-1, 1); }
+      g.drawImage(pic, x, top); if (lid && lid.crown) g.drawImage(lid.crown, x, top - lid.crown.height);
+      if (flip) g.restore();
+    };
     put(x0);
-    for (let x = x0 - iw; x > -iw - 8; x -= iw) put(x);
-    for (let x = x0 + iw; x < this.w + 8; x += iw) put(x);
+    for (let x = x0 - iw, k = 1; x > -iw - 8; x -= iw, k ^= 1) put(x, k);
+    for (let x = x0 + iw, k = 1; x < this.w + 8; x += iw, k ^= 1) put(x, k);
     if (lid && lid.melt && name !== 'fg') { g.save(); g.translate(0, top); g.fillStyle = this.melt(sc.top); g.fillRect(-8, 0, this.w + 16, 40); g.restore(); }
   },
   /* On a tall screen there is room above the picture. Leaves that are cut by its top edge grow into full crowns
