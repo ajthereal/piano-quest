@@ -91,7 +91,7 @@ const Battle = {
       Store.d.seen = Object.assign({}, Store.d.seen, { fight: true }); Store.save(); Battle.start(w.id, i);
     };
     const snore = () => { if (!this.guiding) return; if (mon.sq < 1) FX.text('z z z', mon.x, mon.tall * mon.sq + 8, { color: 'cyan', size: 12, ms: 1500 }); this.later(snore, 1900); };
-    mon.noise(false); mon.sq = 0.86;
+    mon.sq = 0.86;
     Lesson.begin(this, done); this.walkIn(); this.later(snore, 600);
   },
 
