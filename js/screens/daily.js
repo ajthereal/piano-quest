@@ -12,6 +12,8 @@ const Daily = {
   key: t => t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'),
   weekText() { const n = this.week().filter(d => d.done).length; return n ? `${n} ${n === 1 ? 'day' : 'days'} this week` : 'A fresh week'; },
   weekHtml(fresh) { return `<div class="dy-week">${this.week().map(d => `<span class="dy-day${d.done ? ' done' : ''}${d.today ? ' today' : ''}${fresh && d.today ? ' stamp' : ''}"><i>${d.done ? pxIcon('star') : ''}</i><b>${d.name}</b></span>`).join('')}</div>`; },
+  /* what the five minutes are made of, shown before the first note */
+  STEPS: [['Warm up', 'easy and slow'], ['Your level', 'two bars'], ['Tricky notes', 'the ones that slip'], ['Other hand', 'the weaker one'], ['A step up', 'just try it']],
   /* five settings: two at the reading level, the trickiest notes, the weaker hand, one a step harder */
   plan() {
     const L = Math.max(1, Math.min(6, Store.d.read || 1)), list = Skill.list();
@@ -33,7 +35,8 @@ const Daily = {
   open() {
     Practice.desk({
       title: 'Today', back: () => Practice.open(), intro: 'Five short pieces. About five minutes. Press Play when you are ready.',
-      panel: '', again: 'Once more', runs: () => this.plan(), onDone: r => this.done(r)
+      panel: '', again: 'Once more', runs: () => this.plan(), onDone: r => this.done(r),
+      preview: `<ol class="dy-plan">${this.STEPS.map(x => `<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ol>`
     });
     $('.pc-main').insertAdjacentHTML('afterbegin', this.weekHtml());
   },

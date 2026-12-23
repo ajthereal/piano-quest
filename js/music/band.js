@@ -108,7 +108,7 @@ const Band = {
     this.home = homeFor(this.key, 30, 36); this.ctx = keyCtx(this.key, this.home);
     this.form = S.form.map(sec => Object.assign({}, sec, { lead: parseLead(sec.lead), counter: parseLead(sec.counter), bassline: parseLead(sec.bass) }));
     this.plan = opts.plan || (bar => this.loopSpec(bar)); this.cache = {}; this.mem = {}; this.next = 0; this.seed = 11; this.startA = c.currentTime + (opts.delay || .18);
-    Orch.need(this.list(S)); if (S.loop !== false) setTimeout(() => { if (this.playing && this.song === S) Orch.need(['win', 'lose', 'levelup'].reduce((a, k) => a.concat(this.list(BAND_SONGS[k])), [])); }, 6000); Mix.fresh();   // the jingles must be ready the moment a fight ends if (Snd.music && Snd.music.gain) Snd.music.gain.value = Snd.MUSIC * (S.g || this.kit.g || 1); this.playing = true; clearInterval(this.timer); this.timer = setInterval(() => this.pump(), 40); this.pump(); return true;
+    Orch.need(this.list(S)); if (S.loop !== false) setTimeout(() => { if (this.playing && this.song === S) Orch.need(['win', 'lose', 'levelup'].reduce((a, k) => a.concat(this.list(BAND_SONGS[k])), [])); }, 6000); Mix.fresh();   /* jingles */ if (Snd.music && Snd.music.gain) Snd.music.gain.value = Snd.MUSIC * (S.g || this.kit.g || 1); this.playing = true; clearInterval(this.timer); this.timer = setInterval(() => this.pump(), 40); this.pump(); return true;
   },
   formLen() { let t = 0; this.form.forEach(s => t += s.chords.length); return t; },
   /* bar n of the song: { sec, bar } */

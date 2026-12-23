@@ -172,7 +172,8 @@ const Practice = {
       <div class="pc-tstaff">${high.length ? this.noteRow(high, 'treble', true) : ''}${low.length ? this.noteRow(low, 'bass', true) : ''}</div>
       <p class="muted small">Say each name, find it on the piano, then press Play.</p>`;
     this.desk({
-      title: 'Tricky notes', back: from || (() => this.open()), panel, again: 'Play 4 more',
+      title: 'Tricky notes', back: from || (() => this.open()), panel, again: 'Play 4 more', intro: 'Say each note, find it, then press Play.',
+      preview: `<div class="pc-phone"><div class="pc-tstaff">${high.length ? this.noteRow(high, 'treble', true) : ''}${low.length ? this.noteRow(low, 'bass', true) : ''}</div></div><p class="pc-empty pc-pad">Press Play and your music appears here.</p>`,
       runs: () => [this.run(this.setFor(t), { favour: t, bpm: 60, stage: 1 })]
     });
     $('#pcSummary').textContent = 'Tricky notes: ' + t.map(midiName).join(', ');
@@ -204,9 +205,8 @@ const Practice = {
         ${o.panel ? `<div class="pc-side"><button class="pc-fold" id="pcFold"><span id="pcSummary"></span><em>Change</em></button><div class="pc-panel win">${o.panel}</div></div>` : ''}
         <div class="pc-main">
           <p class="pc-coach plate" id="pcCoach" aria-live="polite">${o.intro || 'Look before you play: the first note, the key, the shape.'}</p>
-          <div class="pc-sheet win spell" id="spell">${spellHead()}<div class="staff-box" id="staffBox"><p class="pc-empty">Press Play and your music appears here.</p></div></div>
-          <p class="pc-res" id="pcRes" aria-live="polite"></p>
-          <div class="pc-btns"><span class="dots" id="pcDots"></span><button class="btn ghost" id="prStop" hidden>Stop</button><button class="btn gold big" id="prGo">Play</button></div>
+          <div class="pc-sheet win spell" id="spell">${spellHead()}<div class="staff-box" id="staffBox">${o.preview || '<p class="pc-empty">Press Play and your music appears here.</p>'}</div></div>
+          <div class="pc-btns"><p class="pc-res" id="pcRes" aria-live="polite"></p><span class="dots" id="pcDots"></span><button class="btn ghost" id="prStop" hidden>Stop</button><button class="btn gold big" id="prGo">Play</button></div>
         </div></div>
       <div class="keys-box" id="keysBox"></div></div>`, 'practice');
     Road.backdrop($('.pc'), o.scene || this.scene(), { dim: 0.45 });
