@@ -10,16 +10,20 @@ const Report = {
     const pct = v => v === null || v === undefined ? null : Math.round(typeof v === 'object' ? pct(v.acc) : v <= 1 ? v * 100 : v);
     const hands = S.hands || S.byHand || {};
     const m = Store.d.mine || { time: [0, 0, 0, 0], keys: {}, rhythm: {} };
-    const t = m.time, timing = S.timing || (t[0] >= 8 ? { inTime: t[1] / t[0], early: t[2] / t[0], late: t[3] / t[0] } : null);
+    /* the reading engine keeps its own tallies (early, late, all) and rhythm and key counts; ours are the fallback */
+    const sk = Store.d.skill || {}, st = sk.time, t = m.time;
+    const timing = st && st[2] >= 8 ? { inTime: (st[2] - st[0] - st[1]) / st[2], early: st[0] / st[2], late: st[1] / st[2] }
+      : t[0] >= 8 ? { inTime: t[1] / t[0], early: t[2] / t[0], late: t[3] / t[0] } : null;
+    const some = (a, b) => a && Object.keys(a).length ? a : b;
     const rate = (o, label) => Object.keys(o).filter(k => o[k][0] >= 6).map(k => ({ name: label(k), acc: o[k][1] / o[k][0] })).sort((a, b) => b.acc - a.acc);
-    const RHY = { 4: 'whole notes', 3: 'dotted half notes', 2: 'half notes', 1.5: 'dotted quarters', 1: 'quarter notes', 0.75: 'dotted eighths', 0.5: 'eighth notes', 0.25: 'sixteenths' };
+    const RHY = { whole: 'whole notes', half: 'half notes', quarter: 'quarter notes', eighth: 'eighth notes', sixteenth: 'fast notes', dotted: 'dotted notes', offbeat: 'off-beat notes', rest: 'after a rest', 4: 'whole notes', 3: 'dotted half notes', 2: 'half notes', 1.5: 'dotted quarters', 1: 'quarter notes', 0.75: 'dotted eighths', 0.5: 'eighth notes', 0.25: 'sixteenths' };
     const week = days.slice(7);
     return {
       name: Store.d.name, level: Math.max(1, Math.min(6, S.level || S.read || Store.d.read || 1)), list, days,
       mins: Math.round(week.reduce((s, d) => s + d.r[0], 0) / 60), played: week.filter(d => d.r[0] > 0).length,
       notes: days.reduce((s, d) => s + d.r[1], 0), weekAcc: week.reduce((s, d) => s + d.r[1], 0) ? Math.round(100 * week.reduce((s, d) => s + d.r[2], 0) / week.reduce((s, d) => s + d.r[1], 0)) : null,
       right: pct(hands.R !== undefined ? hands.R : hands.right) || acc(x => x.midi >= 60), left: pct(hands.L !== undefined ? hands.L : hands.left) || acc(x => x.midi < 60),
-      timing, rhythm: rate(m.rhythm, k => RHY[k] || k + ' beats'), keys: rate(m.keys, k => keyLabel(k)), tricky: Practice.trickyNotes(), next: S.next || S.work || []
+      timing, rhythm: rate(some(sk.rhythm, m.rhythm), k => RHY[k] || k + ' beats'), keys: rate(some(sk.key, m.keys), k => keyLabel(k)), tricky: Practice.trickyNotes(), next: S.next || S.work || []
     };
   },
   /* the three things to work on next, each with a way to start exactly that */
@@ -27,7 +31,7 @@ const Report = {
     const out = [], run = (set, o) => () => Practice.desk({ title: 'Practice', back: () => this.open(), again: 'Play 4 more', runs: () => [Practice.run(set, o)], intro: 'This is the thing to work on. Take it slowly.' });
     D.next.slice(0, 3).forEach(x => {
       const set = x.set || x.practice || x.setting, text = x.text || x.title || x.name;
-      if (text) out.push({ text, go: set ? run(Object.assign({ level: D.level, hand: 'R', meter: 4, bars: 1 }, set), set) : () => Practice.open('title') });
+      if (text) out.push({ text, why: x.why || '', go: set ? run(Object.assign({ level: D.level, hand: 'R', meter: 4, bars: 1 }, set), set) : () => Practice.open('title') });
     });
     if (out.length >= 3) return out;
     if (D.tricky.length) out.push({ text: `Tricky notes: ${D.tricky.map(midiName).join(', ')}`, go: () => Practice.trickyDesk(D.tricky, () => this.open()) });
@@ -43,7 +47,7 @@ const Report = {
   /* every note this bard has met, coloured and marked */
   staff(D, clef) {
     const ns = D.list.filter(x => clef === 'bass' ? x.midi < 60 : x.midi >= 60); if (!ns.length) return '';
-    const per = innerWidth < 600 ? 6 : 12; let out = '';
+    const per = innerWidth < 600 ? 8 : 12; let out = '';
     for (let i = 0; i < ns.length; i += per) {
       const row = ns.slice(i, i + per);
       const marks = row.map(x => x.acc >= 0.85 ? 'good' : x.acc >= 0.65 ? 'half' : 'bad'), say = { good: 'read well', half: 'getting there', bad: 'tricky' };
@@ -67,10 +71,10 @@ const Report = {
         <section class="win rp-level"><h3>Reading level ${D.level}</h3><ol class="rp-ladder">${ladder}</ol></section>
         <section class="win rp-week"><h3>This week</h3><div class="rp-tiles"><div><b>${D.mins}</b><span>minutes</span></div><div><b>${D.played}</b><span>${D.played === 1 ? 'day' : 'days'}</span></div><div><b>${D.notes}</b><span>notes read in two weeks</span></div></div>
           <h3>Hands</h3>${hand('Right hand', D.right)}${hand('Left hand', D.left)}<p class="rp-time">${this.timingLine(D.timing)}</p></section>
-        <section class="win rp-next"><h3>Work on next</h3>${todo.length ? todo.map((t, i) => `<div class="rp-todo"><b>${i + 1}</b><span>${t.text}</span><button class="btn small gold" data-todo="${i}">Practise</button></div>`).join('') : '<p>Play a few battles and ideas will show up here.</p>'}</section>
+        <section class="win rp-next"><h3>Work on next</h3>${todo.length ? todo.map((t, i) => `<div class="rp-todo"><b>${i + 1}</b><span>${t.text}${t.why ? `<small>${t.why}</small>` : ''}</span><button class="btn small gold" data-todo="${i}">Practise</button></div>`).join('') : '<p>Play a few battles and ideas will show up here.</p>'}</section>
         <section class="win rp-more"><h3>Rhythm and keys</h3>${list('Strong rhythms:', rh.strong)}${list('Rhythms to work on:', rh.weak)}${list('Strong keys:', ky.strong)}${list('Keys to work on:', ky.weak)}${rh.strong.length || rh.weak.length || ky.strong.length || ky.weak.length ? '' : '<p>These show up after a few pieces in Practice.</p>'}</section>
         <section class="win rp-notes"><h3>Notes on the staff</h3>${has ? `<p class="rp-key"><span class="good">${pxIcon('check')}read well</span><span class="half"><i></i>getting there</span><span class="bad">${pxIcon('cross')}tricky</span></p>${this.staff(D, 'treble')}${this.staff(D, 'bass')}` : '<p>Play a few battles and your notes will show up here.</p>'}</section>
-        <section class="win rp-chart"><h3>Minutes, last two weeks</h3><div class="rp-days">${D.days.map((d, i) => `<div><span class="v">${d.r[0] ? Math.max(1, Math.round(d.r[0] / 60)) : ''}</span><i style="height:${Math.round(70 * d.r[0] / max)}%"></i><span>${i === 13 ? 'Today' : d.t.getDate()}</span></div>`).join('')}</div></section>
+        <section class="win rp-chart"><h3>Minutes, last two weeks</h3>${D.days.some(d => d.r[0]) ? '' : '<p>Play today and your first bar appears here.</p>'}<div class="rp-days">${D.days.map((d, i) => `<div><span class="v">${d.r[0] ? Math.max(1, Math.round(d.r[0] / 60)) : ''}</span><i style="height:${Math.round(70 * d.r[0] / max)}%"></i><span>${i === 13 ? 'Today' : d.t.getDate()}</span></div>`).join('')}</div></section>
         <p class="rp-private">Your progress stays on this device. Nothing is sent anywhere unless you share it yourself.</p>
       </div></div></div>`, 'report');
     $$('.rp-row').forEach(r => Practice.markRow(r, r.dataset.clef, r.dataset.marks.split(' ')));

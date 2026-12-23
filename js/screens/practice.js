@@ -125,7 +125,7 @@ const Practice = {
     const song = BAND_SONGS[meter === 3 ? st[3] || 'crystal_waltz' : st[2]];
     const tier = Road.tierOf(d.level, d.hand), bpm = Math.round(o.bpm || 56 + d.level * 6);
     return {
-      cfg: { def: Road.def(d, o.style || 'classical', { favour: o.favour, stage: o.stage || (d.level <= 1 ? 1 : 2) }), song, key: Road.keyFor(d.level, tier, song), bpm, names: Store.d.names, mode: o.way === 'wait' || o.way === 'rhythm' ? o.way : 'band', cover: o.way === 'cover', finger: d.level <= 1 },
+      cfg: { def: Road.def(d, o.style || 'classical', { favour: o.favour, stage: o.stage || (d.level <= 1 ? 1 : 2) }), song, key: d.key && KEYS[d.key] ? d.key : Road.keyFor(d.level, tier, song), bpm, names: Store.d.names, mode: o.way === 'wait' || o.way === 'rhythm' ? o.way : 'band', cover: o.way === 'cover', finger: d.level <= 1 },
       n: o.n || 4, label: o.label || ''
     };
   },
@@ -252,7 +252,7 @@ const Practice = {
           left--;
           const tip = this.after(rec, st);
           rec.evs.forEach(e => Skill.note(e.midis, e.grade === 'perfect' || e.grade === 'good'));
-          Skill.played(rec.ph.beats * 60 / r.cfg.bpm, st.n, st.hits); this.remember(rec); Store.save();
+          Skill.played(rec.ph.beats * 60 / r.cfg.bpm, st.n, st.hits, rec); this.remember(rec); Store.save();
           results.push({ n: st.n, hits: st.hits, acc: st.acc, tip, key: rec.ph.key, hand: r.cfg.def.hand, level: r.cfg.def.level, label: r.label }); dots();
           say(`${Math.round(st.hits)} of ${st.n} notes. ${tip}`);
           if (left <= 0) setTimeout(() => {

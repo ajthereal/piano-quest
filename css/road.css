@@ -231,7 +231,7 @@
 .sb-land { font-size: 1rem; } .sb-stars .stars { font-size: 1.3rem; } .sb-stars .st.on { color: #b9771a; text-shadow: none; } .sb-stars .st { color: #cbbfa0; }
 .sb-btns { display: flex; flex-direction: column; gap: 6px; align-items: center; } .sb-btns .btn { min-width: 108px; } .sb-btns > .ico { width: 36px; height: 36px; }
 .sb-page.locked { filter: saturate(.3) brightness(.68); }
-@media (max-width: 599px) { .sb-page { gap: 8px; min-height: 0; } .sb-page .emb { width: 34px; height: 38px; } .sb-btns .btn { min-width: 86px; } .sb h1 { font-size: 1.25rem; } .sb-info h3 { font-size: 1.1rem; } .sb-info p, .sb-lead { font-size: .875rem; } }
+@media (max-width: 599px) { .sb-page { gap: 8px; min-height: 0; } .sb-page .emb { width: 34px; height: 38px; } .sb-btns .btn { min-width: 86px; } .sb h1 { font-size: 1.25rem; } .sb-info h3 { font-size: 1.1rem; } .sb-info p, .sb-lead { font-size: 14px; } }
 .sb-stage { gap: 6px; padding: max(8px, var(--sat)) max(10px, var(--sar)) max(8px, var(--sab)) max(10px, var(--sal)); }
 .sb-top h1 { background: rgba(23,18,43,.85); padding: 4px 16px; box-shadow: inset 0 0 0 2px rgba(243,227,179,.45); }
 .sb-say { margin: 0 auto; max-width: 620px; text-align: center; }
@@ -240,7 +240,7 @@
 .sb-sheet .staff-box { min-height: min(34vh, 280px); align-items: center; background: #fdfbf3; border-radius: 8px; }
 .sb-sheet .staff { max-height: 40vh; }
 .sb-big .stars { font-size: 3rem; } .sb-bravo .dlg { text-align: center; max-width: 440px; } .sb-bravo .row-end { justify-content: center; }
-@media (orientation: landscape) and (max-height: 520px) { .sb-say { font-size: .875rem; padding: 3px 10px; } .sb-arena { min-height: 60px; } .sb-sheet .staff-box { min-height: 130px; } .sb-top h1 { font-size: 1.2rem; } }
+@media (orientation: landscape) and (max-height: 520px) { .sb-say { font-size: 14px; padding: 2px 10px; } .sb-arena { min-height: 40px; } .sb-sheet { border-width: 6px; padding: 0 2px; } .sb-sheet .staff-box { min-height: 96px; } .sb-sheet .staff { max-height: 34vh; } .sb-stage { gap: 3px; } .sb-stage .keys { height: 76px; } .sb-top h1 { font-size: 1.2rem; } }
 
 /* ---- progress ---- */
 .rp { gap: 8px; }
@@ -258,7 +258,7 @@
 .rp-tiles b { display: block; font: 700 2rem var(--f-px); color: var(--gold); } .rp-tiles span { font-size: 1rem; line-height: 1.2; display: block; }
 .rp-hand { display: grid; grid-template-columns: 110px 56px 1fr; align-items: center; gap: 8px; } .rp-hand b { font: 700 1.25rem var(--f-px); text-align: right; }
 .rp-time { font-weight: 800; }
-.rp-todo { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 2px solid rgba(243,227,179,.18); } .rp-todo b { font: 700 1.5rem var(--f-px); color: var(--gold); } .rp-todo span { flex: 1; }
+.rp-todo { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 2px solid rgba(243,227,179,.18); } .rp-todo b { font: 700 1.5rem var(--f-px); color: var(--gold); } .rp-todo span { flex: 1; } .rp-todo small { display: block; font-size: 1em; color: var(--muted); }
 .rp-key { display: flex; flex-wrap: wrap; gap: 6px 18px; } .rp-key span { display: flex; align-items: center; gap: 6px; }
 .rp-key i { width: 14px; height: 14px; border-radius: 50%; background: #c77a12; box-shadow: 0 0 0 2px var(--ink); display: inline-block; }
 .rp-row { background: #fdfbf3; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: center; padding: 0 6px 4px; }
@@ -270,7 +270,7 @@
 @media (max-width: 819px) { .rp-main { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 599px) {
   .rp h1 { font-size: 1.1rem; } .rp .topbar .btn.gold { max-width: 130px; line-height: 1; font-size: .9rem; }
-  .rp-days { gap: 2px; } .rp-days > div { font-size: .875rem; } .rp-days > div:nth-child(even):not(:last-child) > span:last-child { visibility: hidden; } .rp-days > div:nth-child(13) > span:last-child { visibility: hidden; }
+  .rp-days { gap: 2px; } .rp-days > div { font-size: 14px; } .rp-days > div:nth-child(even):not(:last-child) > span:last-child { visibility: hidden; } .rp-days > div:nth-child(13) > span:last-child { visibility: hidden; }
   .rp-hand { grid-template-columns: 96px 52px 1fr; }
 }
 .rp-paper { position: fixed; inset: 0; z-index: 60; overflow: auto; background: rgba(12,8,28,.75); display: flex; padding: max(12px, var(--sat)) 12px max(12px, var(--sab)); }
