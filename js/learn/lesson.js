@@ -56,7 +56,7 @@ const Lesson = {
     const gl = $('#grade'); if (gl) { gl.textContent = ''; gl.className = 'grade'; }
     Play.start({
       def: { script: { parts: [{ ph: this.phrase(notes), chords: ['I'] }], intro: 2 }, level: 1, hand: 'R' },
-      song: Object.assign({}, b.song, { meter: 4 }), key: 'C', bpm: b.bpm, mode: 'wait', names: false,
+      song: Object.assign({}, b.song, { meter: 4 }), key: 'C', bpm: b.bpm, mode: 'wait', names: false, lesson: true,
       keyNeed: { hands: ['R'], level: 1, key: 'C', midis: { L: [], R: [60, 71] }, position: true },   // B to B: one group of two black keys and one of three
       needKeys: () => this.help > 1,
       count: st.count && (p => st.count[p.i]),
