@@ -368,14 +368,15 @@ const FX = {
     if (this.texts.size > 80) this.texts.delete(this.texts.keys().next().value);
     this.texts.set(key, c); return c;
   },
-  /* floating words and numbers; always kept inside the screen */
+  /* floating words and numbers; always kept inside the screen. The effect is returned: its words can still be changed */
   text(str, x, h, o) {
     o = o || {};
-    this.add('top', o.ms || 850, (g, p) => {
-      const img = this.textImg(String(str), o.color || 'white', o.size || 11);
+    const e = this.add('top', o.ms || 850, (g, p) => {
+      const img = this.textImg(String(e.str), e.color, e.size);
       const sx = Math.max(2, Math.min(Stage.w - img.width - 2, Stage.X(x) - (img.width >> 1)));
       const y = Math.max(2, Stage.Y(h + Math.min(1, p * 2.5) * (o.rise === undefined ? 10 : o.rise)) - (img.height >> 1) - (p < 0.1 ? 3 : 0));
       g.globalAlpha = p > 0.75 ? (1 - p) * 4 : 1; g.drawImage(img, sx, y); g.globalAlpha = 1;
     }, null, o.delay);
+    e.str = str; e.color = o.color || 'white'; e.size = o.size || 11; return e;
   }
 };

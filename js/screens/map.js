@@ -210,7 +210,7 @@ const MapScreen = {
   dress(i, st) {
     const a = this.mons[i], n = this.w.nodes[i]; if (!a) return;
     const shade = st === 'locked' ? { c: n.boss ? '#1b0b2e' : '#150d2e', until: Infinity } : n.boss && st !== 'done' ? { c: '#2a0f45', until: Infinity } : null;
-    a.noise(st !== 'done' && (st === 'open' || n.boss)); a.fl = shade;
+    a.noise(st !== 'done' && (st === 'open' || n.boss)); a.strong = n.boss; a.fl = shade;
     a.st = st;
   },
   /* one tap target over every character, with its stars or what it needs */

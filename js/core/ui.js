@@ -71,14 +71,15 @@ const Keys = {
     for (let m = lo; m <= hi; m++) if (!black[m % 12]) n++;
     let i = 0;
     for (let m = lo; m <= hi; m++) {
-      if (black[m % 12]) b += `<button class="kb" data-m="${m}" style="left:${(i / n) * 100 - 3 * 14 / n}%;width:${6 * 14 / n}%"></button>`;
-      else { w += `<button class="kw" data-m="${m}" style="left:${(i / n) * 100}%;width:${100 / n}%">${m % 12 === 0 ? 'C' + (Math.floor(m / 12) - 1) : ''}</button>`; i++; }
+      const l = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][m % 12];
+      if (black[m % 12]) b += `<button class="kb" data-m="${m}" data-l="${l}" style="left:${(i / n) * 100 - 3 * 14 / n}%;width:${6 * 14 / n}%"></button>`;
+      else { w += `<button class="kw" data-m="${m}" data-l="${l}" style="left:${(i / n) * 100}%;width:${100 / n}%">${m % 12 === 0 ? 'C' + (Math.floor(m / 12) - 1) : ''}</button>`; i++; }
     }
     return `<div class="keys">${w}${b}</div>`;
   },
   bind(root, cb) {
     $$('.kw,.kb', root).forEach(k => k.addEventListener('pointerdown', e => {
-      e.preventDefault(); k.classList.add('down'); setTimeout(() => k.classList.remove('down'), 160);
+      e.preventDefault(); k.classList.add('down'); clearTimeout(k._up); k._up = setTimeout(() => k.classList.remove('down'), 220);
       cb(+k.dataset.m, performance.now());
     }));
   },
@@ -96,35 +97,39 @@ const Keys = {
     return midis.length ? [Math.min(...midis.map(m => Keys.white(black(m) ? m - 1 : m))), Math.max(...midis.map(m => Keys.white(black(m) ? m + 1 : m)))] : null;
   },
   /* only the keys this player needs, big enough for a finger.
-     o: { hands: ['L','R'], level, key, midis: { L: [], R: [] } (the notes coming up), position: true for five-finger battles } */
+     o: { hands: ['L','R'], level, key, midis: { L: [], R: [] } (the notes coming up), position: true for five-finger battles,
+          mem: {} kept for a whole fight, so the range only ever grows and the layout stays put } */
+  ranges(o, fit, mem) {
+    const two = o.hands.length > 1, count = s => s[1] - s[0] + 1;
+    return o.hands.map(h => {
+      const need = Keys.span(o.midis[h]), old = mem[h];
+      let s = old;
+      if (!s && o.position) {   // the five-finger position, and a key on each side of it if there is room
+        const r = Composer.rangeOf(o.level, h, o.key), pad = two && 2 * (r[1] - r[0] + 3) > fit ? 0 : 1;
+        s = [r[0] - pad, r[1] + pad];
+      } else if (!s) {   // the whole range of the level where it fits, else a window round the first notes
+        const r = Composer.rangeOf(Math.max(3, o.level || 3), h, o.key), room = two ? Math.max(5, Math.floor(fit / 2)) : fit;
+        const n = need || (h === 'L' && two ? [r[1] - 4, r[1]] : [r[0], r[0] + 4]), all = [Math.min(r[0], n[0]), Math.max(r[1], n[1])];
+        if (count(all) <= room) s = all;
+        else { const size = Math.max(count(n), two ? Math.max(5, Math.min(room, 8)) : Math.min(fit, 10)), lo = n[0] - Math.floor((size - count(n)) / 2); s = [lo, lo + size - 1]; }
+      }
+      return mem[h] = need ? [Math.min(s[0], need[0]), Math.max(s[1], need[1])] : s.slice();
+    });
+  },
   fitted(box, o, cb) {
-    const phone = Math.min(innerWidth, innerHeight) < 560, least = phone ? 38 : 48, most = phone ? 62 : 74;
+    const phone = Math.min(innerWidth, innerHeight) < 560, big = Store.d.input === 'keys';   // the screen is the instrument: bigger keys
+    const least = phone ? 38 : big ? 60 : 48, most = phone ? 62 : big ? 100 : 74;
+    box.classList.toggle('big', big); box.classList.toggle('named', Store.d.names !== false);
     const W = box.clientWidth || innerWidth, fit = Math.max(5, Math.floor((W - 8) / least)), count = s => s[1] - s[0] + 1;
-    const prev = box._segs || {}, two = o.hands.length > 1;
-    const segFor = (h, pad) => {
-      const need = Keys.span(o.midis[h]);
-      if (o.position) {   // the five-finger position, and a key on each side of it
-        const r = Composer.rangeOf(o.level, h, o.key);
-        return [Math.min(r[0] - pad, need ? need[0] : 99), Math.max(r[1] + pad, need ? need[1] : 0)];
-      }
-      const old = prev[h];
-      if (old && (!need || need[0] >= old[0] && need[1] <= old[1])) return old.slice();   // the keys stay still while they can
-      const r = Composer.rangeOf(Math.max(3, o.level || 3), h, o.key), n = need || [r[0], r[0] + 4];
-      const size = Math.max(n[1] - n[0] + 1, two ? 5 : Math.min(fit, 10)), lo = n[0] - Math.floor((size - n[1] + n[0] - 1) / 2);
-      return [lo, lo + size - 1];
-    };
-    let segs = o.hands.map(h => segFor(h, 1));
-    box._segs = {}; o.hands.forEach((h, i) => { box._segs[h] = segs[i]; });
+    const two = o.hands.length > 1, mem = o.mem || {};
+    let segs = Keys.ranges(o, fit, mem);
     let names = o.hands.map(h => h === 'L' ? 'left' : 'right'), rows = false;
-    if (two) {
+    if (two) {   // one keyboard or two, decided once for each width of the screen
       const all = [Math.min(segs[0][0], segs[1][0]), Math.max(segs[0][1], segs[1][1])];
-      if (count(all) <= fit && count(all) <= count(segs[0]) + count(segs[1]) + 4) { segs = [all]; names = []; }   // one keyboard over both hands
-      else {
-        if (o.position && count(segs[0]) + count(segs[1]) > fit) segs = o.hands.map(h => segFor(h, 0));
-        rows = count(segs[0]) + count(segs[1]) > fit;
-      }
+      const mode = mem['w' + W] || (mem['w' + W] = count(all) <= fit && count(all) <= count(segs[0]) + count(segs[1]) + 4 ? 'one' : count(segs[0]) + count(segs[1]) > fit ? 'rows' : 'two');
+      if (mode === 'one') { segs = [all]; names = []; } else rows = mode === 'rows';
     }
-    const sig = JSON.stringify([segs, rows, W]);
+    const sig = JSON.stringify([segs, rows, W, big]);
     if (box.dataset.sig === sig && box.firstChild) return false;
     box.dataset.sig = sig;
     const widest = Math.max(...segs.map(count));

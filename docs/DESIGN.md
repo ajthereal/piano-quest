@@ -106,6 +106,8 @@ Scenes: `js/data/scenes.js` lists `SCENE_ART[id] = { ground, layers: [...], par:
 ## 6. Battle screen
 Full-screen scene. Top: pause, area name, mic. Name plates in the top corners, never over a character. A one-line message between them. Characters stand in the middle, whole bodies visible. Below: gems and magic buttons in one row, then the sheet of music (as large as possible: it is the point of the game), then on-screen keys only when needed. Hits land on the beat: hit-stop, spark, number, shake for big ones. Colour is never the only sign: a right note gets a small star, a wrong one a cross and a ghost of the note that was played.
 
+What the fight shows (critic pass): a possessed enemy has a violet tint and static, which melts from the feet up when it is freed (`Actor.noise`). Under half health a guardian starts a second phase (`Battle.phase2`: scenery tint with `Stage.mood`, aura, sparks, red plate; calm effects keep only tint and plate) that clears to daylight on victory. Damage numbers add up beside the head (`Battle.damage`). The plate names only a BIG or dizzy turn. After a line the grade says "All 8!" or "6 of 8". The on-screen keys keep one range for the whole fight, which only grows (`Keys.ranges`), and are tall when the screen is the instrument.
+
 **The first lesson** (`js/learn/lesson.js`): a new bard's first fight starts with five small steps on C D E against a sleeping enemy (waiting mode, no letter names, help only when needed). Bards who read some notes get one card and one line. Practice has "First lesson" to see it again.
 
 ## 7. Look

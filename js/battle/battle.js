@@ -2,6 +2,8 @@
    The bard picks magic (or Attack) at any time; it is used for the next phrase that appears.
    Right notes make it work. Too few, and it fizzles: the gem comes back, but the turn is gone. */
 'use strict';
+/* the colour a guardian's second half brings over its land */
+const MOODS = { meadow: '#2c0b48', bamboo: '#46082c', neon: '#14004c', coast: '#4a0a34', volcano: '#560606', frost: '#061c58', arcade: '#3c0048', castle: '#1c0030' };
 const Battle = {
   active: false,
   start(wid, i, keep, arc, gentle) {
@@ -29,7 +31,7 @@ const Battle = {
       this.all = []; this.turn = 0; this.enraged = false; this.used = {}; this.missed = {};
       this.fx = { ward: 0, stun: 0, guard: 0 };
       if (!arc || arc.wave === 1) this.gems = Rules.GEMS_START;
-      this.lastAcc = undefined; this.looked = ''; this.keyLine = ''; this.coachLine = ''; this.told = new Set(); this.read = 0; this.coachAt = -9;
+      this.keyMem = {}; this.lastAcc = undefined; this.looked = ''; this.keyLine = ''; this.coachLine = ''; this.told = new Set(); this.read = 0; this.coachAt = -9;
     }
     this.guiding = false; this.holdUntil = 0;
     this.queue = 'attack'; this.casting = null; this.combo = 0;
@@ -57,7 +59,7 @@ const Battle = {
     if (n.boss && !keep) this.enter();
     const ok = Play.start({
       def: { stage: n.stage, level: n.level, hand: n.hand, meter: n.meter, bars: n.bars, density: n.density, style: w.style, boss: n.boss, favour: Skill.tricky() },
-      song, key: this.key, bpm: this.bpm, names: Store.d.names, finger: (Store.d.read || 1) <= 2 && n.level <= 2,
+      song, key: this.key, bpm: this.bpm, keyMem: this.keyMem, names: Store.d.names, finger: (Store.d.read || 1) <= 2 && n.level <= 2,
       onCast: rec => this.cast(rec),
       onJudge: (ev, g) => this.onNote(ev, g),
       onShow: rec => this.onShow(rec),
@@ -113,9 +115,32 @@ const Battle = {
       onResize: () => { this.place(); Play.refit(); }
     });
     this.hero = Stage.actor('hero', { spr: heroBattleId(), fallback: Art.hero(), layer: 1 });
-    this.mon = Stage.actor('mon', { spr: enemySpr(e), fallback: Art.monster(e.kind, e.c1, e.c2) }).noise(true);
+    this.mon = Stage.actor('mon', { spr: enemySpr(e), fallback: Art.monster(e.kind, e.c1, e.c2) }).noise(true); this.mon.strong = n.boss;
     this.pet = this.petHere() ? Stage.actor('pet', { spr: 'kitten' }) : null;
     this.place(); Stage.layout();
+    if (this.enraged) this.phase2(true);
+  },
+  /* a guardian under half health: a short moment, then a second phase that lasts to the end. Calm effects: the tint and the plate only */
+  phase2(again) {
+    const mon = this.mon, calm = Stage.calm(), plate = $('.b-enemy'), name = plate && $('.np-name', plate);
+    Stage.mood(MOODS[this.w.id] || MOODS.meadow, 0.5, again ? 0 : 1200);
+    if (plate) { plate.classList.add('angry'); if (name && !$('.louder', name)) name.insertAdjacentHTML('beforeend', ' <span class="louder">Louder!</span>'); }
+    if (calm) return;
+    mon.quick = 1.5;
+    Stage.prop('phase2', -1, g => {
+      const b = Stage.b, beat = b !== null ? Math.max(0, 1 - (b % 1) * 2) : 0, cx = Stage.X(mon.x), cy = Stage.ground - Math.round(mon.tall * 0.5);
+      const r = Math.round(Math.max(mon.wide, mon.tall) * 0.7) + Math.round(beat * 3) * 3;
+      FX.light(g, '#ff2f7a', cx, cy, r, 0.55 + 0.45 * beat); FX.light(g, '#b03ad0', cx, cy, Math.round(r * 0.75), 0.8);
+      for (let k = 0; k < 12; k++) {
+        const u = (Stage.t / 2200 + k / 12) % 1, x = cx + Math.round((Actor.rnd(k + 5) - 0.5) * mon.wide * 2 + Math.sin(Stage.t / 300 + k) * 3);
+        g.globalAlpha = Math.min(1, 2 * (1 - u)); g.fillStyle = RAMP.noise[k % 3]; g.fillRect(x, Stage.ground - Math.round(u * (mon.tall + 26)), 1 + (k & 1), 2);
+      }
+      g.globalAlpha = 1;
+    });
+    if (again) return;
+    plate && plate.classList.add('crack');
+    mon.flash('#ff4d6d', 400).hop(8, 420); Stage.shake(4, 500); FX.burst(mon); this.hero.lunge(-14, 800); this.hero.play('hurt');
+    FX.add('fx', 800, (g, p) => { const c = FX.point(mon); g.globalAlpha = 1 - p; g.fillStyle = RAMP.noise[1]; FX.ring(g, Stage.X(c.x), Stage.Y(c.h), Math.round(12 + p * 190), Math.round(9 + p * 120), 3); g.fillStyle = RAMP.noise[2]; FX.ring(g, Stage.X(c.x), Stage.Y(c.h), Math.round(p * 160), Math.round(p * 100), 2); g.globalAlpha = 1; });
   },
   /* the sheet is the point of the game: as tall as the screen allows, and never under the smallest readable height.
      A tall guardian's head may go up behind the top edge to leave the music its room */
@@ -125,7 +150,7 @@ const Battle = {
     const grand = this.n.hand === 'A' || this.n.hand === 'B', phone = innerHeight > innerWidth && innerWidth < 600;
     const least = (grand ? keys ? 202 : 230 : keys ? 160 : 190) * Math.min(1, H / 820);
     let h;
-    if (short) h = Math.max(grand ? 130 : 96, H - magic - keys - chrome - 24);   // a phone on its side: the music has its own column
+    if (short) h = Math.max(grand ? keys > 70 ? 116 : 130 : 96, H - magic - keys - chrome - 24);   // a phone on its side: the music has its own column
     else {
       const top = $('#arena').offsetTop, hero = top + ((this.hero ? this.hero.tall : 44) + 6) * Stage.px;   // the bard never goes under a plate
       const mon = top + ((this.mon ? this.mon.tall : 64) + 8) * Stage.px;
@@ -174,6 +199,8 @@ const Battle = {
 
   /* ---- what is on the name plates ---- */
   intent() { return this.fx.stun > 0 ? 'dizzy' : this.arc ? '' : Rules.intent(this.n, this.i, this.turn); },
+  /* what the plate says about it: only what the player can act on or enjoy. An ordinary attack needs no words */
+  intentLine(k) { return this.hp <= 0 ? '' : k === 'big' ? pxIcon('bang') + 'BIG attack next!' : k === 'dizzy' ? pxIcon('star') + 'Dizzy' : ''; },
   setBar(id, v, max) {
     const b = $('#' + id); if (!b) return;
     const w = Math.max(0, Math.min(100, 100 * v / max)) + '%';
@@ -183,7 +210,7 @@ const Battle = {
     this.setBar('eHp', this.hp + (this.air || 0), this.maxHp);
     const ph = $('#pHp'); if (ph) { this.setBar('pHp', this.php, this.pMax); ph.classList.toggle('low', this.php < this.pMax * 0.35); $('#pHpTxt').textContent = this.php + ' / ' + this.pMax; }
     const it = $('#intent'), k = this.intent();
-    if (it) { it.className = 'intent ' + k; it.innerHTML = k === 'big' ? pxIcon('bang') + 'BIG attack next!' : k === 'dizzy' ? pxIcon('star') + 'Dizzy' : k === 'hit' ? 'Attack next' : ''; }
+    if (it) { it.className = 'intent ' + k; it.innerHTML = this.intentLine(k); }
     const au = $('#auras'); if (au) au.innerHTML = (this.fx.ward ? `<span>${pxIcon('shield')}Shield${this.fx.ward > 1 ? ' x' + this.fx.ward : ''}</span>` : '') + (this.fx.guard ? `<span>${pxIcon('shield')}Half hurt x${this.fx.guard}</span>` : '');
     if (this.hero) this.hero.aura(this.fx.ward ? 'shield' : this.castAura);
   },
@@ -268,8 +295,20 @@ const Battle = {
     Stage.freeze(size > 1 ? 90 : big ? 55 : 32); Stage.shake(size > 1 ? 4 : big ? 2 : 1, size > 1 ? 260 : 100);
     FX.hit(this.mon, size || (big ? 1 : 0), big ? 'gold' : g === 'half' || g === 'octave' ? 'orange' : 'cyan');
     this.mon.play('hurt').lunge(size > 1 ? 10 : big ? 6 : 4, 170).flash('#ffffff', big ? 55 : 35);
-    FX.text(dmg, this.mon.x + (Math.random() - 0.5) * 30, Math.min(this.mon.tall, 70) * 0.75 + Math.random() * 10, { color: big ? 'gold' : g === 'half' || g === 'octave' ? 'orange' : 'white', size: size > 1 ? 18 : big ? 14 : 11 });
+    this.damage(dmg, big ? 'gold' : g === 'half' || g === 'octave' ? 'orange' : 'white', size > 1 ? 18 : big ? 14 : 11);
     this.sfx(size > 1 ? 'big' : 'hit');
+  },
+  /* damage numbers stand beside the head, never on the face. Hits close together add up into one growing number;
+     after a pause the next one takes the other side */
+  damage(n, color, size) {
+    const now = performance.now(), last = this.num;
+    if (last && now - last.at < 400 && FX.list.indexOf(last.e) >= 0) {
+      last.at = now; last.sum += n; last.e.str = last.sum; last.e.t = 90; last.e.size = Math.max(last.e.size, size, 14); if (color === 'gold') last.e.color = color;
+      return;
+    }
+    const mon = this.mon, a = $('#arena').getBoundingClientRect(), edge = Stage.worldX(a.right - $('.battle').getBoundingClientRect().left);
+    const off = mon.wide / 2 + 9, side = this.numSide = -(this.numSide || 1), x = side > 0 && mon.x + off + 14 < edge ? mon.x + off : mon.x - off;
+    this.num = { at: now, sum: n, e: FX.text(n, x, Math.min(mon.tall, 84) * 0.8, { color, size, ms: 950 }) };
   },
   /* the gathered magic goes out: at the end of its phrase, or at once when it finishes the enemy off */
   release(id, worked) {
@@ -278,7 +317,7 @@ const Battle = {
     this.hero.play('cast_release');
     if (!worked) {   // the notes fall; what each one already did to the enemy stays done
       FX.fizzle(this.hero, 8); FX.text('Fizzle...', this.hero.x, this.hero.tall + 8, { color: 'grey', size: 12 }); Stage.dim(0, 500);
-      if (dmg) { this.air -= dmg; FX.text(dmg, this.mon.x, this.mon.tall * 0.6, { color: 'grey', delay: 200 }); }
+      if (dmg) { this.air -= dmg; this.after(200, () => this.damage(dmg, 'grey', 11)); }
       return;
     }
     if (a.heal) { FX.heal(this.hero); if (!m.dmg) FX.rise(); }
@@ -345,7 +384,7 @@ const Battle = {
     else if (worth && k - this.coachAt >= 2 && !this.told.has(tip) && !(full && gem)) { this.coachAt = k; this.told.add(tip); this.say(tip, 4500); }
     else if (Play.view === 'page' || gem) this.chat(full ? `Every note right!${gem ? ' You win a gem.' : ''}` : `${Math.round(s.hits)} of ${s.n} notes.`);
     if (Play.view === 'page') this.hero.anim === 'cast' && this.hero.play('idle');
-    if (this.n.boss && !this.enraged && this.hp < this.maxHp / 2) { this.enraged = true; if (Rules.intent(this.n, this.i, this.turn) !== 'big') this.turn++; this.say(`${this.e.name} gets LOUDER! Half way there.`); this.mon.flash('#ff4d6d', 400); Stage.shake(4, 500); FX.burst(this.mon); }
+    if (this.n.boss && !this.enraged && this.hp < this.maxHp / 2) { this.enraged = true; if (Rules.intent(this.n, this.i, this.turn) !== 'big') this.turn++; this.say(`${this.e.name} gets LOUDER! Half way there.`, 3000); this.phase2(); }
     this.level_();
   },
   /* the band takes the song: the enemy attacks, and the blow lands exactly on a beat */
@@ -357,7 +396,7 @@ const Battle = {
     const at = (beat, fn) => Play.at(beat, () => { if (this.tok === tok && this.turnTok === turn && this.active && !this.ending) fn(); });
     // wind up: a BIG one is announced as soon as the band starts
     at(big ? bar * meter : hit - 1, () => {
-      if (kind === 'dizzy') { this.fx.stun--; this.say(`${this.e.name} is dizzy and misses the turn!`); FX.text('Dizzy', this.mon.x, this.mon.tall * 0.8, { color: 'gold', size: 12 }); this.paint(); return; }
+      if (kind === 'dizzy') { this.fx.stun--; this.say(`${this.e.name} is dizzy and misses the turn!`); FX.text('Dizzy', this.mon.x, Math.min(this.mon.tall, 90) + 6, { color: 'gold', size: 12 }); this.paint(); return; }
       this.turn++;
       this[big ? 'say' : 'chat'](big ? `Watch out! ${this.e.name} is filling up with noise...` : `${this.e.name} attacks!`);
       if (big) { const ms = (hit - Play.beat(performance.now())) * msb; FX.charge(this.mon, Math.max(200, ms - 300)); this.mon.flash('#ff4dc4', 160).hop(8, 300); FX.text('!', this.mon.x, Math.min(this.mon.tall, 90) + 6, { color: 'red', size: 20, ms: Math.max(400, ms - 200) }); }
@@ -481,7 +520,11 @@ const Battle = {
   freed() {
     const mon = this.mon;
     this.air = this.held = 0; this.castAura = null; this.paint(); this.paintCombo(); FX.drop();
-    Stage.dim(0, 300); Stage.freeze(150); Stage.flash('#ffffff', 280); Stage.shake(4, 400);
+    Stage.dim(0, 300); Stage.freeze(150);
+    if (this.n.boss) {   // the second phase clears to daylight in one breath
+      mon.quick = 0; Stage.remove('phase2'); Stage.mood('#fff0c0', Stage.calm() ? 0.12 : 0.22, 1400, 'screen');
+      const p = $('.b-enemy'); if (p) { p.classList.remove('angry', 'crack'); const l = $('.louder', p); if (l) l.remove(); }
+    } Stage.flash('#ffffff', 280); Stage.shake(4, 400);
     mon.noise(false).play('idle'); FX.burst(mon); this.sfx('big');
     this.hero.play('cast_release');
     this.after(200, () => { mon.hop(26, 460); FX.notes(mon, 9); });
