@@ -1,30 +1,69 @@
+/* ==== SETTINGS: five small pages, no scrolling. Every change is saved at once ==== */
 'use strict';
-/* ---- Settings ---- */
 const Settings = {
-  open() {
+  tab: 'piano', from: 'title',
+  open(tab) {
+    if (UI.screen !== 'settings' && UI.screen !== 'setup' && UI.screen !== 'check') this.from = UI.screen;
+    if (tab) this.tab = tab;
+    UI.closeOverlay();
+    UI.show(`<div class="screen pq settings"><div class="topbar"><button class="btn small gold" id="seOk">Done</button><h2 class="bar-title">Settings</h2>${UI.micChip()}</div>
+      <div class="tabs" role="tablist">${[['piano', 'Piano'], ['read', 'Reading'], ['game', 'Game'], ['bard', 'Bard'], ['about', 'About']].map(t => `<button role="tab" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>
+      <div class="p-arena"></div><div class="win panel" id="sePage"></div></div>`, 'settings');
+    $('#seOk').onclick = () => { Snd.fx('tap'); if (this.from === 'map' && typeof MapScreen !== 'undefined') MapScreen.open(); else Title.open(); };
+    $$('[data-tab]').forEach(b => b.onclick = () => { Snd.fx('tap'); this.tab = b.dataset.tab; this.page(); });
+    this.page();
+    Paint.mount({ scene: 'meadow3', span: 220, cover: true, place: () => {} });
+  },
+  /* a row of choices; the chosen one is gold */
+  seg(key, options) { return `<div class="seg" data-key="${key}">${options.map(o => `<button class="btn small${o[0] === this.val(key) ? ' gold' : ''}" data-v="${o[0]}" aria-pressed="${o[0] === this.val(key)}">${o[1]}</button>`).join('')}</div>`; },
+  val(key) {
     const d = Store.d;
-    const o = UI.overlay(`<h2>Settings</h2>
-      <label class="row">Hero name <input type="text" id="seName" maxlength="14" value="${esc(d.name)}"></label>
-      <label class="row">Challenge <select id="seCh">${Object.keys(CHALLENGE).map(k => `<option value="${k}">${CHALLENGE[k].name}</option>`).join('')}</select></label><p class="muted small" id="seChInfo"></p>
-      <label class="row">Tempo <select id="seTempo"><option value="0.8">Slower</option><option value="1">Normal</option><option value="1.15">Faster</option></select></label>
-      <label class="row">Show note names under the notes <input type="checkbox" id="seNames" ${d.names ? 'checked' : ''}></label>
-      <label class="row">On-screen keys <select id="seKeys"><option value="auto">When the mic is off</option><option value="always">Always</option><option value="never">Never</option></select></label>
-      <label class="row">Timing delay <input type="range" id="seLat" min="0" max="300" step="5" value="${d.lat}"> <span id="seLatTxt">${d.lat} ms</span></label>
-      <p class="muted small">Put the iPad or iPhone on the piano stand. No sound on iPhone? Turn off silent mode. The Practice Room has the mic check and a timing check.</p>
-      <p class="muted small">Your microphone sound never leaves this device and is never recorded. Version ${CONFIG.version}</p>
-      <p class="muted small"><a href="privacy.html">Privacy</a> · <a href="credits.html">Credits</a></p>
-      <div class="row-end"><button class="btn danger small" id="seReset">Reset progress</button>${Profiles.list().length > 1 && !FAMILY.some(f => f.id === Store.who) ? '<button class="btn danger small" id="seDel">Remove this bard</button>' : ''}<button class="btn gold" id="seOk">Done</button></div>`);
-    $('#seTempo', o).value = String(d.tempo); $('#seKeys', o).value = d.keys;
-    const chInfo = () => { $('#seChInfo', o).textContent = CHALLENGE[$('#seCh', o).value].about; };
-    $('#seCh', o).value = d.challenge; $('#seCh', o).onchange = chInfo; chInfo();
-    const del = $('#seDel', o); if (del) del.onclick = () => { if (confirm(`Remove ${d.name} and all their progress? This cannot be undone.`)) { Profiles.remove(Store.who); UI.closeOverlay(); Store.load(null); Select.open(); } };
-    $('#seLat', o).oninput = e => { $('#seLatTxt', o).textContent = e.target.value + ' ms'; };
-    $('#seReset', o).onclick = () => { if (confirm('Start the quest over from level 1? This cannot be undone.')) { Store.resetProgress(); UI.closeOverlay(); Title.open(); } };
-    $('#seOk', o).onclick = () => {
-      d.name = ($('#seName', o).value || '').trim().slice(0, 14) || (Profiles.get(Store.who) || { name: 'Bard' }).name; d.challenge = $('#seCh', o).value;
-      d.tempo = +$('#seTempo', o).value; d.names = $('#seNames', o).checked; d.keys = $('#seKeys', o).value; d.lat = +$('#seLat', o).value;
-      Store.save(); UI.closeOverlay();
-      if (UI.screen === 'map') MapScreen.open(); else if (UI.screen === 'title') Title.open();
+    if (key === 'names') return d.names === true ? 'on' : d.names === false ? 'off' : 'auto';
+    if (key === 'read') return String(d.read || 1);
+    if (key === 'phones' || key === 'lookAhead') return d[key] ? 'on' : 'off';
+    return String(d[key]);
+  },
+  set(key, v) {
+    const d = Store.d;
+    if (key === 'names') d.names = v === 'auto' ? 'auto' : v === 'on';
+    else if (key === 'read' || key === 'tempo') d[key] = +v;
+    else if (key === 'phones' || key === 'lookAhead') d[key] = v === 'on';
+    else d[key] = v;
+    Store.save();
+  },
+  page() {
+    const d = Store.d, page = $('#sePage'); if (!page) return;
+    $$('[data-tab]').forEach(b => { const on = b.dataset.tab === this.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    const g = (title, body, about) => `<div class="group"><h3>${title}</h3>${body}${about ? `<p class="muted about">${about}</p>` : ''}</div>`;
+    const input = { mic: 'Real piano, with the microphone', midi: 'Digital piano', keys: 'Keys on the screen' }[d.input] || 'Not chosen yet';
+    const pages = {
+      piano: () => g('How you play', `<div class="row"><span>${input}</span><button class="btn small gold" id="seSetup">Set up</button></div>`)
+        + g('Keys on the screen', this.seg('keys', [['auto', 'When needed'], ['always', 'Always'], ['never', 'Never']]))
+        + g('Headphones', this.seg('phones', [['off', 'No'], ['on', 'Yes']]), 'With headphones the band can play while you do.')
+        + g('Timing delay', `<div class="row"><input type="range" id="seLat" min="0" max="300" step="5" value="${d.lat}" aria-label="Timing delay"><span class="num" id="seLatTxt">${d.lat} ms</span></div>`, 'Set up measures this for you.'),
+      read: () => g('Reading level', this.seg('read', [1, 2, 3, 4, 5, 6].map(i => [String(i), String(i)])), `<b>${levelName(d.read || 1)}.</b> ${LEVEL_INFO[d.read || 1][1]}`)
+        + `<button class="btn small" id="seCheck">Find my level</button>`
+        + g('Note names', this.seg('names', [['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']]), 'Auto: each name fades away once you know the note.')
+        + g('Look-ahead training', this.seg('lookAhead', [['off', 'Off'], ['on', 'On']]), 'Bars you have read fade out, so your eyes move on.'),
+      game: () => g('Challenge', this.seg('challenge', Object.keys(CHALLENGE).map(k => [k, CHALLENGE[k].name])), CHALLENGE[d.challenge].about)
+        + g('Speed of the music', this.seg('tempo', [['0.8', 'Slower'], ['1', 'Normal'], ['1.15', 'Faster']])),
+      bard: () => g('Name', `<div class="row"><input type="text" id="seName" maxlength="14" value="${esc(d.name)}" aria-label="Bard name"></div>`)
+        + g('Start again', `<button class="btn danger small" id="seReset">Reset progress</button>`, 'Back to level 1 and the first land.')
+        + (Profiles.list().length > 1 && !FAMILY.some(f => f.id === Store.who) ? g('Remove', '<button class="btn danger small" id="seDel">Remove this bard</button>') : ''),
+      about: () => g('Your privacy', '<p>The sound from your microphone never leaves this device and is never recorded.</p>')
+        + `<div class="seg links"><a class="btn small" href="privacy.html">Privacy</a><a class="btn small" href="credits.html">Credits</a></div>`
+        + g('Help', '<p>No sound on iPhone? Turn off silent mode. To write to us, use the support link on the App Store page.</p>')
+        + `<p class="muted">Piano Quest, version ${CONFIG.version}</p>`
     };
+    page.innerHTML = pages[this.tab]();
+    page.dataset.tab = this.tab;
+    $$('[data-key]', page).forEach(s => $$('button', s).forEach(b => b.onclick = () => { Snd.fx('tap'); this.set(s.dataset.key, b.dataset.v); this.page(); }));
+    const on = (id, ev, fn) => { const el = $(id, page); if (el) el[ev] = fn; };
+    on('#seSetup', 'onclick', () => { Snd.fx('tap'); Setup.open({ next: () => Settings.open() }); });
+    on('#seCheck', 'onclick', () => { Snd.fx('tap'); Check.open({ next: () => Settings.open() }); });
+    on('#seLat', 'oninput', e => { d.lat = +e.target.value; $('#seLatTxt').textContent = d.lat + ' ms'; Store.save(); });
+    on('#seName', 'oninput', e => { d.name = e.target.value.trim().slice(0, 14) || (Profiles.get(Store.who) || { name: 'Bard' }).name; Store.save(); });
+    on('#seReset', 'onclick', () => Ask.hold('Start again?', `All of ${esc(d.name)}'s stars, friends and levels will be gone. This cannot be undone.`, 'Reset', () => { Store.resetProgress(); Title.open(); }));
+    on('#seDel', 'onclick', () => Ask.hold('Remove this bard?', `${esc(d.name)} and all their progress will be gone. This cannot be undone.`, 'Remove', () => { Profiles.remove(Store.who); Store.load(null); Select.open(); }));
   }
 };
