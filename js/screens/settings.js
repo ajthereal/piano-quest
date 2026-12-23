@@ -53,7 +53,7 @@ const Settings = {
         + g('Start again', `<button class="btn danger small" id="seReset">Reset progress</button>`, 'Back to level 1 and the first land.')
         + (Profiles.list().length > 1 && !FAMILY.some(f => f.id === Store.who) ? g('Remove', '<button class="btn danger small" id="seDel">Remove this bard</button>') : ''),
       about: () => g('Your privacy', '<p>The sound from your microphone never leaves this device and is never recorded.</p>')
-        + `<div class="seg links"><a class="btn small" href="privacy.html">Privacy</a><a class="btn small" href="credits.html">Credits</a></div>`
+        + `<div class="seg links"><a class="btn small" href="privacy.html${location.search}">Privacy</a><a class="btn small" href="credits.html${location.search}">Credits</a></div>`
         + g('Help', '<p>No sound on iPhone? Turn off silent mode. To write to us, use the support link on the App Store page.</p>')
         + `<p class="muted">Piano Quest, version ${CONFIG.version}</p>`
     };

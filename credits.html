@@ -18,7 +18,8 @@ p,li{line-height:1.55} ul{padding-left:20px;margin:6px 0}
 <body>
 <div class="scene" aria-hidden="true"></div>
 <main>
-<a class="btn gold" href="index.html">Back to the game</a>
+<a id="back" class="btn gold" href="index.html">Back to the game</a>
+<script>document.getElementById('back').href = 'index.html' + location.search;</script>
 <div class="win paper">
 <h1>Credits</h1>
 <p>The songs, story, characters and pixel art were made for Piano Quest. Thank you to the people who shared the things below.</p>

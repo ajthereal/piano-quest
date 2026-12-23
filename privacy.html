@@ -18,7 +18,8 @@ p,li{line-height:1.55} ul{padding-left:20px;margin:6px 0}
 <body>
 <div class="scene" aria-hidden="true"></div>
 <main>
-<a class="btn gold" href="index.html">Back to the game</a>
+<a id="back" class="btn gold" href="index.html">Back to the game</a>
+<script>document.getElementById('back').href = 'index.html' + location.search;</script>
 <div class="win paper">
 <h1>Privacy</h1>
 <p>Piano Quest is made for children, so it is built to know nothing about you.</p>
