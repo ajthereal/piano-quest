@@ -1,0 +1,12 @@
+t0_a name=t_0 piano=honky touch=.4 leak=-12 jit=20 seed=901 eq=1 rt=.4 rs=71 det=-10
+t0_b name=t_0 piano=steinway touch=.3 leak=-10 jit=20 seed=902 eq=4 rt=.5 rs=72 wrong=.35
+t1_a name=t_1 piano=fatboy touch=.7 leak=-12 jit=25 seed=903 eq=2 rt=.3 rs=73
+t1_b name=t_1 piano=musyng touch=.4 leak=-8 jit=20 seed=904 eq=1 rt=.6 rs=74 wrong=.35 sus=1
+t2_a name=t_2 piano=bright touch=.2 leak=-14 jit=20 seed=905 eq=3 rt=.4 rs=75 det=8
+t2_b name=t_2 piano=fluid touch=1 leak=-10 jit=30 seed=906 eq=0 rt=.7 rs=76 wrong=.35
+t3_a name=t_3 piano=musyng touch=.5 leak=-10 jit=20 seed=907 eq=1 rt=.35 rs=77 sus=1
+t3_b name=t_3 piano=fatboy touch=.4 leak=-12 jit=20 seed=908 eq=3 rt=.35 rs=78 wrong=.35
+t4_a name=t_4 piano=steinway touch=.4 leak=-10 jit=25 seed=909 eq=1 rt=.45 rs=79 det=15
+t4_b name=t_4 piano=honky touch=.6 leak=-12 jit=20 seed=910 eq=2 rt=.35 rs=80 wrong=.35
+t5_a name=t_5 piano=fluid touch=.4 leak=-9 jit=20 seed=911 eq=4 rt=.4 rs=81
+t5_b name=t_5 piano=bright touch=.5 leak=-12 jit=20 seed=912 eq=1 rt=.5 rs=82 wrong=.35

@@ -22,10 +22,12 @@ function windowsFor(bpm) {
 const RIGHT = { perfect: 1, good: 1, octave: 1 };
 
 /* ---- the judge: every note to play, with its time on the song clock ----
-   Sources: 'tap' (on-screen keys) and 'midi' know the exact key. 'mic' may hear an overtone, so it is only
-   believed about the octave when it is sure. 'chord' is the mic's two-note listener. */
+   Sources: 'tap' (on-screen keys) and 'midi' know the exact key. 'ear' found a due note of the score in the sound of the
+   microphone. 'mic' heard some note: it may be an overtone, so it is only believed about the octave when it is sure.
+   'chord' is the mic's two-note listener. */
 class Judge {
-  constructor(bpm, swing, rhythmOnly) { this.ev = []; this.win = windowsFor(bpm); this.swing = swing || 0.62; this.rhythm = !!rhythmOnly; this.nextId = 1; this.onJudge = null; this.onHeard = null; }
+  constructor(bpm, swing, rhythmOnly) { this.ev = []; this.win = windowsFor(bpm); this.swing = swing || 0.62; this.rhythm = !!rhythmOnly; this.nextId = 1; this.onJudge = null; this.onHeard = null;
+    this.grace = 0; }   // ms: the microphone is sure of a note only a moment after it sounded, so a miss is told that much later
   /* add a phrase whose beat 0 falls on song beat `start`. Gives every note its event id */
   add(ph, start, beatPerf) {
     const evs = [];
@@ -44,6 +46,8 @@ class Judge {
     const e = this.ev.find(x => !x.grade && x.t > now - this.win.good);
     return e ? e.midis : null;
   }
+  /* the notes that may be played now, for the ear that knows the score */
+  due(now) { return this.rhythm ? [] : this.ev.filter(e => !e.grade && now > e.t - this.win.good && now < e.t + this.win.good + this.grace); }
   /* is the octave of this note to be believed? */
   sure(src, info) { return src === 'tap' || src === 'midi' || !!(info && info.why === 'attack' && info.clarity >= 0.93); }
   /* which note of event e does this key answer: { want, exact } or null */
@@ -72,8 +76,8 @@ class Judge {
       if (f && (!mf || f.exact && !mf.exact || f.exact === mf.exact && d < md)) { mf = f; md = d; match = e; }
     });
     if (match) {
-      // notes before this one that are still open count as missed
-      this.ev.forEach(e => { if (!e.grade && e.t < match.t - 1 && t > e.t) this.grade(e, e.got.length ? 'half' : 'miss'); });
+      // notes before this one that are still open count as missed. Not with the microphone: it may tell the first one last
+      if (keys) this.ev.forEach(e => { if (!e.grade && e.t < match.t - 1 && t > e.t) this.grade(e, e.got.length ? 'half' : 'miss'); });
       if (match.firstT === undefined) match.firstT = t;
       this.take(match, mf, midi, src, info);
       if (match.got.length >= match.midis.length) {
@@ -123,7 +127,7 @@ class Judge {
     if (RIGHT[g]) this.last = e;
     if (this.onJudge) this.onJudge(e, g);
   }
-  tick(now) { this.ev.forEach(e => { if (!e.grade && now > e.t + this.win.good) this.grade(e, e.got.length ? 'half' : 'miss'); }); }
+  tick(now) { this.ev.forEach(e => { if (!e.grade && now > e.t + this.win.good + this.grace) this.grade(e, e.got.length ? 'half' : 'miss'); }); }
   stats(list) {
     const g = { perfect: 0, good: 0, half: 0, octave: 0, miss: 0, wrong: 0 }; let early = 0, late = 0;
     (list || this.ev).forEach(e => { if (!e.grade) return; g[e.grade]++; if (e.grade !== 'miss' && e.grade !== 'wrong') { if (e.dt < -this.win.perfect) early++; else if (e.dt > this.win.perfect) late++; } });

@@ -21,6 +21,24 @@ var Det = (function () {
     return Math.sqrt(s / n);
   }
 
+  /* the sum over j < W of (x[j] - x[j + tau])^2 for every tau, by way of the FFT: the same numbers, several times faster */
+  function diffs(x, W, tauMax) {
+    var N = x.length, M = 1024, i, k; while (M < N + W) M *= 2;
+    var re = new Float64Array(M), im = new Float64Array(M), pr = new Float64Array(M), pi = new Float64Array(M), d = new Float32Array(tauMax + 1), e0 = 0, et = 0, w = 0;
+    for (i = 0; i < W; i++) re[i] = x[i];
+    for (i = 0; i < N; i++) im[i] = x[i];
+    fft(re, im);
+    for (i = 0; i < M; i++) {   // the two real signals taken apart, then conj(A) * B
+      k = (M - i) & (M - 1); var ar = (re[i] + re[k]) / 2, ai = (im[i] - im[k]) / 2, br = (im[i] + im[k]) / 2, bi = (re[k] - re[i]) / 2;
+      pr[i] = ar * br + ai * bi; pi[i] = -(ar * bi - ai * br);   // conjugated: a forward FFT then turns it back
+    }
+    fft(pr, pi);
+    for (i = 0; i < W; i++) e0 += x[i] * x[i];
+    et = e0;
+    for (var tau = 1; tau <= tauMax; tau++) { et += x[tau + W - 1] * x[tau + W - 1] - x[tau - 1] * x[tau - 1]; w = e0 + et - 2 * pr[tau] / M; d[tau] = w > 0 ? w : 0; }
+    return d;
+  }
+
   /* ---- YIN pitch detector. x: Float32Array (use the last ~4096 samples) ---- */
   function yin(x, sr, thr) {
     thr = thr || 0.15;
@@ -28,15 +46,7 @@ var Det = (function () {
     var tauMax = Math.min(Math.floor(sr / 80), (N >> 1) - 1);
     var tauMin = Math.max(2, Math.floor(sr / 1150));
     var W = N - tauMax;
-    var mean = 0, i, j;
-    for (i = 0; i < N; i++) mean += x[i];
-    mean /= N;
-    var d = new Float32Array(tauMax + 1);
-    for (var tau = 1; tau <= tauMax; tau++) {
-      var sum = 0;
-      for (j = 0; j < W; j++) { var df = x[j] - x[j + tau]; sum += df * df; }
-      d[tau] = sum;
-    }
+    var d = diffs(x, W, tauMax), tau;
     var cm = new Float32Array(tauMax + 1);
     cm[0] = 1;
     var run = 0;
@@ -384,7 +394,7 @@ var Det = (function () {
   };
 
   // buf: Float32Array of the most recent samples (>= 4096, ideally 8192); t: ms timestamp
-  Listener.prototype.analyze = function (buf, t) {
+  Listener.prototype.analyze = function (buf, t, sp0) {   // sp0: the spectrum of buf when the caller has it already
     var out = { events: [], rms: 0, live: null }; this.tNow = t;
     var e = rms(buf, 1024), hf = hfRms(buf, 1024), gate = this.gate;
     out.rms = e;
@@ -450,7 +460,7 @@ var Det = (function () {
     // adaptive: target-aware onset: sudden rise of the expected note's (or the pair's) fundamental + 3 harmonics
     var ent = null, entKey = '', tl = this.exp || this.targets, sp4 = null;
     if (this.adaptive && tl && buf.length >= 4096 && !this.calMode) {
-      sp4 = spectrum(buf, this.sr, TG_N, TG_N * 2);
+      sp4 = sp0 || spectrum(buf, this.sr, TG_N, TG_N * 2);
       var v = 0, ci = [], q;
       for (q = 0; q < tl.length; q++) { v += targetEnergy(sp4, tl[q]); ci.push(tl[q] % 12); }
       ci.sort(function (x, y) { return x - y; }); entKey = ci.join(',');
@@ -518,8 +528,8 @@ var Det = (function () {
       if (tgt >= 0) {
         if (mm >= 0 && mm % 12 === tgt % 12) { acc = mm; why = 'attack'; }
         else {
-          var evd = targetEvidence(spectrum(buf, this.sr), tgt), jumpOk = this.pending.via !== 'tgt' || (ent !== null && ent > this.pending.pre * 1.3);
-          if (evd.ok && jumpOk && (mm < 0 || evd.s >= 0.7 * salience4(spectrum(buf, this.sr), mm))) { acc = tgt; why = 'target'; }
+          var spc = sp0 || spectrum(buf, this.sr), evd = targetEvidence(spc, tgt), jumpOk = this.pending.via !== 'tgt' || (ent !== null && ent > this.pending.pre * 1.3);
+          if (evd.ok && jumpOk && (mm < 0 || evd.s >= 0.7 * salience4(spc, mm))) { acc = tgt; why = 'target'; }
         }
       }
       var pn = this.pending, cd = acc >= 0 ? acc : mm, vt = null, pth = this.targets ? 'dyad' : pn.via;
@@ -579,7 +589,7 @@ var Det = (function () {
         else {
           dy.guard = false; dy.next = t + 45;
           if ((dy.tgt || e > gate * 0.8) && buf.length >= 8192) {
-            var fr = chromaFrame(sp4 || spectrum(buf, this.sr, TG_N, TG_N * 2), this.targets);
+            var fr = chromaFrame(sp4 || sp0 || spectrum(buf, this.sr, TG_N, TG_N * 2), this.targets);
             for (var z = 0; z < fr.length; z++) { if (fr[z]) dy.cnt[z]++; dy.found[z] = dy.cnt[z] >= 2; }
             var all = dy.found.every(Boolean);
             out.events.push({ type: 'dyad', found: dy.found.slice(), age: t - dy.t0, t: t });

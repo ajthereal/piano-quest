@@ -31,6 +31,7 @@ const Play = {
     Mic.resetEar();
     Mic.onNote = (m, t, src, info) => this.input(m, t, src || 'mic', info);
     Mic.onChord = (ms, t) => ms.forEach(m => this.input(m, t, 'chord'));
+    Mic.due = now => !this.judge ? [] : this.mode === 'wait' ? this.judge.ev.filter(e => !e.grade).slice(0, 1) : this.judge.due(now);
     if (typeof Midi !== 'undefined') { Midi.onNote = (m, t) => this.input(m, t, 'midi'); Midi.onChange = () => { this.keysVisible(); }; Midi.start(); }
     if (script) { this.plan.ensure(this.plan.next); this.showScript(); }
     cancelAnimationFrame(this.raf); this.loop();
@@ -45,10 +46,10 @@ const Play = {
       song: sc.song, key: sc.key, bpm: opts.bpm || Math.round(sc.bpm * (Store.d.tempo || 1)), mode: 'band'
     }));
   },
-  /* sources: 'mic' (and its two-note 'chord'), 'tap' (on-screen keys), 'midi' (a piano cable) */
+  /* sources: 'mic', 'ear' and 'chord' (the microphone, see Judge), 'tap' (on-screen keys), 'midi' (a piano cable) */
   input(m, t, src, info) {
     if (!this.active || this.deaf) return;
-    const heard = src === 'mic' || src === 'chord';
+    const heard = src === 'mic' || src === 'ear' || src === 'chord';
     if (heard && performance.now() < this.tapUntil) return;   // the mic hears what was just keyed in
     if (!heard) { this.tapUntil = performance.now() + 450; this.usedKeys = true; }
     if (this.mode === 'wait') { if (performance.now() >= this.restUntil) this.judge.step(m, t, src, info); return; }
@@ -265,6 +266,7 @@ const Play = {
   },
   frame(now) {
     const beat = this.beat(now), m = this.meter, bar = Math.floor(beat / m);
+    this.judge.grace = Mic.state === 'on' ? 190 : 0;
     this.judge.tick(now);
     this.runCues(beat);
     if (!this.active) return;
@@ -295,7 +297,7 @@ const Play = {
     this.plan.phrases.forEach(rec => {
       if (!this.active || this.doneRecs.has(rec)) return;
       const last = rec.evs[rec.evs.length - 1];
-      if (rec.evs.every(e => e.grade) || (last && now > last.t + this.judge.win.good + 50)) this.finish(rec);
+      if (rec.evs.every(e => e.grade) || (last && now > last.t + this.judge.win.good + this.judge.grace + 50)) this.finish(rec);
     });
     if (!this.active) return;
     // new bars, one at a time so that none is skipped after a slow moment
@@ -349,7 +351,7 @@ const Play = {
     return '';
   },
   stop() {
-    this.active = false; cancelAnimationFrame(this.raf); Mic.onNote = null; Mic.onChord = null; Mic.setExpected(null);
+    this.active = false; cancelAnimationFrame(this.raf); Mic.onNote = null; Mic.onChord = null; Mic.due = null; Mic.setExpected(null);
     if (typeof Midi !== 'undefined') { Midi.onNote = null; Midi.onChange = null; }
     Band.stop(); this.strip = null; this._litBar = null;
   },

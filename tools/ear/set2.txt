@@ -1,0 +1,26 @@
+frost4_a name=frost4 piano=steinway touch=.4 leak=-14
+frost4_b name=frost4 piano=fluid touch=.4 leak=-14 seed=2
+frost4_c name=frost4 piano=musyng touch=.18 leak=-14 seed=3 det=-14
+frost4_d name=frost4 piano=steinway touch=1 leak=-6 seed=4 sus=1
+neon1_a name=neon1 piano=steinway touch=.4 leak=-14
+neon1_b name=neon1 piano=fluid touch=.18 leak=-14 seed=2 det=12
+neon1_c name=neon1 piano=musyng touch=1 leak=-6 seed=3
+castle3_a name=castle3 piano=musyng touch=.4 leak=-14 seed=5
+castle3_b name=castle3 piano=steinway touch=.4 leak=-8 seed=6 jit=22
+arcade5_a name=arcade5 piano=fluid touch=.4 leak=-14 seed=7
+arcade5_b name=arcade5 piano=musyng touch=.25 leak=-10 seed=8 sus=1
+coast4_a name=coast4 piano=steinway touch=.4 leak=-14 seed=9
+coast4_b name=coast4 piano=fluid touch=1 leak=-10 seed=10
+meadow3_a name=meadow3 piano=musyng touch=.4 leak=-14 seed=11
+meadow3_b name=meadow3 piano=steinway touch=.15 leak=-12 seed=12 det=20
+frost4_w name=frost4 piano=fluid touch=.4 leak=-14 seed=21 wrong=.4
+frost4_x name=frost4 piano=steinway touch=.4 leak=-8 seed=22 wrong=.4 sus=1
+frost4_y name=frost4 piano=musyng touch=.2 leak=-10 seed=23 wrong=.4
+neon1_w name=neon1 piano=steinway touch=.4 leak=-14 seed=24 wrong=.4
+neon1_x name=neon1 piano=musyng touch=.2 leak=-8 seed=25 wrong=.4
+castle3_w name=castle3 piano=fluid touch=.4 leak=-14 seed=26 wrong=.35
+castle3_x name=castle3 piano=steinway touch=1 leak=-8 seed=27 wrong=.35
+arcade5_w name=arcade5 piano=musyng touch=.4 leak=-14 seed=28 wrong=.4
+arcade5_x name=arcade5 piano=steinway touch=.3 leak=-8 seed=29 wrong=.4
+coast4_w name=coast4 piano=fluid touch=.4 leak=-10 seed=30 wrong=.4
+meadow3_w name=meadow3 piano=steinway touch=.4 leak=-12 seed=31 wrong=.4
