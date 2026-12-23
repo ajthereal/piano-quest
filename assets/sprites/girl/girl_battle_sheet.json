@@ -46,6 +46,46 @@
         200,
         160
       ]
+    },
+    "walk": {
+      "row": 5,
+      "frames": 6,
+      "durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ]
+    },
+    "kneel": {
+      "row": 6,
+      "frames": 3,
+      "durations_ms": [
+        160,
+        220,
+        600
+      ]
+    },
+    "bow": {
+      "row": 7,
+      "frames": 3,
+      "durations_ms": [
+        140,
+        180,
+        700
+      ]
+    },
+    "play_front": {
+      "row": 8,
+      "frames": 4,
+      "durations_ms": [
+        220,
+        220,
+        220,
+        220
+      ]
     }
   },
   "palette": {
@@ -66,13 +106,13 @@
     "C": "#ffc2ec"
   },
   "lint": {
-    "frames": 14,
+    "frames": 30,
     "colors_used": 15,
     "colors": "CGHLOPRSTWhkrtw",
     "off_palette": "",
-    "stray_pixels_per_frame": 17.0,
-    "outline_2x2_blocks": 1,
+    "stray_pixels_per_frame": 13.5,
+    "outline_2x2_blocks": 3,
     "silhouette_outlined_pct": 99.7,
-    "art_box": "42x47"
+    "art_box": "46x47"
   }
 }

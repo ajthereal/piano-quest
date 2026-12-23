@@ -27,6 +27,7 @@ B.PAL = Palette({
           'teal': 'TtkO', 'gold': 'GHO', 'purple': 'PO', 'cyan': 'CPO', 'line': 'O'},
     name='girl48')
 
+B.GIRL = True
 B.HEAD = grid('''
     .RR.RR................
     RRRrRRR...............
