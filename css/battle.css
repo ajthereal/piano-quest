@@ -174,9 +174,9 @@
 
 /* a tall guardian on a phone on its side: both plates stack on the left so its head stays clear */
 @media (orientation: landscape) and (max-height: 440px) {
-  .battle.boss-fight { grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "pause msg msg mic magic" "hero hero . . spell" "enemy enemy . . spell" "arena arena arena arena spell" "keys keys keys keys keys"; }
-  .battle.boss-fight .b-hero, .battle.boss-fight .b-enemy { padding: 2px 6px; max-width: 148px; }
-  .battle.boss-fight .np-sub { display: none; }
+  .battle.boss-fight:not(.screen-keys) { grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "pause msg msg mic magic" "hero hero . . spell" "enemy enemy . . spell" "arena arena arena arena spell" "keys keys keys keys keys"; }
+  .battle.boss-fight:not(.screen-keys) .b-hero, .battle.boss-fight:not(.screen-keys) .b-enemy { padding: 2px 6px; max-width: 148px; }
+  .battle.boss-fight:not(.screen-keys) .np-sub { display: none; }
 }
 
 /* on its side and tall enough (iPad): the message keeps to the left of a tall guardian */

@@ -60,6 +60,7 @@ const Play = {
   keysVisible() {
     const kb = $('#keysBox'); if (!kb) return;
     const press = (m, t) => this.input(m, t, 'tap');
+    kb.parentNode.classList.toggle('screen-keys', keysWanted() && Store.d.input === 'keys');
     if (!keysWanted()) { kb.innerHTML = ''; kb.dataset.sig = ''; return; }
     if (!this.active) {
       const [lo, hi] = Keys.range(this.clef || 'treble'); kb.innerHTML = Keys.html(lo, hi); kb.dataset.sig = ''; Keys.bind(kb, press); return;

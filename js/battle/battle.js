@@ -150,7 +150,7 @@ const Battle = {
     const grand = this.n.hand === 'A' || this.n.hand === 'B', phone = innerHeight > innerWidth && innerWidth < 600;
     const least = (grand ? keys ? 202 : 230 : keys ? 160 : 190) * Math.min(1, H / 820);
     let h;
-    if (short) h = Math.max(grand ? 130 : 96, H - magic - keys - chrome - 24);   // a phone on its side: the music has its own column
+    if (short) h = Math.max(grand ? keys > 70 ? 116 : 130 : 96, H - magic - keys - chrome - 24);   // a phone on its side: the music has its own column
     else {
       const top = $('#arena').offsetTop, hero = top + ((this.hero ? this.hero.tall : 44) + 6) * Stage.px;   // the bard never goes under a plate
       const mon = top + ((this.mon ? this.mon.tall : 64) + 8) * Stage.px;
