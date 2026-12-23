@@ -6,7 +6,7 @@ const Arcade = {
   heartsHtml() { let h = ''; for (let i = 0; i < 3; i++) h += pxIcon(i < this.run.hearts ? 'heart' : 'heartOff'); return h; },
   mult(combo) { return Math.min(4, 1 + Math.floor(combo / 8)); },
   add(pts) { this.run.score += pts; const el = $('#score'); if (el) el.textContent = this.run.score.toLocaleString() + ' points'; },
-  scoreNote(g, combo) { this.run.best = Math.max(this.run.best || 0, combo); this.add(({ perfect: 100, good: 60, half: 30 }[g] || 0) * this.mult(combo)); },
+  scoreNote(g, combo) { this.run.best = Math.max(this.run.best || 0, combo); this.add(({ perfect: 100, good: 60, half: 30, octave: 30 }[g] || 0) * this.mult(combo)); },
   open() {
     if (!this.unlocked()) { UI.toast('Free Melody Meadow first to open the Arcade.'); Snd.fx('miss'); return; }
     const a = Store.d.arcade || { high: 0, best: {} };

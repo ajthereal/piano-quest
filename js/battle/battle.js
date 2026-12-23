@@ -5,16 +5,21 @@
 const Battle = {
   active: false,
   start(wid, i, keep, arc) {
-    const w = worldById(wid), n = arc ? arc.node : w.nodes[i], e = ENEMIES[n.enemy];
+    const w = worldById(wid), node = arc ? arc.node : w.nodes[i], e = ENEMIES[node.enemy], song = BAND_SONGS[node.boss ? w.songs.boss : w.songs.battle];
+    // the node with this bard's reading dials and the song's meter
+    const n = Object.assign({}, node, Reading.of(node), { meter: song.meter || 4 });
     this.w = w; this.i = i; this.n = n; this.e = e; this.active = true; this.ending = false; this.arc = arc || null;
     const tok = this.tok = (this.tok || 0) + 1;
     this.later = (fn, ms) => setTimeout(() => { if (this.tok === tok && this.active) fn(); }, ms);
-    const song = BAND_SONGS[n.boss ? w.songs.boss : w.songs.battle];
     this.song = song; this.bpm = arc ? arc.bpm : Math.round(n.bpm * (Store.d.tempo || 1));
-    if (!keep || !this.key) this.key = pickKey(n.tier, song);
+    if (!keep || !this.key) this.key = pickKey(n, song);
     if (!keep) {
       // how many notes a phrase here really has: write a few and count
-      let sum = 0; for (let k = 0; k < 6; k++) sum += Composer.compose({ tier: n.tier, key: this.key, bars: n.bars, chords: song.solo[n.bars][k % song.solo[n.bars].length], density: n.density, style: w.style, tries: 20 }).events.length;
+      let sum = 0; const form = song.form[0].chords, mode = song.mode === 'minor' ? 'minor' : 'major';
+      for (let k = 0; k < 6; k++) {
+        const chords = []; for (let c = 0; c < n.bars; c++) chords.push(readable(form[(k * n.bars + c) % form.length], mode));
+        sum += Composer.compose({ tier: n.tier, level: n.level, hand: n.hand, meter: n.meter, key: this.key, bars: n.bars, chords, density: n.density, style: w.style, tries: 20 }).events.length;
+      }
       this.level = arc ? Store.d.level : Rules.levelAt(WORLDS, worldIndex(w.id), i);
       this.maxHp = arc ? Math.round(sum / 6 * arc.phrases * Rules.heroAtk(this.level) * 1.05) : Rules.enemyHp(n, sum / 6, this.level);
       this.hp = this.maxHp; this.pMax = Hero.maxHp(); this.php = this.pMax;
@@ -46,8 +51,8 @@ const Battle = {
     this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
     if (n.boss && !keep) this.enter();
     const ok = Play.start({
-      def: { stage: n.stage, tier: n.tier, bars: n.bars, density: n.density, style: w.style, favour: Skill.tricky() },
-      song, key: this.key, bpm: this.bpm, names: Store.d.names,
+      def: { stage: n.stage, level: n.level, hand: n.hand, meter: n.meter, bars: n.bars, density: n.density, style: w.style, boss: n.boss, favour: Skill.tricky() },
+      song, key: this.key, bpm: this.bpm, names: Store.d.names, finger: n.level === 1,
       onCast: rec => this.cast(rec),
       onJudge: (ev, g) => this.onNote(ev, g),
       onShow: rec => this.onShow(rec),
@@ -109,7 +114,7 @@ const Battle = {
   level_(n) { if (Band.level) Band.level(n !== undefined ? n : this.enraged ? 3 : this.hp < this.maxHp / 2 ? 2 : 1); },
   /* a pitched sound makes the mic stop listening for a moment, so none while the player's notes are due */
   sfx(name) {
-    if (Mic.state === 'on' && Play.active) { const sp = Play.plan.bars[Math.floor(Play.beat(performance.now()) / 4)]; if (sp && sp.mode !== 'band') return; }
+    if (Mic.state === 'on' && Play.active) { const sp = Play.plan.bars[Math.floor(Play.beat(performance.now()) / Play.meter)]; if (sp && sp.mode !== 'band') return; }
     Snd.fx(name);
   },
   petHere() { return Prog.knows('heal'); },
@@ -190,6 +195,7 @@ const Battle = {
       FX.hit({ x: this.hero.x + 16, h: this.hero.tall * 0.5 }, 0, SONG_RAMP[id]);
     }
     this.paintCombo();
+    if (g === 'octave' && ev.message) this.say(ev.message);
     if (this.combo >= 5 && this.combo % 5 === 0) { FX.text(this.combo + ' combo!', this.hero.x, this.hero.tall + 14, { color: 'gold', size: 12 }); FX.spray(this.hero.x, 24, RAMP.gold, 8 + Math.min(this.combo, 20), 90, 600, { type: 1, g: 20 }); }
     this.checkWin();
   },
@@ -280,7 +286,7 @@ const Battle = {
     if (magicSaid) this.say(magicSaid);
     else if (Play.view === 'page' || gem) this.say(full ? `Every note right!${gem ? ' You win a gem.' : ''}` : `${Math.round(s.hits)} of ${s.n} notes.`);
     if (Play.view === 'page') this.hero.anim === 'cast' && this.hero.play('idle');
-    if (this.n.boss && !this.enraged && this.hp < this.maxHp / 2) { this.enraged = true; this.say(`${this.e.name} gets LOUDER! Half way there.`); this.mon.flash('#ff4d6d', 400); Stage.shake(4, 500); FX.burst(this.mon); }
+    if (this.n.boss && !this.enraged && this.hp < this.maxHp / 2) { this.enraged = true; if (Rules.intent(this.n, this.i, this.turn) !== 'big') this.turn++; this.say(`${this.e.name} gets LOUDER! Half way there.`); this.mon.flash('#ff4d6d', 400); Stage.shake(4, 500); FX.burst(this.mon); }
     this.level_();
   },
   /* the band takes the song: the enemy attacks, and the blow lands exactly on a beat */
