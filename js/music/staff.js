@@ -52,7 +52,7 @@ const Staff = {
   hdr(sc, opts) {
     // clef + key signature + time signature at the start of a row
     const k = KEYS[sc.key], nAcc = Math.abs(k.sig);
-    return { w: 58 + nAcc * 13 + (opts.time !== false ? 32 : 4), nAcc };
+    return { w: 58 + nAcc * 13 + (opts.time !== false ? 38 : 4), nAcc };
   },
   /* one staff (5 lines) with its clef and signatures */
   staffSvg(clef, x0, x1, sc, header, time, meter) {

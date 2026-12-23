@@ -78,9 +78,9 @@ const WORLDS = [
     guardian: { name: 'the Clockwork Conductor', song: 'the Song of Order', spell: 'Steady Beat' },
     areas: [{ name: 'Whispering Meadow', bg: 'meadow' }, { name: 'Echo Woods', bg: 'woods' }, { name: 'Crystal Caverns', bg: 'caves' }],
     nodes: meadow([
-      ['m1', 'slime', '1R', 1, 0.2, 72, 1, 0.8, 5, 90, 520],
-      ['m2', 'beetle', '1R', 2, 0.25, 72, 1, 1, 6, 230, 470],
-      ['m3', 'toad', '1R', 2, 0.35, 76, 1, 1.2, 7, 330, 380],
+      ['m1', 'slime', '1R', 1, 0.2, 72, 1, 0.8, 5, 90, 520, { secs: 58 }],
+      ['m2', 'beetle', '1R', 2, 0.25, 72, 1, 1, 6, 230, 470, { secs: 78 }],
+      ['m3', 'toad', '1R', 2, 0.35, 76, 1, 1.2, 7, 330, 380, { secs: 92 }],
       ['w1', 'bat', '1L', 1, 0.2, 72, 1, 1, 8, 450, 450],
       ['w2', 'moth', '1L', 2, 0.4, 76, 1, 1.1, 9, 560, 380],
       ['w3', 'wolf', '1A', 2, 0.35, 76, 1, 1.2, 10, 520, 260],

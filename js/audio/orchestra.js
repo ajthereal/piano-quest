@@ -23,7 +23,7 @@ const HIT_OF = {}; ['kit', 'perc', 'orchperc'].forEach(k => { if (ORCHESTRA[k]) 
 
 /* the room and the channels. A song gets a fresh set of channels; stopping fades them, the room keeps ringing */
 const Mix = {
-  rev: null, set: null,
+  rev: null, set: null, tone: 0,
   room() {
     if (this.rev && this.rev.context === Snd.ctx) return this.rev;
     const c = Snd.ctx, n = Math.floor(c.sampleRate * 2.1), b = c.createBuffer(2, n, c.sampleRate);
@@ -37,11 +37,13 @@ const Mix = {
   },
   /* before the player's turn the room falls silent, so the microphone hears only the piano */
   duck(t0, t1) { if (!this.revGain) return; const g = this.revGain.gain; g.setTargetAtTime(.0001, t0, .07); g.setTargetAtTime(1.15, t1, .05); },
-  fresh() { this.room(); this.revGain.gain.cancelScheduledValues(0); this.revGain.gain.setTargetAtTime(1.15, Snd.ctx.currentTime, .05); this.set = { bus: Snd.music, ch: {} }; return this.set; },
+  fresh() { this.room(); this.revGain.gain.cancelScheduledValues(0); this.revGain.gain.setTargetAtTime(1.15, Snd.ctx.currentTime, .05); this.set = { bus: Snd.music, ch: {}, out: Snd.music };
+    if (this.tone) { const f = Snd.ctx.createBiquadFilter(); f.type = 'highshelf'; f.frequency.value = 2400; f.gain.value = this.tone; f.connect(Snd.music); this.set.out = f; }   // a kit that is sharp by nature (distorted guitars, harpsichord) is darkened a little
+    return this.set; },
   chan(id, pan, rev, bus) {
     if (!this.set || this.set.bus !== Snd.music || this.set.bus.context !== Snd.ctx) this.fresh();
     const key = id + (bus ? '@' : ''); let x = this.set.ch[key]; if (x) return x;
-    const c = Snd.ctx, inp = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = pan; inp.connect(p); p.connect(bus || Snd.music);
+    const c = Snd.ctx, inp = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = pan; inp.connect(p); p.connect(bus || this.set.out);
     if (rev) { const s = c.createGain(); s.gain.value = rev; p.connect(s); s.connect(this.send); }
     x = this.set.ch[key] = inp; return x;
   },

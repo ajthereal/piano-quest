@@ -178,7 +178,7 @@
             if (!ct && a !== 1) continue;                                // and is reached by step
             if (!prev.ct && prev.strong && !ct) continue;
           } else if ((!prev.ct || !ct) && a > 2) continue;
-          w = [P.level === 1 ? 0.8 : 0.5, 6, 2.2, 0.8, 0.4, 0.15, 0.08, 0.1][Math.min(a, 7)];
+          w = (P.level === 1 && P.bars === 1 ? [0.35, 6, 2.6, 0.35, 0.2, 0.1, 0.08, 0.1] : [P.level === 1 ? 0.8 : 0.5, 6, 2.2, 0.8, 0.4, 0.15, 0.08, 0.1])[Math.min(a, 7)];   // three notes that sing, not a drill
           if (P.arp && a === 2 && ct && prev.ct) w *= 3;
           if (k > 1) {
             const p = prev.s - mel[k - 2].s;
@@ -224,7 +224,7 @@
     let sc = 0, steps = 0, zig = 0, run = 0, maxRun = 0;
     iv.forEach((d, i) => {
       if (Math.abs(d) <= 1) steps++;
-      if (d === 0) sc -= 0.6;
+      if (d === 0) sc -= P.bars === 1 && P.level === 1 ? 1.4 : 0.6;
       if (i > 0) {
         const p = iv[i - 1];
         if (Math.abs(p) >= 3) sc += Math.sign(d) === -Math.sign(p) && Math.abs(d) <= 2 ? 1 : Math.sign(d) === Math.sign(p) && Math.abs(d) >= 2 ? -2.5 : -0.5;
@@ -571,7 +571,7 @@
     /* the quality bar: anything close to the best, or simply good enough, may be chosen */
     /* one bar is short: there the hard rules already carry the quality, so the bar is wider */
     const good = pool.filter(f => f.sc >= (bars === 1 ? Math.min(top - 1, Math.max(top - 7.5, -0.5)) : Math.min(top - 1, Math.max(top - 6.5, 0.5))));
-    const chosen = wpick(good, good.map(f => Math.pow(f.ph.rh.concat(f.ph.lh).filter(x => !x.rest).length, 2)));   // fuller phrases hold more variety
+    const chosen = wpick(good, good.map(f => Math.pow(f.ph.rh.concat(f.ph.lh).filter(x => !x.rest).length, 2) * (bars === 1 && level < 3 ? Math.exp((f.sc - top) * 0.3) : 1)));   // fuller phrases hold more variety
     const ph = Object.assign(chosen.ph, {
       beats: bars * meter, clef: HANDS[hand].clef, level, style, swing: !!sd.swing && spec.swing !== false,
       chords: prog, cadence, score: Math.round(chosen.sc * 10) / 10, sig: chosen.sig

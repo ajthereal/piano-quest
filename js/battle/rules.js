@@ -54,8 +54,8 @@ const Rules = {
     const c = this.cycle(n.stage, n.bars);
     return (c.n * n.bars + c.answer + c.tail.length) * (n.meter || 4) * 60 / n.bpm / c.n;
   },
-  /* how long a battle is meant to last, in seconds */
-  target(n) { return n.boss ? 210 : 135 + 60 * (n.hp - 1.1); },
+  /* how long a battle is meant to last, in seconds. The very first ones are shorter still (secs in worlds.js) */
+  target(n) { return n.secs || (n.boss ? 172 : 106 + 50 * (n.hp - 1.1)); },
   /* how many spells a battle lasts with fair playing */
   phrases(n) { return Math.max(4, Math.round(this.target(n) / this.secsPerPhrase(n))); },
   enemyHp(n, notesPerPhrase, level) { return Math.round(notesPerPhrase * this.phrases(n) * this.heroAtk(level) * 1.05 * (n.ease || 1)); },
