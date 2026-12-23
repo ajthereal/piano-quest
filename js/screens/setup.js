@@ -18,7 +18,7 @@ const Setup = {
     $('#suBack').onclick = () => { Snd.fx('tap'); if (step) this.how(); else this.leave(); };
     const st = $('#suStaff'); if (st) this.staff(st, null);
     Paint.mount({
-      scene: 'meadow2', span: 200, place: () => {
+      scene: 'meadow2', span: 200, cover: true, place: () => {
         const b = $('.p-arena').getBoundingClientRect(), r = Paint.root.getBoundingClientRect();
         if (b.height < 40 * Stage.px) return;   // no room on a short screen
         this.hero = Paint.at('hero', b.left - r.left + b.width / 2, b.bottom - r.top - 10, { spr: heroBattleId() });

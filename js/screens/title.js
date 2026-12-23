@@ -71,7 +71,7 @@ const Select = {
       Setup.open({ first: true, next: () => start === 'check' ? Check.open({ next: () => Title.open() }) : Title.open() });
     };
     Paint.mount({
-      scene: 'meadow1', lift: 8, span: 190, place: () => {
+      scene: 'meadow1', lift: 8, span: 190, cover: true, place: () => {
         $$('.pick-spot').forEach(b => { actors[b.dataset.h] = Paint.stand(b.dataset.h, b, { spr: b.dataset.h === 'girl' ? 'hero2_battle' : 'hero_battle' }); });
       }
     });

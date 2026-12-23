@@ -12,7 +12,7 @@ const Settings = {
     $('#seOk').onclick = () => { Snd.fx('tap'); if (this.from === 'map' && typeof MapScreen !== 'undefined') MapScreen.open(); else Title.open(); };
     $$('[data-tab]').forEach(b => b.onclick = () => { Snd.fx('tap'); this.tab = b.dataset.tab; this.page(); });
     this.page();
-    Paint.mount({ scene: 'meadow3', span: 220, place: () => {} });
+    Paint.mount({ scene: 'meadow3', span: 220, cover: true, place: () => {} });
   },
   /* a row of choices; the chosen one is gold */
   seg(key, options) { return `<div class="seg" data-key="${key}">${options.map(o => `<button class="btn small${o[0] === this.val(key) ? ' gold' : ''}" data-v="${o[0]}" aria-pressed="${o[0] === this.val(key)}">${o[1]}</button>`).join('')}</div>`; },

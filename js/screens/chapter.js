@@ -40,7 +40,7 @@ const Chapter = {
     };
     const later = $('#cLater'); if (later) later.onclick = () => { Snd.fx('tap'); onward(); };
     Paint.mount({
-      scene: w.id + '3', span: 200, place: () => {
+      scene: w.id + '3', span: 200, cover: true, place: () => {
         hero = Paint.stand('hero', $('.sp-bard'), { spr: heroBattleId() });
         guard = Paint.stand('guard', $('.sp-guard'), { enemy: g.enemy });
       }

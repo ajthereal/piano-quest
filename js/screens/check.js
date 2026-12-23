@@ -24,9 +24,10 @@ const Check = {
       <div class="ck-play" id="ckPlay" hidden><div class="plate ck-say" id="ckSay" role="status"></div>
         <div class="spell" id="spell">${spellHead()}<div class="staff-box" id="staffBox"></div></div><div class="keys-box" id="keysBox"></div></div></div>`, 'check');
     $('#ckStop').onclick = () => { Snd.fx('tap'); if (this.got.length) this.result(); else this.leave(); };
-    $('#ckGo').onclick = () => { $('#ckIntro').hidden = true; $('#ckPlay').hidden = false; Stage.layout(); this.phrase(); };
+    $('#ckGo').onclick = () => { try { Snd.ensure(); } catch (e) {} $('#ckIntro').hidden = true; $('#ckPlay').hidden = false; Stage.layout(); this.phrase(); };
     Paint.mount({
-      scene: 'meadow2', span: 230, px: () => Math.max(innerWidth / 480, Math.min(innerWidth / 230, $('.p-arena') ? Math.max(1, $('.p-arena').clientHeight / 62) : 2)),
+      scene: 'meadow2', px: () => { const d = window.devicePixelRatio || 1, a = $('.p-arena');
+        return Math.max(Math.ceil(innerWidth * d / 480 - 0.01), Math.floor(Math.min(innerWidth / 230, a ? Math.max(1, a.clientHeight / 62) : 2) * d + 0.01)) / d; },
       place: () => {
         const b = $('.p-arena').getBoundingClientRect(), r = Paint.root.getBoundingClientRect();
         this.hero = Paint.at('hero', b.left - r.left + b.width / 2 - 24 * Stage.px, b.bottom - r.top - 8, { spr: heroBattleId() });

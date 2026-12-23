@@ -6,15 +6,23 @@
 const Paint = {
   assets: null,   // the promise of the pixel art (set in main.js)
   /* o: scene, floor (selector: characters stand on the bottom of this element), span (least scene pixels across),
-        px() (css px per scene pixel, instead of span), place() (make the actors; called again after a re-layout) */
+        cover (the painting reaches the top of a tall screen), room (scene pixels that must fit above the floor), px() (css px per scene pixel, instead of span), place() (make the actors; called again after a re-layout) */
   mount(o) {
     const root = $('#app .screen'), box = () => $(o.floor || '.p-arena', root), P = this;
     Stage.beat = () => Band.playing ? Band.nowBeat() : null;
+    const floorY = () => box().getBoundingClientRect().bottom - root.getBoundingClientRect().top - (o.lift === undefined ? 10 : o.lift);
     P.root = root; P.place = null;
     Stage.mount(root, {
       scene: o.scene, watch: box(),
-      px: o.px || (() => { const r = root.getBoundingClientRect(); return Math.max(r.width / 480, Math.min(r.height / 270, r.width / (o.span || 220))); }),
-      groundAt: () => { const b = box().getBoundingClientRect(), r = root.getBoundingClientRect(); return (b.bottom - r.top - (o.lift === undefined ? 10 : o.lift)) / r.height; },
+      px: o.px || (() => {
+        const r = root.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        let want = Math.max(r.width / 480, Math.min(r.height / 270, r.width / (o.span || 220)));
+        if (o.cover) want = Math.max(want, Math.min(floorY() / ((SCENE_ART[o.scene] || {}).ground || 208), r.width / 180));
+        if (o.room) want = Math.min(want, floorY() / o.room);
+        // never wider than the painting, or its edges show twice
+        return Math.max(Math.floor(want * dpr + 0.01), Math.ceil(r.width * dpr / 480 - 0.01)) / dpr;
+      }),
+      groundAt: () => floorY() / root.getBoundingClientRect().height,
       onResize: () => { if (P.place && P.root === root) P.place(); }
     });
     P.place = () => { if (Stage.el !== root) return; Stage.actors = {}; Stage.order = []; if (o.place) o.place(); };
@@ -121,7 +129,7 @@ const Story = {
     $('#app .screen').onclick = e => { if (!e.target.closest('button')) next(); };
     $('#sNext').onclick = next;
     $('#sSkip').onclick = () => { Snd.fx('tap'); finish(); };
-    Paint.mount({ scene: pg.scene, span: 230, place: () => this.stage(pg.act) });
+    Paint.mount({ scene: pg.scene, span: 230, cover: pg.scene !== 'title', room: 118, place: () => this.stage(pg.act) });
     if (!Music.playing || Music.song !== SONGS.story) Music.play(SONGS.story);
   },
   /* who stands on the stage, and what happens */
@@ -154,8 +162,8 @@ const Story = {
     ['gold', 'green', 'purple', 'red', 'orange', 'cyan', 'white'].forEach((r, i) => {
       const col = RAMP[r], an = 0.2 + i * (Math.PI - 0.4) / 6;
       FX.add('fx', 1900, (g, p) => {
-        const d = p * p * Math.max(Stage.w, 200) * 0.75 + p * 26, sx = Stage.X(x + Math.cos(an) * d + Math.sin(p * 9 + i) * 5 * p), sy = Stage.Y(h + Math.sin(an) * d);
-        FX.light(g, col[2], sx, sy, 13); g.fillStyle = col[1]; FX.disc(g, sx, sy, 3); g.fillStyle = col[0]; FX.disc(g, sx, sy, 1);
+        const d = 24 + p * p * Math.max(Stage.w, 200) * 0.75 + p * 26, sx = Stage.X(x + Math.cos(an) * d + Math.sin(p * 9 + i) * 5 * p), sy = Stage.Y(h + Math.sin(an) * d);
+        FX.light(g, col[2], sx, sy, 8); g.fillStyle = col[1]; FX.disc(g, sx, sy, 3); g.fillStyle = col[0]; FX.disc(g, sx, sy, 1);
         FX.part(x + Math.cos(an) * d, h + Math.sin(an) * d, 0, -8, 30, 420, col[1], 0, 1);
       }, null, i * 90);
     });
@@ -195,7 +203,7 @@ const Scene = {
     $('#scNext').onclick = next;
     $('#scSkip').onclick = () => { Snd.fx('tap'); finish(); };
     Paint.mount({
-      scene: w.id + (opts.freed ? 3 : 1), span: 200, place: () => {
+      scene: w.id + (opts.freed ? 3 : 1), span: 200, cover: true, room: 112, place: () => {
         hero = Paint.stand('hero', $('.sp-bard'), { spr: heroBattleId() });
         if (Prog.knows('heal')) { const p = $('.sp-bard').getBoundingClientRect(); Paint.at('pet', p.left + p.width / 2 + 32 * Stage.px, p.bottom - Paint.root.getBoundingClientRect().top, { spr: 'kitten' }); }
         if (gid) guard = Paint.stand('guard', $('.sp-guard'), { enemy: gid, noise: !opts.freed });
