@@ -66,6 +66,7 @@ const Snd = {
       };
       if (name === 'hit') { this.noise(t, .05, 2600, 5200, .5, S); this.click(t); if (!listening) sw('square', 340, 110, .07, .035); }        // a note lands on the monster
       else if (name === 'perfect') { this.noise(t, .07, 3000, 7000, .6, S); this.click(t); if (!listening) sw('triangle', 1500, 2600, .09, .05); }
+      else if (name === 'chord') { if (!listening) [60, 64, 67].forEach(m => n('harp', m, 0, .7, .45)); }   // a right note in the lesson
       else if (name === 'tick') { this.noise(t, .018, 5000, 8000, .35, S); this.click(t); }
       else if (name === 'hurt') { h('taikoH', 0, .7); sw('sawtooth', 210, 58, .26, .09); this.noise(t, .18, 300, 900, .7, S); }
       else if (name === 'big') { h('taiko', 0, 1); h('bdrum', .02, 1); h('clash', .02, .7); sw('sawtooth', 160, 34, .6, .14); this.noise(t, .5, 200, 700, .9, S); }

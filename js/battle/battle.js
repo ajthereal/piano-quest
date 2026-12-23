@@ -50,7 +50,7 @@ const Battle = {
     this.air = 0; this.held = 0; this.castAura = null; this.turnTok = 0;
     this.paint(); this.paintMagic();
     this.stage();
-    if (!keep && !arc && this.newBard()) return this.guide();
+    if (!arc && (Lesson.replaying || !keep && this.newBard())) return this.guide();
     const news = !keep && !arc && this.cameOn && Reading.news ? Reading.news(w, i) : ''; this.cameOn = false;
     const intro = news || (this.gentle && !keep ? 'A gentler try: slower music and softer blows.' : keep ? 'The song plays on. Get ready!' : arc ? `Wave ${arc.wave}: ${e.name}${n.boss ? ', a guardian!' : '!'} ${this.bpm} beats per minute.` : n.boss ? `${e.name} blocks the way, twisted by noise!` : `${e.name} blocks the path!`);
     this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
@@ -75,49 +75,22 @@ const Battle = {
     const x = h.x; h.x = Stage.worldX(0) - 30; h.moveTo(x, 900, 'walk');
   },
 
-  /* ---- the very first fight: three short cards, one line with no clock against a sleeping enemy, then the real thing.
-     Nothing can go wrong here, and it can be skipped at any moment ---- */
+  /* ---- the very first fight starts with a lesson (js/learn/lesson.js) against a sleeping enemy, then the real thing ---- */
   newBard() {
     const d = Store.d;
     return !(d.seen && d.seen.fight) && !Object.keys(d.worlds || {}).some(k => Object.keys(d.worlds[k].beaten || {}).length);
   },
   guide() {
-    const w = this.w, i = this.i, n = this.n, mon = this.mon; this.guiding = true;
-    const done = () => { if (!this.guiding) return; this.guiding = false; Store.d.seen = Object.assign({}, Store.d.seen, { fight: true }); Store.save(); this.active = false; Play.stop(); Battle.start(w.id, i); };
-    const snore = () => { if (!this.guiding) return; FX.text('z z z', mon.x, mon.tall * mon.sq + 8, { color: 'cyan', size: 12, ms: 1500 }); this.later(snore, 1900); };
-    mon.noise(false); mon.sq = 0.86;
-    this.say(`${this.e.name} is fast asleep. Let us learn how to fight.`);
-    const ok = Play.start({
-      def: { stage: 1, level: n.level, hand: n.hand, meter: n.meter, bars: 1, density: 0.1, style: w.style },
-      song: this.song, key: this.key, bpm: this.bpm, names: Store.d.names, finger: true, mode: 'wait', showKey: true,
-      onJudge: (ev, g) => { if (g !== 'miss' && g !== 'wrong') FX.bolt(this.hero, mon, { kind: 'good', onHit: () => { FX.hit(mon, 0, 'cyan'); mon.hop(4, 200); } }); },
-      onPhraseDone: () => { Play.stop(); this.say('You did it! Now the real fight begins.'); $$('.tip-card').forEach(c => c.remove()); this.later(done, 1500); },
-      onFail: m => this.say(m), onAbort: m => this.pause(m)
-    });
-    if (!ok) return;
-    Play.deaf = true; Play.keysVisible(); Stage.layout(); this.walkIn(); this.later(snore, 600);
-    this.later(() => this.card(0, done), 700);
-  },
-  card(k, done) {
-    const cards = [['read', '#staffBox', 'Look at the notes. Find the first one on your piano.', 'Next'], ['count', '#beatbar', 'The band counts: 1 2 3 4.', 'Next'], ['play', '#staffBox', 'Play!', 'Go']];
-    if (this.n.meter === 3) cards[1][2] = 'The band counts: 1 2 3.';
-    const [phase, at, text, go] = cards[k], bb = $('#beatbar');
-    $$('.tip-card').forEach(c => c.remove()); $$('.pointed').forEach(c => c.classList.remove('pointed'));
-    const c = document.createElement('div'); c.className = 'tip-card ' + phase;
-    c.innerHTML = `<p>${text}</p><div><button class="btn small ghost" data-a="skip">Skip</button><button class="btn small gold" data-a="go">${go}</button></div>`;
-    $('.battle').appendChild(c); $(at).classList.add('pointed');
-    if (bb) {
-      bb.className = 'beatbar ' + phase; $('#bbLabel').textContent = phase === 'read' ? 'Read' : phase === 'play' ? 'Play' : '1';
-      const pips = $$('.pips i', bb);
-      pips.forEach((p, j) => { p.style.display = j < this.n.meter ? '' : 'none'; p.className = phase === 'play' && !j ? 'on' : ''; });
-      let t = 0; const count = () => { if (!c.isConnected || phase !== 'count') return; const b = t++ % this.n.meter; $('#bbLabel').textContent = b + 1; pips.forEach((p, j) => { p.className = j <= b ? 'on' : ''; }); this.later(count, 600); };
-      count();
-    }
-    c.querySelector('[data-a="skip"]').onclick = () => done();
-    c.querySelector('[data-a="go"]').onclick = () => {
-      if (k < 2) return this.card(k + 1, done);
-      c.remove(); $$('.pointed').forEach(x => x.classList.remove('pointed')); Play.deaf = false; this.say('Play the glowing note. Take all the time you like.');
+    const w = this.w, i = this.i, mon = this.mon; this.guiding = true;
+    const done = () => {
+      if (!this.guiding) return;
+      this.guiding = false; this.active = false; Play.stop();
+      if (Lesson.replaying) { Lesson.replaying = false; Practice.open('title'); return; }
+      Store.d.seen = Object.assign({}, Store.d.seen, { fight: true }); Store.save(); Battle.start(w.id, i);
     };
+    const snore = () => { if (!this.guiding) return; if (mon.sq < 1) FX.text('z z z', mon.x, mon.tall * mon.sq + 8, { color: 'cyan', size: 12, ms: 1500 }); this.later(snore, 1900); };
+    mon.noise(false); mon.sq = 0.86;
+    Lesson.begin(this, done); this.walkIn(); this.later(snore, 600);
   },
 
   /* ---- the picture: stage.js draws the world, this places it between the plates and the magic row ---- */
@@ -442,7 +415,7 @@ const Battle = {
     if (this.ending) { if (this.hp <= 0) { this.active = true; this.victory(); } else { this.active = true; this.defeat(); } return; }
     const o = UI.overlay(`<h2>Paused</h2><p>${esc(msg || 'The battle is paused.')}</p><div class="menu mid"><button class="btn gold" id="paGo">Keep fighting</button><button class="btn" id="paMagic">How magic works</button><button class="btn ghost" id="paCalm">Calm effects: ${Store.d.calm ? 'on' : 'off'}</button><button class="btn ghost" id="paMap">${this.arc ? 'End run' : 'Leave the battle'}</button></div>`);
     $('#paCalm', o).onclick = () => { Store.d.calm = !Store.d.calm; Store.save(); $('#paCalm', o).textContent = 'Calm effects: ' + (Store.d.calm ? 'on' : 'off'); $('.battle').classList.toggle('calm', Stage.calm()); };
-    $('#paMap', o).onclick = () => { this.guiding = false; UI.closeOverlay(); if (this.arc) Arcade.over(); else MapScreen.open(this.w.id); };
+    $('#paMap', o).onclick = () => { this.guiding = false; UI.closeOverlay(); if (Lesson.replaying) { Lesson.replaying = false; Practice.open('title'); } else if (this.arc) Arcade.over(); else MapScreen.open(this.w.id); };
     $('#paMagic', o).onclick = () => MagicBook.open(() => { this.active = true; this.casting = null; this.pause(msg); });
     $('#paGo', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, !this.guiding, this.arc); };
   },

@@ -27,12 +27,13 @@ const Practice = {
         <button class="pc-door win" id="dRead">${pxIcon('book')}<span><b>Read</b><span>Choose the level, the hand and the speed.</span><em>${Road.title(this.read())}</em></span></button>
         <button class="pc-door win" id="dTricky">${pxIcon('bang')}<span><b>Tricky notes</b><span>Work on the notes that still slip away.</span><em>${tricky.length ? tricky.map(midiName).join(', ') : 'None right now'}</em></span></button>
       </div>
-      <button class="btn small ghost pc-setup" id="dSetup">${pxIcon('mic')}Microphone and timing</button></div>`, 'practice');
+      <div class="pc-foot"><button class="btn small ghost pc-setup" id="dSetup">${pxIcon('mic')}Microphone and timing</button><button class="btn small ghost pc-setup" id="dLesson">${pxIcon('note')}First lesson</button></div></div>`, 'practice');
     Road.backdrop($('.pc'), this.scene(), { dim: 0.25 });
     $('#prBack').onclick = () => { Mic.calEnd(); (this.from === 'map' ? MapScreen : Title).open(); };
     $('#dToday').onclick = () => { Snd.fx('tap'); Daily.open(); };
     $('#dRead').onclick = () => { Snd.fx('tap'); this.readDesk(); };
     $('#dTricky').onclick = () => { Snd.fx('tap'); this.trickyDesk(); };
+    $('#dLesson').onclick = () => { Snd.fx('tap'); Lesson.replay(); };
     $('#dSetup').onclick = () => this.setup();
   },
   scene() { const w = worldById(Store.d.at.w); return w.id + '1'; },

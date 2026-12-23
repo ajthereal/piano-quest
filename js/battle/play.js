@@ -21,7 +21,7 @@ const Play = {
     this.view = wait || script ? 'page' : STAGES[cfg.def.stage || 1].view;
     this.judge = new Judge(cfg.bpm, (KITS[song.kit] || {}).swing || 0.62, mode === 'rhythm');
     this.judge.onJudge = (e, g) => this.onJudge(e, g);
-    this.judge.onHeard = (e, m) => this.ghost(e, m);
+    this.judge.onHeard = (e, m) => { this.ghost(e, m); if (cfg.onHeard) cfg.onHeard(e, m); };
     this.msb = 60000 / cfg.bpm;
     this.plan = new Plan(cfg.def, song, cfg.key, this.judge, wait ? b => b * this.msb : b => Band.beatPerf(b));
     this.meter = this.plan.meter;
@@ -67,6 +67,7 @@ const Play = {
   },
   /* which keys the music on the sheet asks for */
   keyNeed() {
+    if (this.cfg.keyNeed) return this.cfg.keyNeed;
     const def = this.cfg.def, clef = this.clef || 'treble';
     const hands = def.hand === 'R' ? ['R'] : def.hand === 'L' ? ['L'] : def.hand ? ['L', 'R'] : clef === 'grand' ? ['L', 'R'] : clef === 'bass' ? ['L'] : ['R'];
     const recs = this.view === 'page' && this.shown && !def.script ? [this.shown] : this.plan.phrases.filter(r => !this.doneRecs.has(r)).slice(0, 2);
@@ -103,6 +104,7 @@ const Play = {
   staffOpts(ph, more) {
     const v = this.cfg.names, o = Object.assign({ names: Staff.ghost ? v : v === true, cover: !!this.cfg.cover }, more);
     if (this.cfg.finger && typeof Coach !== 'undefined' && Coach.finger) o.finger = p => Coach.finger(ph, { d: p.d, h: p.hand || (ph.clef === 'bass' ? 'L' : 'R') });
+    if (this.cfg.count) o.count = this.cfg.count;
     return o;
   },
   /* ---- page view (stages 1-3): one phrase at a time ---- */
@@ -151,7 +153,7 @@ const Play = {
       rh.push(...rec.ph.rh.map(move)); lh.push(...rec.ph.lh.map(move)); bars += rec.ph.bars;
     });
     const phone = Math.min(innerWidth, innerHeight) < 560, ph = first.ph;
-    if (!this.draw({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, ph, phone ? 2 : 4, { start: first.start, evs: [] }, true)) return;
+    if (!this.draw({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, ph, Math.min(bars, phone ? 2 : 4), { start: first.start, evs: [] }, true)) return;
     this.rendered.script = true;
     if (this.cfg.onShow) this.cfg.onShow(first);
   },
