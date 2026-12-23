@@ -167,7 +167,8 @@ const MapScreen = {
   },
   groundAt() {
     const r = this.root, W = r.clientWidth, H = r.clientHeight, bar = $('.rd-bar', r);
-    if (this.sel !== null && H > W) return 0.4;
+    // portrait with the card open: the characters stand just above it
+    if (this.sel !== null && H > W) { const top = $('#rdCard', r).offsetTop; return Math.min(208 * Stage.px, top - Math.max(40, 22 * Stage.px)) / H; }
     const room = H - (bar ? bar.offsetHeight : 80) - 14 - 8 * Stage.px;
     return (H > W ? Math.min(room, H * 0.68) : Math.min(208 * Stage.px, room)) / H;
   },
