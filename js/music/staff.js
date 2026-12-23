@@ -194,7 +194,11 @@ const Staff = {
         span(my - 7, my + 7);
         if (first && opts.finger) {
           const f = typeof opts.finger === 'function' ? opts.finger(p) : opts.finger;
-          if (f) { info.finger = { x, f, p }; first = false; }
+          if (f) {   // right over the first note (or over its stem), never far from it
+            const fy = Math.min(y - (p.sign ? 22 : 11), p.dur < 4 && up ? end - 6 : y - 11, -5);
+            g += `<text class="finger" x="${x}" y="${round(fy)}" text-anchor="middle">${f}</text>`;
+            span(fy - 17, fy); first = false;
+          }
         }
       }
       s += g + '</g>';
@@ -219,12 +223,6 @@ const Staff = {
       const y = above ? min - 6 : max + 19;
       list.forEach(p => { s += `<text class="nname g-bar" data-bar="${p.bar}" x="${d.info.get(p).x}" y="${y}" text-anchor="middle">${stepName(p.d, p.alter)}</text>`; });
       if (above) min = y - 17; else max = y + 6;
-    }
-    const f = d.info.finger;
-    if (f) {
-      const y = above || d.clef !== 'bass' ? min - 5 : max + 19;
-      s += `<text class="finger g-bar" data-bar="${f.p.bar}" x="${f.x}" y="${y}" text-anchor="middle">${f.f}</text>`;
-      if (above || d.clef !== 'bass') min = y - 18; else max = y + 6;
     }
     return { svg: s, min, max };
   },
@@ -343,7 +341,7 @@ const Staff = {
     let s = '';
     st.forEach((part, i) => { s += lines(part, i, 0, w - 2, false); });
     for (let b = 0; b < sc.bars; b++) s += `<line class="sl bar" x1="${lefts[b] + cols[b].w}" x2="${lefts[b] + cols[b].w}" y1="0" y2="${yEnd}"/>`;
-    (opts.labels || []).forEach(l => { if (l.text) s += `<text class="strip-label" x="${xOf(l.beat)}" y="-26">${l.text}</text>`; });
+    (opts.labels || []).forEach(l => { if (l.text) s += `<text class="strip-label" x="${xOf(l.beat)}" y="${opts.names && grand ? -44 : -26}">${l.text}</text>`; });
     st.forEach((part, i) => { s += `<g transform="translate(0 ${i ? yb : 0})">${part.svg}</g>`; });
     const hd = Staff.hdr(sc, {}), x0 = grand ? 14 : 4;
     let hs = '';

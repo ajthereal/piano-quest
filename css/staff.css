@@ -92,3 +92,5 @@
 @media (max-width: 520px) {
   .battle .staff-box:empty { min-height: 17vh; }
 }
+/* a narrow phone shrinks the whole page of music: names and finger numbers are written larger to stay readable */
+@media (max-width: 520px) { .staff .nname { font-size: 23px; } .staff .finger { font-size: 24px; } }
