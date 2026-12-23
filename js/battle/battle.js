@@ -199,6 +199,8 @@ const Battle = {
 
   /* ---- what is on the name plates ---- */
   intent() { return this.fx.stun > 0 ? 'dizzy' : this.arc ? '' : Rules.intent(this.n, this.i, this.turn); },
+  /* what the plate says about it: only what the player can act on or enjoy. An ordinary attack needs no words */
+  intentLine(k) { return this.hp <= 0 ? '' : k === 'big' ? pxIcon('bang') + 'BIG attack next!' : k === 'dizzy' ? pxIcon('star') + 'Dizzy' : ''; },
   setBar(id, v, max) {
     const b = $('#' + id); if (!b) return;
     const w = Math.max(0, Math.min(100, 100 * v / max)) + '%';
@@ -208,7 +210,7 @@ const Battle = {
     this.setBar('eHp', this.hp + (this.air || 0), this.maxHp);
     const ph = $('#pHp'); if (ph) { this.setBar('pHp', this.php, this.pMax); ph.classList.toggle('low', this.php < this.pMax * 0.35); $('#pHpTxt').textContent = this.php + ' / ' + this.pMax; }
     const it = $('#intent'), k = this.intent();
-    if (it) { it.className = 'intent ' + k; it.innerHTML = k === 'big' ? pxIcon('bang') + 'BIG attack next!' : k === 'dizzy' ? pxIcon('star') + 'Dizzy' : k === 'hit' ? 'Attack next' : ''; }
+    if (it) { it.className = 'intent ' + k; it.innerHTML = this.intentLine(k); }
     const au = $('#auras'); if (au) au.innerHTML = (this.fx.ward ? `<span>${pxIcon('shield')}Shield${this.fx.ward > 1 ? ' x' + this.fx.ward : ''}</span>` : '') + (this.fx.guard ? `<span>${pxIcon('shield')}Half hurt x${this.fx.guard}</span>` : '');
     if (this.hero) this.hero.aura(this.fx.ward ? 'shield' : this.castAura);
   },
