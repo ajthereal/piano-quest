@@ -58,7 +58,7 @@ const SCENES = {
       ['g', 'The waves are dancing again! Even the crabs are in time. Mostly.'],
       ['g', 'The Song of Rhythm is yours. A young bard once played it here, and cried over one late beat.'],
       ['b', 'One beat? What did he do then?'],
-      ['g', 'He went away to practise all alone. He never came back to dance.']
+      ['g', 'He went away to practice all alone. He never came back to dance.']
     ]
   },
   volcano: {

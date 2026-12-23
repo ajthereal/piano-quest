@@ -10,7 +10,7 @@ const Practice = {
   modes: () => typeof Play.concert === 'function',
   triple: () => typeof Play.concert === 'function' && !!Composer.LEVELS,
   read() {
-    const s = Object.assign({ level: Store.d.read || 1, hand: 'R', meter: 4, bars: 1, style: 'classical', bpm: 66, way: 'band' }, Store.d.practice || {});
+    const s = Object.assign({ level: Skill.level(), hand: 'R', meter: 4, bars: 1, style: 'classical', bpm: 66, way: 'band' }, Store.d.practice || {});
     if (!this.modes()) s.way = 'band';
     if (!this.triple()) s.meter = 4;
     return s;
@@ -251,8 +251,7 @@ const Practice = {
           if (prob) { this.stopped(''); say(prob, true); return; }
           left--;
           const tip = this.after(rec, st);
-          rec.evs.forEach(e => Skill.note(e.midis, e.grade === 'perfect' || e.grade === 'good'));
-          Skill.played(rec.ph.beats * 60 / r.cfg.bpm, st.n, st.hits, rec); this.remember(rec); Store.save();
+          this.remember(rec); Store.save();
           results.push({ n: st.n, hits: st.hits, acc: st.acc, tip, key: rec.ph.key, hand: r.cfg.def.hand, level: r.cfg.def.level, label: r.label }); dots();
           say(`${Math.round(st.hits)} of ${st.n} notes. ${tip}`);
           if (left <= 0) setTimeout(() => {

@@ -262,7 +262,7 @@ const Battle = {
     this.paint(); Stage.layout();
   },
   onNote(ev, g) {
-    this.all.push(ev); Skill.note(ev.midis, g === 'perfect' || g === 'good');
+    this.all.push(ev);
     if (g === 'miss' || g === 'wrong') ev.midis.forEach(m => { this.missed[m] = (this.missed[m] || 0) + 1; });
     const id = this.recOf(ev).magic || 'attack', m = MAGIC[id];
     if (g === 'miss' || g === 'wrong') { this.combo = 0; this.paintCombo(); FX.dud(this.hero); return; }
@@ -348,7 +348,6 @@ const Battle = {
     const prob = Play.problem(s);
     if (prob) { this.gems = Math.min(Rules.GEMS_MAX, this.gems + this.cost(id)); this.casting = null; this.castAura = null; FX.drop(); Stage.dim(0, 400); this.hero.play('idle'); this.paint(); this.paintMagic(); this.say(prob); UI.toast(prob, 7000); return; }
     this.lastAcc = s.acc;
-    Skill.played(rec.ph.beats * 60 / this.bpm, s.n, s.hits); Store.save();
     const full = s.n > 0 && s.g.perfect + s.g.good === s.n;
     if (this.arc) {
       if (full) Arcade.add(50 * s.n);
@@ -461,6 +460,9 @@ const Battle = {
     const st = new Judge(1).stats(this.all), stars = st.acc >= 0.9 ? 3 : st.acc >= 0.72 ? 2 : 1;
     const xp = Rules.xpFor(n, worldIndex(w.id), first);
     wd.beaten[n.id] = true; wd.stars[n.id] = Math.max(wd.stars[n.id] || 0, stars); delete d.losses[n.id];
+    // three fights read with ease, mostly without printed names: harder music is offered, never forced
+    const clean = st.n >= 12 && (st.g.perfect + st.g.good) / st.n >= 0.93 && this.all.filter(e => e.named).length <= st.n * 0.2;
+    d.easy = clean ? (d.easy || 0) + 1 : 0; const offer = d.easy >= 3 && Reading.of(n).level < 6 && Reading.level() < 6;
     const up = Hero.gain(xp), lv = up ? `<p class="lvup">Level up! ${esc(d.name)} is now level ${d.level}: more HP and stronger notes.</p>` : '';
     Store.save();
     const tok = this.tok;
@@ -473,9 +475,10 @@ const Battle = {
       const next = w.nodes[this.i + 1];
       const o = UI.overlay(`<h2>Victory!</h2><p>${this.e.name} ${first ? 'shakes off the noise and joins your choir!' : 'stops making noise and hums along.'}</p>
         <p class="rc-top">${UI.starsHtml(stars)} <b>+${xp} XP</b></p>
-        <div class="rc-body"><div><p>You read ${st.n} notes, ${right} right, ${inTime} in time.</p><p class="rc-coach">${esc(line)}</p></div>${slips}</div>${lv}
+        <div class="rc-body"><div><p>You read ${st.n} notes, ${right} right, ${inTime} in time.</p><p class="rc-coach">${esc(line)}</p></div>${slips}</div>${lv}${offer ? '<div class="rc-offer"><p>Three fights read with ease. Ready for harder music?</p><button class="btn small" id="vUp">Harder music</button></div>' : ''}
         <div class="row-end mid wrapit"><button class="btn ghost" id="vOk">Road</button><button class="btn" id="vAgain">Again</button><button class="btn gold" id="vNext">${n.boss ? 'Continue' : next ? 'Next battle' : 'Onward'}</button></div>`, 'victory result');
       const road = () => { UI.closeOverlay(); MapScreen.open(w.id); };
+      this.dial('#vUp', o, 1, 'Good. The music ahead is a little harder now. Settings can change it back.');
       $('#vAgain', o).onclick = () => { UI.closeOverlay(); Battle.start(w.id, this.i); };
       $('#vOk', o).onclick = () => { if (!n.boss) return road(); this.freedLand(w, stars, xp, lv, first); };
       $('#vNext', o).onclick = () => {
@@ -485,6 +488,11 @@ const Battle = {
         UI.closeOverlay(); Store.d.at = { w: w.id, n: this.i + 1 }; Store.save(); this.cameOn = true; Battle.start(w.id, this.i + 1);
       };
     }, n.boss ? 2400 : 1700);
+  },
+  /* one step up or down in reading level, from the result card */
+  dial(id, o, step, said) {
+    const b = $(id, o); if (!b) return;
+    b.onclick = () => { Snd.fx('tap'); Store.d.read = Math.max(1, Math.min(6, Reading.level() + step)); Store.d.easy = 0; Store.save(); b.parentNode.innerHTML = `<p class="ok">${said}</p>`; };
   },
   freedLand(w, stars, xp, lv, first) {
     const sc = SCENES[w.id] && SCENES[w.id].freed, go = () => Chapter.freed(w, stars, xp, lv);
@@ -520,8 +528,9 @@ const Battle = {
     const tip = Prog.knows('heal') && !this.used.heal ? 'Next time, tap Heal when your HP gets low.' : Prog.knows('shield') && !this.used.shield && Rules.intent(n, this.i, 2) === 'big' ? 'Next time, use Shield when you see "BIG attack next!".' : this.trickyLine() || 'Playing in time hits harder than playing fast.';
     setTimeout(() => {
       if (this.tok !== tok) return;
-    const o = UI.overlay(`<h2>${left <= 30 ? 'So close!' : 'Rest a moment'}</h2><p>${left < 60 ? `${this.e.name} had only ${left}% left. ` : ''}You keep everything you have won.</p><p>${tip}</p>${c <= 3 ? '<p class="ok">Courage grows: this enemy will hit a little softer next time.</p>' : ''}
+    const o = UI.overlay(`<h2>${left <= 30 ? 'So close!' : 'Rest a moment'}</h2><p>${left < 60 ? `${this.e.name} had only ${left}% left. ` : ''}You keep everything you have won.</p><p>${tip}</p>${c <= 3 ? '<p class="ok">Courage grows: this enemy will hit a little softer next time.</p>' : ''}${c >= 2 && Reading.level() > 1 ? '<div class="rc-offer"><p>Is the music too hard for now?</p><button class="btn small" id="dDown">Easier music</button></div>' : ''}
       <div class="row-end mid wrapit"><button class="btn ghost" id="dMap">Road</button><button class="btn" id="dWarm">Warm up</button><button class="btn" id="dGentle">Try gentler</button><button class="btn gold" id="dAgain">Try again</button></div>`, 'result');
+    this.dial('#dDown', o, -1, 'Good. The music is a little easier now. You can go up again in Settings.');
     $('#dGentle', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, false, null, true); };
     $('#dMap', o).onclick = () => { UI.closeOverlay(); MapScreen.open(this.w.id); };
     $('#dWarm', o).onclick = () => { UI.closeOverlay(); Practice.warmUp(this.w, n); };

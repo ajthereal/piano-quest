@@ -140,7 +140,22 @@ t('the coach says one true, useful sentence', () => {
   assert.ok(a && b && a !== b, a + ' / ' + b);
   assert.match(Coach.after(rec([['perfect', null, -120], ['perfect', null, -130], ['perfect', null, -110]])), /early/);
   for (let i = 0; i < 40; i++) { const p = make({ level: 1 + i % 6, hand: 'RLAB'[i % 4], bars: 2, meter: i % 3 ? 4 : 3 }), l = Coach.look(p); assert.ok(l.start && l.key && l.move, at(p)); assert.ok(Coach.after({ ph: p, evs: p.events.map(e => ({ grade: rand() < 0.7 ? 'perfect' : 'wrong', heard: e.midis[0] + 2, refs: e.refs, dt: 0 })) })); }
-  const s = Skill.summary(); assert.equal(s.level, 1); assert.equal(s.next.length, 3); s.next.forEach(x => assert.ok(x.title && x.why && x.practice.level));
+});
+t('the progress page tells the truth', () => {
+  g.run("Store.load('jayden'); Store.resetProgress(); Store.d.read = 1; Store.d.names = 'auto'");
+  assert.equal(Skill.summary().next.length, 0, 'nothing to say before 30 notes');
+  // every note is counted once, and a note whose letter was printed never becomes "knows by sight"
+  g.run(`var one = (m, g, names) => Skill.judged({ midis: [m] }, g, names); for (let i = 0; i < 20; i++) one(60, 'perfect', true); for (let i = 0; i < 20; i++) one(62, i % 10 ? 'perfect' : 'miss', false); for (let i = 0; i < 12; i++) one(64, i % 2 ? 'good' : 'wrong', false)`);
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(Store.d.days[Skill.day()])')), [0, 52, 20 + 18 + 6]);
+  const L = JSON.parse(g.run('JSON.stringify(Skill.list())')); assert.equal(L[0].read, null); assert.equal(L[0].acc, 1); assert.equal(L[1].read, 0.9); assert.equal(L[2].read, 0.5);
+  const s = Skill.summary(); assert.ok(!s.strengths.some(x => /C4/.test(x)), 'C4 was only copied'); assert.ok(s.strengths.some(x => /D4/.test(x)));
+  assert.equal(s.next[0].title, 'The note E4'); assert.equal(s.next.length, 3); s.next.forEach(x => assert.ok(x.title && x.why && x.practice.level)); assert.equal(s.level, 1);
+  // the level rises from what was read without names, and only from that
+  g.run(`var line = (level, ok, named) => Skill.phrase({ ph: { rh: [{ d: 28, midi: 60, beat: 0, dur: 1 }], lh: [], clef: 'treble', key: 'C', hand: 'R', level, meter: 4, bars: 1 }, evs: [{ grade: ok ? 'perfect' : 'miss', midis: [60], refs: ['R0'], named }] });
+    for (let i = 0; i < 30; i++) line(4, true, true); for (let i = 0; i < 30; i++) line(3, i % 8 > 0, false); for (let i = 0; i < 30; i++) line(5, i % 2, false)`);
+  assert.equal(g.run('Skill.level()'), 3);
+  g.run('Skill.time(12.34); Skill.time(-5); Skill.time(0.1)'); assert.equal(g.run('Store.d.days[Skill.day()][0]'), 12.4);
+  assert.ok(!Skill.summary().next.some(x => /quarter|major/i.test(x.title)), 'the only rhythm and key are not a weak spot');
 });
 t('old saved phrases still play, new ones come back the same', () => {
   const old = (tier, rh, lh) => ({ id: 'o' + tier, tier, bars: 1, style: 'classical', mode: 'major', chords: ['I'], rh, lh: lh || '' });

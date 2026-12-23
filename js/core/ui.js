@@ -47,6 +47,7 @@ const UI = {
       c.querySelector('.mi').innerHTML = pxIcon(Mic.state === 'on' ? 'mic' : 'micOff');
       c.querySelector('.ms').textContent = Mic.state === 'on' ? 'On' : Mic.state === 'err' ? 'Problem' : 'Off';
       c.setAttribute('aria-label', Mic.label());
+      const how = typeof Store !== 'undefined' && Store.d && Store.d.input; c.style.visibility = (how === 'keys' || how === 'midi') && Mic.state !== 'on' ? 'hidden' : '';   // who plays on the screen or by cable needs no mic button
       c.onclick = () => { if (c.querySelector('.ms').offsetParent) UI.toast(Mic.label()); if (Mic.state === 'on') { if (UI.screen !== 'battle') Mic.stop(); } else Mic.start(); };
     });
     if (UI.screen === 'practice') Practice.micInfo();

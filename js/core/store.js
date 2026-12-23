@@ -26,7 +26,8 @@ const Store = {
     const h = Profiles.get(who) || { name: 'Bard', hero: 'boy', tempo: 1, names: false, challenge: 'normal' };
     return { v: 2, level: 1, xp: 0, name: h.name, hero: h.hero, tempo: h.tempo, names: h.names, challenge: h.challenge || 'normal', keys: 'auto', sens: 3, lat: 90, gateCal: null,
       seenIntro: false, at: { w: WORLDS[0].id, n: 0 }, from: null, worlds: {}, chapters: {}, arcade: { high: 0, best: {} },
-      learned: {}, song: null, losses: {}, notes: {}, days: {}, read: 1, skill: {},
+      learned: {}, song: null, losses: {}, notes: {}, days: {}, read: 1, skill: {}, easy: 0,   // easy: fights in a row that were read without trouble
+     
       input: '', phones: false, lookAhead: false, calm: false,   // how the player plays; headphones on; played bars fade; no shaking or flashing
       seen: {}, practice: null, today: null, perf: {}, mine: null };
   },
@@ -104,18 +105,34 @@ const Prog = {
 };
 
 /* ---- what this bard reads well, and what is still tricky (for practice and the Progress page) ----
-   notes[midi] = [seen, right, right in all (names fade after 4), right with no name shown]
-   skill: small tallies [seen, right] by clef and note, jump size, rhythm word, key and hand; time = [early, late, all] */
+   notes[midi] = [seen, right, right in all (names fade after 4), right with no name shown, seen with no name shown]
+   skill: small tallies [seen, right] by clef and note, jump size, rhythm word, key, hand, meter, bars, and by reading level
+   (only notes whose name was not printed); time = [early, late, all]. days[day] = [seconds, notes, right] */
 const Skill = {
-  note(midis, ok) {
+  /* named(midi): was this note's name printed on the sheet? */
+  note(midis, ok, named) {
     const N = Store.d.notes;
     midis.forEach(m => {
-      const named = typeof Reading !== 'undefined' && Reading.names(m);
-      const r = N[m] = N[m] || [0, 0, 0, 0];
-      r[0]++; r[2] = ok ? Math.min(20, (r[2] || 0) + 1) : Math.max(0, (r[2] || 0) - 2); r[3] = r[3] || 0;
-      if (ok) { r[1]++; if (!named) r[3]++; }
-      if (r[0] > 40) { r[0] /= 2; r[1] /= 2; r[3] /= 2; }   // old answers fade
+      const shown = named ? named(m) : typeof Reading !== 'undefined' && Reading.names(m);
+      const r = N[m] = N[m] || [0, 0, 0, 0, 0];
+      r[0]++; r[2] = ok ? Math.min(20, (r[2] || 0) + 1) : Math.max(0, (r[2] || 0) - 2); r[3] = r[3] || 0; r[4] = r[4] || 0;
+      if (ok) r[1]++;
+      if (!shown) { r[4]++; if (ok) r[3]++; }
+      if (r[0] > 40) { r[0] /= 2; r[1] /= 2; r[3] /= 2; r[4] /= 2; }   // old answers fade
     });
+  },
+  /* every judged note of the whole game comes by here once (from Play). names: what the sheet prints; wait: the music waited for the key */
+  judged(e, g, names, wait) {
+    const ok = g === 'perfect' || g === 'good' && !wait, shown = m => names === 'auto' ? Reading.names(m) : !!names, r = this.today();
+    e.named = e.midis.some(shown); this.note(e.midis, ok, shown);
+    r[1]++; if (ok) r[2]++;
+  },
+  /* time at the music: playing, counting, reading and listening */
+  time(sec) { if (sec > 0) { const r = this.today(); r[0] = Math.round((r[0] + sec) * 10) / 10; } },
+  today() {
+    const D = Store.d.days, k = this.day(), r = D[k] = D[k] || [0, 0, 0], ks = Object.keys(D).sort();
+    while (ks.length > 60) delete D[ks.shift()];
+    return r;
   },
   tally(group, k, ok) {
     const G = Store.d.skill[group] = Store.d.skill[group] || {}, r = G[k] = G[k] || [0, 0];
@@ -147,6 +164,8 @@ const Skill = {
       });
       this.tally('key', ph.key, good);
       if (ph.hand) this.tally('hand', ph.hand, good);
+      this.tally('meter', ph.meter || 4, good); this.tally('bars', ph.bars || 1, good);
+      if (ph.level && !e.named) this.tally('level', ph.level, good);
       if (good && e.dt !== undefined) {
         const t = S.time = S.time || [0, 0, 0];
         if (e.dt < -70) t[0]++; if (e.dt > 90) t[1]++; t[2]++;
@@ -155,40 +174,50 @@ const Skill = {
     });
   },
   day() { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); },
-  played(sec, n, hits, rec) {
-    const D = Store.d.days, k = this.day(), r = D[k] = D[k] || [0, 0, 0];
-    r[0] += Math.round(sec); r[1] += n; r[2] += hits;
-    const ks = Object.keys(D).sort(); while (ks.length > 60) delete D[ks.shift()];
-    if (rec) this.phrase(rec);
+  /* alone: right answers without the name; read: the share of those answers that were right (null: too few to say) */
+  list() { return Object.keys(Store.d.notes).map(m => { const r = Store.d.notes[m]; return { midi: +m, seen: r[0], acc: r[1] / r[0], alone: r[3] || 0, read: r[4] >= 4 ? r[3] / r[4] : null }; }).sort((a, b) => a.midi - b.midi); },
+  /* the reading level this bard has shown: the highest one where 8 of 10 notes were right, with no names printed */
+  level() {
+    const L = (Store.d.skill || {}).level || {}; let best = Store.d.read || 1;
+    Object.keys(L).forEach(k => { if (L[k][0] >= 24 && L[k][1] / L[k][0] >= 0.8) best = Math.max(best, Math.min(6, +k)); });
+    return best;
   },
-  list() { return Object.keys(Store.d.notes).map(m => ({ midi: +m, seen: Store.d.notes[m][0], acc: Store.d.notes[m][1] / Store.d.notes[m][0], alone: Store.d.notes[m][3] || 0 })).sort((a, b) => a.midi - b.midi); },
   tricky() { return this.list().filter(x => x.seen >= 5 && x.acc < 0.8).sort((a, b) => a.acc - b.acc).slice(0, 3).map(x => x.midi); },
   /* for the progress page: what is strong, three things to work on (each with a practice setting), level and hands */
   summary() {
-    const S = Store.d.skill || {}, read = Store.d.read || 1;
+    const S = Store.d.skill || {}, read = this.level();
     const rows = g => Object.keys(S[g] || {}).map(k => ({ k, seen: S[g][k][0], acc: S[g][k][1] / S[g][k][0] }));
     const set = o => Object.assign({ level: read, hand: 'R', meter: 4, bars: 1, density: 0.4 }, o);
     const JUMP = { step: 'steps', skip: 'skips', jump: 'big jumps', repeat: 'repeated notes' };
     const WORD = { quarter: 'quarter notes', half: 'half notes', whole: 'whole notes', eighth: 'eighth notes', sixteenth: 'very fast notes', dotted: 'dotted notes', offbeat: 'off-beat notes', rest: 'coming in after a rest' };
     const AT = { eighth: 2, dotted: 4, rest: 4, offbeat: 5, sixteenth: 6 };
     const HAND = { R: 'the right hand', L: 'the left hand', A: 'hands taking turns', B: 'hands together' };
-    const weak = [], strong = [];
-    const judge = (acc, seen, good, bad) => { if (seen >= 8 && acc >= 0.9) strong.push({ acc, text: good }); else if (seen >= 5 && acc < 0.8) weak.push(Object.assign({ acc }, bad)); };
-    this.list().forEach(x => {
+    const weak = [], strong = [], list = this.list(), seen = list.reduce((s, x) => s + x.seen, 0), all = seen ? list.reduce((s, x) => s + x.acc * x.seen, 0) / seen : 1;
+    // something is a weak spot only when it goes clearly worse than the rest: "quarter notes" says nothing when all notes are quarter notes
+    const others = (g, k) => { const o = rows(g).filter(r => r.k !== k), n = o.reduce((s, r) => s + r.seen, 0); return n >= 8 ? o.reduce((s, r) => s + r.acc * r.seen, 0) / n : null; };
+    const judge = (r, g, good, bad) => {
+      if (r.seen >= 8 && r.acc >= 0.9) return strong.push({ acc: r.acc, text: good });
+      const rest = others(g, r.k); if (r.seen >= 8 && r.acc < 0.8 && rest !== null && r.acc < rest - 0.07) weak.push(Object.assign({ acc: r.acc }, bad));
+    };
+    list.forEach(x => {
       const bass = x.midi < 60, n = midiName(x.midi);
-      if (x.seen >= 8 && x.acc >= 0.9 && x.alone >= 4) strong.push({ acc: x.acc, text: `Knows ${n} by sight` });
-      else if (x.seen >= 5 && x.acc < 0.8) weak.push({ acc: x.acc - 0.05, title: `The note ${n}`, why: `${Math.round(100 * x.acc)} out of 100 right`, practice: set({ hand: bass ? 'L' : 'R', favour: [x.midi] }) });
+      if (x.read !== null && x.alone >= 5 && x.read >= 0.9) strong.push({ acc: x.read, text: `Knows ${n} by sight` });
+      else if (x.seen >= 5 && x.acc < 0.8 && x.acc < all - 0.05) weak.push({ acc: x.acc - 0.05, title: `The note ${n}`, why: `${Math.round(100 * x.acc)} out of 100 right`, practice: set({ hand: bass ? 'L' : 'R', favour: [x.midi] }) });
     });
-    rows('jump').forEach(r => judge(r.acc, r.seen, `Reads ${JUMP[r.k]} well`, { title: `Reading ${JUMP[r.k]}`, why: `${Math.round(100 * r.acc)} out of 100 right`, practice: set({ level: r.k === 'jump' ? Math.max(3, read) : read, bars: 2 }) }));
-    rows('rhythm').forEach(r => judge(r.acc, r.seen, `Good at ${WORD[r.k]}`, { title: `Rhythm: ${WORD[r.k]}`, why: `${Math.round(100 * r.acc)} out of 100 right`, practice: set({ level: Math.max(AT[r.k] || 1, read), density: 0.6 }) }));
-    rows('key').forEach(r => judge(r.acc, r.seen, `At home in ${keyLabel(r.k)}`, { title: keyLabel(r.k), why: `${Math.round(100 * r.acc)} out of 100 right`, practice: set({ key: r.k, level: Math.max(read, Object.keys(Composer.LEVELS).map(Number).find(l => Composer.keysFor(l, KEYS[r.k].mode).indexOf(r.k) >= 0) || 1) }) }));
-    rows('hand').forEach(r => judge(r.acc, r.seen, `Strong with ${HAND[r.k]}`, { title: `Practise ${HAND[r.k]}`, why: `${Math.round(100 * r.acc)} out of 100 right`, practice: set({ hand: r.k }) }));
+    rows('jump').forEach(r => judge(r, 'jump', `Reads ${JUMP[r.k]} well`, { title: `Reading ${JUMP[r.k]}`, why: `${Math.round(100 * r.acc)} out of 100 right`, practice: set({ level: r.k === 'jump' ? Math.max(3, read) : read, bars: 2 }) }));
+    rows('rhythm').forEach(r => judge(r, 'rhythm', `Good at ${WORD[r.k]}`, { title: `Rhythm: ${WORD[r.k]}`, why: `${Math.round(100 * r.acc)} out of 100 right`, practice: set({ level: Math.max(AT[r.k] || 1, read), density: 0.6 }) }));
+    rows('key').forEach(r => judge(r, 'key', `At home in ${keyLabel(r.k)}`, { title: keyLabel(r.k), why: `${Math.round(100 * r.acc)} out of 100 right`, practice: set({ key: r.k, level: Math.max(read, Object.keys(Composer.LEVELS).map(Number).find(l => Composer.keysFor(l, KEYS[r.k].mode).indexOf(r.k) >= 0) || 1) }) }));
+    rows('hand').forEach(r => judge(r, 'hand', `Strong with ${HAND[r.k]}`, { title: `Practice with ${HAND[r.k]}`, why: `${Math.round(100 * r.acc)} out of 100 right`, practice: set({ hand: r.k }) }));
     const t = S.time || [0, 0, 0], timing = t[2] < 8 ? null : t[0] / t[2] > 0.3 ? 'early' : t[1] / t[2] > 0.3 ? 'late' : 'steady';
     if (timing === 'early' || timing === 'late') weak.push({ acc: 0.75, title: 'Keeping the beat', why: `Often a little ${timing}`, practice: set({ density: 0.3, bars: 2 }) });
     if (timing === 'steady') strong.push({ acc: 0.9, text: 'Keeps a steady beat' });
+    if (!weak.length && seen >= 30 && all < 0.8) weak.push({ acc: all, title: 'Slow lines, every note right', why: `${Math.round(100 * all)} out of 100 right so far`, practice: set({ density: 0.25, bpm: 56 }) });
     const next = weak.sort((a, b) => a.acc - b.acc).slice(0, 3).map(w => ({ title: w.title, why: w.why, practice: w.practice }));
-    const tried = S.hand || {};
-    [['Try the left hand', 'A new clef to read', { hand: 'L' }, !tried.L], ['Read two bars at a time', 'Look further ahead', { bars: 2 }, true], ['Three beats in a bar', 'Count one, two, three', { meter: 3 }, true], ['Hands take turns', 'Read both clefs', { hand: 'A', bars: 2 }, true]]
+    const tried = S.hand || {}, bars = S.bars || {}, longest = Object.keys(bars).filter(k => bars[k][0] >= 8).reduce((m, k) => Math.max(m, +k), 1);
+    // nothing to repair: what comes next for this reader. With too little playing the page says so instead
+    if (seen >= 30) [['Try the left hand', 'A new clef to read', { hand: 'L' }, !tried.L], [longest >= 2 ? 'Read four bars at a time' : 'Read two bars at a time', 'Look further ahead', { bars: longest >= 2 ? 4 : 2 }, longest < 4],
+      ['Hands take turns', 'Read both clefs', { hand: 'A', bars: 2 }, tried.L && !tried.A && !tried.B], ['Both hands together', 'One slow bar at a time', { hand: 'B', bars: 1, density: 0.25, bpm: 56 }, tried.A && !tried.B],
+      ['Three beats in a bar', 'Count one, two, three', { meter: 3, bars: 2 }, !(S.meter || {})[3]], [`A first look at level ${read + 1}`, 'Something new, slowly', { level: read + 1, bpm: 56 }, read < 6]]
       .forEach(([title, why, o, ok]) => { if (next.length < 3 && ok) next.push({ title, why, practice: set(o) }); });
     const hands = {}; rows('hand').forEach(r => { hands[r.k] = { seen: Math.round(r.seen), acc: r.acc }; });
     return { level: read, levelName: Composer.LEVELS[read].name, strengths: strong.sort((a, b) => b.acc - a.acc).slice(0, 4).map(s => s.text), next, hands, timing };

@@ -121,7 +121,6 @@ const Coach = {
     return out;
   },
   after(rec, stats) {
-    if (typeof Skill !== 'undefined' && Skill.phrase) Skill.phrase(rec);
     const all = Coach.notes(rec, stats);
     let say = all.find(s => s !== Coach.last);
     if (!say) say = all.length ? 'Same spot again. Play it slowly once in your head first.' : 'Look at the first note before the music starts.';

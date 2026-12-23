@@ -16,7 +16,7 @@ const Play = {
     if (!c && !wait) { cfg.onFail && cfg.onFail(NO_SOUND); return false; }
     if (c && c.state !== 'running') { try { c.resume(); } catch (e) {} }
     this.cues = [];
-    this.cfg = cfg; this.mode = mode; this.active = true; this.deaf = false; this.hinted = null; this.usedKeys = false; this.tapUntil = 0;
+    this.cfg = cfg; this.mode = mode; this.active = true; this.clock = performance.now(); this.deaf = false; this.hinted = null; this.usedKeys = false; this.tapUntil = 0;
     const song = cfg.song, script = cfg.def.script;
     this.view = wait || script ? 'page' : STAGES[cfg.def.stage || 1].view;
     this.judge = new Judge(cfg.bpm, (KITS[song.kit] || {}).swing || 0.62, mode === 'rhythm');
@@ -52,7 +52,7 @@ const Play = {
     const heard = src === 'mic' || src === 'ear' || src === 'chord';
     if (heard && performance.now() < this.tapUntil) return;   // the mic hears what was just keyed in
     if (!heard) { this.tapUntil = performance.now() + 450; this.usedKeys = true; }
-    if (this.mode === 'wait') { if (performance.now() >= this.restUntil) this.judge.step(m, t, src, info); return; }
+    if (this.mode === 'wait') { this.mark(); if (performance.now() >= this.restUntil) this.judge.step(m, t, src, info); return; }
     this.judge.input(m, t, src, info);
   },
   keysVisible() {
@@ -84,7 +84,10 @@ const Play = {
     if (g === 'good') return e.dt < -off ? 'Early' : e.dt > off ? 'Late' : 'Good';
     return { perfect: 'Perfect!', miss: 'Miss', wrong: 'Wrong note' }[g];
   },
+  /* time spent at the music. When the music waits for a key, the clock stops after 40 seconds without one */
+  mark() { const now = performance.now(), ms = Math.min(this.mode === 'wait' ? 40000 : 600000, now - this.clock); this.clock = now; Skill.time(ms / 1000); },
   onJudge(e, g) {
+    if (!this.cfg.showKey && !this.cfg.lesson) Skill.judged(e, g, this.cfg.names, this.mode === 'wait');   // with the key lit it is not reading
     this.onJudgeClass(e);
     if (g === 'octave') e.message = `Right letter, one octave too ${e.oct > 0 ? 'high' : 'low'}.`;
     const gl = $('#grade'); if (gl) { gl.textContent = this.word(e, g); gl.className = 'grade g-' + (g === 'octave' ? 'half' : g); void gl.offsetWidth; gl.classList.add('pop-in'); }
@@ -262,6 +265,7 @@ const Play = {
   /* a phrase is over: grade it as a whole */
   finish(rec) {
     this.doneRecs.add(rec); const s = this.plan.phraseDone(rec) || this.judge.stats(rec.evs);
+    this.mark(); if (!this.cfg.showKey && !this.cfg.lesson) Skill.phrase(rec); Store.save();
     if (this.cfg.onPhraseDone) this.cfg.onPhraseDone(rec, s);
   },
   frame(now) {
@@ -345,12 +349,18 @@ const Play = {
   problem(s) {
     if (s.hits > 0 || s.g.wrong > 0 || this.usedKeys) return '';
     if (typeof Midi !== 'undefined' && Midi.state === 'on') return '';
+    if (Store.d.input === 'keys' && Mic.state !== 'on') return 'I heard no notes. When the PLAY lights start, tap the keys on the screen.';
+    if (Store.d.input === 'midi' && Mic.state !== 'on') return 'No notes came from your piano. Check that it is on and connected, or tap the keys on the screen.';
     if (Mic.state !== 'on') return 'The mic is off, so I could not hear you. Tap the mic button at the top, or use the on-screen keys.';
     if (Mic.heard.loud < 3) return 'I could not hear the piano. Bring me a little closer to it, or open Practice, then Microphone and timing.';
     if (Mic.heard.pitched < 3) return 'I heard sounds, but no clear piano notes. Is there music or talking nearby? There is a test in Practice, under Microphone and timing.';
     return '';
   },
   stop() {
+    if (this.active) {   // the line that was cut off counts as well, so that every page of the game says the same numbers
+      this.mark(); if (!this.cfg.showKey && !this.cfg.lesson) this.plan.phrases.forEach(r => { if (r.evs && r.evs.some(e => e.grade)) Skill.phrase(r); });
+      Store.save();
+    }
     this.active = false; cancelAnimationFrame(this.raf); Mic.onNote = null; Mic.onChord = null; Mic.due = null; Mic.setExpected(null);
     if (typeof Midi !== 'undefined') { Midi.onNote = null; Midi.onChange = null; }
     Band.stop(); this.strip = null; this._litBar = null;

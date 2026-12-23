@@ -16,7 +16,7 @@ const Daily = {
   STEPS: [['Warm up', 'easy and slow'], ['Your level', 'two bars'], ['Tricky notes', 'the ones that slip'], ['Other hand', 'the weaker one'], ['A step up', 'just try it']],
   /* five settings: two at the reading level, the trickiest notes, the weaker hand, one a step harder */
   plan() {
-    const L = Math.max(1, Math.min(6, Store.d.read || 1)), list = Skill.list();
+    const L = Skill.level(), list = Skill.list();
     const acc = f => { const a = list.filter(f); const seen = a.reduce((s, x) => s + x.seen, 0); return seen ? a.reduce((s, x) => s + x.acc * x.seen, 0) / seen : null; };
     const right = acc(x => x.midi >= 60), left = acc(x => x.midi < 60);
     const weak = left === null || right === null || left <= right ? 'L' : 'R', strong = weak === 'L' ? 'R' : 'L';

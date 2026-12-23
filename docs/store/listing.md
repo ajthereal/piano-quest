@@ -61,7 +61,7 @@ Apple works out the rating from your answers. Read each question as it is worded
 No account or login is needed.
 You can test everything without a piano: on the screen "How will you play?" choose "Keys on the screen". You can change this later in Settings, "How you play", "Set up".
 Make a bard, then start the first battle in Melody Meadow. Read the note on the staff, wait for the count, and tap that key in time.
-The microphone is only used to recognise which piano note is played. The audio is processed on the device and is never recorded or sent.
+The microphone is only used to recognize which piano note is played. The audio is processed on the device and is never recorded or sent.
 Bluetooth is only used to connect a digital piano.
 
 ## Screenshots
@@ -73,7 +73,7 @@ Apple asks for iPad 13 inch (2732 x 2048, landscape) and iPhone (2622 x 1206, la
 | 2 | A right note just played (star on the note) | iPad, iPhone | It listens as you play |
 | 3 | A both hands line in Frost Cathedral | iPad, iPhone | One hand, then the other, then both |
 | 4 | Map of a land | iPad, iPhone | Eight lands, each with its own music |
-| 5 | Progress page | iPad, iPhone | See what to practise next |
+| 5 | Progress page | iPad, iPhone | See what to practice next |
 | 6 | Level check result | iPad | Starts where you are |
 | 7 | Performing a Great Song | iPad | Win back the song and play it with the band |
 | 8 | Practice desk | iPad | Choose the hand, the level and the speed |
@@ -81,7 +81,7 @@ Apple asks for iPad 13 inch (2732 x 2048, landscape) and iPhone (2622 x 1206, la
 ## Preview video (20 seconds, three ideas)
 1. A real child's hands on a real piano in the lower half, the game in the upper half. Each key lands a spell. Ends on the monster falling.
 2. One line of music, from silent reading, to the count, to playing with the band, to the reward. No talking, captions only.
-3. From the grey, silent meadow to colour: one battle, then the Great Song comes back with the full band.
+3. From the gray, silent meadow to color: one battle, then the Great Song comes back with the full band.
 Apple wants the preview to show the app itself, so keep real hands small or use idea 2 or 3 if it is refused.
 
 ## Price (a suggestion, not research)
