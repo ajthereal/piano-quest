@@ -20,14 +20,14 @@ const Settings = {
     const d = Store.d;
     if (key === 'names') return d.names === true ? 'on' : d.names === false ? 'off' : 'auto';
     if (key === 'read') return String(d.read || 1);
-    if (key === 'phones' || key === 'lookAhead') return d[key] ? 'on' : 'off';
+    if (key === 'phones' || key === 'lookAhead' || key === 'calm') return d[key] ? 'on' : 'off';
     return String(d[key]);
   },
   set(key, v) {
     const d = Store.d;
     if (key === 'names') d.names = v === 'auto' ? 'auto' : v === 'on';
     else if (key === 'read' || key === 'tempo') d[key] = +v;
-    else if (key === 'phones' || key === 'lookAhead') d[key] = v === 'on';
+    else if (key === 'phones' || key === 'lookAhead' || key === 'calm') d[key] = v === 'on';
     else d[key] = v;
     Store.save();
   },
@@ -46,7 +46,8 @@ const Settings = {
         + g('Note names', this.seg('names', [['auto', 'Auto'], ['on', 'Always'], ['off', 'Never']]), 'Auto: each name fades away once you know the note.')
         + g('Look-ahead training', this.seg('lookAhead', [['off', 'Off'], ['on', 'On']]), 'Bars you have read fade out, so your eyes move on.'),
       game: () => g('Challenge', this.seg('challenge', Object.keys(CHALLENGE).map(k => [k, CHALLENGE[k].name])), CHALLENGE[d.challenge].about)
-        + g('Speed of the music', this.seg('tempo', [['0.8', 'Slower'], ['1', 'Normal'], ['1.15', 'Faster']])),
+        + g('Speed of the music', this.seg('tempo', [['0.8', 'Slower'], ['1', 'Normal'], ['1.15', 'Faster']]))
+        + g('Calm effects', this.seg('calm', [['off', 'Off'], ['on', 'On']]), 'On: no shaking and no flashes.'),
       bard: () => g('Name', `<div class="row"><input type="text" id="seName" maxlength="14" value="${esc(d.name)}" aria-label="Bard name"></div>`)
         + g('Start again', `<button class="btn danger small" id="seReset">Reset progress</button>`, 'Back to level 1 and the first land.')
         + (Profiles.list().length > 1 && !FAMILY.some(f => f.id === Store.who) ? g('Remove', '<button class="btn danger small" id="seDel">Remove this bard</button>') : ''),
