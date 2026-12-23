@@ -188,7 +188,7 @@ const Battle = {
     const dmg = Rules.noteHit(Store.d.level, g, this.combo, m.dmg);
     if (dmg) { this.hp = Math.max(0, this.hp - dmg); this.air += dmg; }
     if (id === 'attack') {   // fired at once
-      if (dmg) FX.bolt(this.hero, this.mon, { kind: g, onHit: () => this.impact(dmg, g) });
+      if (dmg) FX.bolt(this.hero, this.mon, { kind: g === 'octave' ? 'half' : g, onHit: () => this.impact(dmg, g) });
       if (this.hero.anim !== 'cast') this.hero.play('cast_release');
     } else {   // magic: the notes gather and go out together at the end
       this.held += dmg; FX.gather(this.hero, id);
@@ -210,9 +210,9 @@ const Battle = {
     const big = g === 'perfect';
     this.air = Math.max(0, this.air - dmg); this.paint();
     Stage.freeze(size > 1 ? 90 : big ? 55 : 32); Stage.shake(size > 1 ? 4 : big ? 2 : 1, size > 1 ? 260 : 100);
-    FX.hit(this.mon, size || (big ? 1 : 0), big ? 'gold' : g === 'half' ? 'orange' : 'cyan');
+    FX.hit(this.mon, size || (big ? 1 : 0), big ? 'gold' : g === 'half' || g === 'octave' ? 'orange' : 'cyan');
     this.mon.play('hurt').lunge(size > 1 ? 10 : big ? 6 : 4, 170).flash('#ffffff', big ? 55 : 35);
-    FX.text(dmg, this.mon.x + (Math.random() - 0.5) * 30, Math.min(this.mon.tall, 70) * 0.75 + Math.random() * 10, { color: big ? 'gold' : g === 'half' ? 'orange' : 'white', size: size > 1 ? 18 : big ? 14 : 11 });
+    FX.text(dmg, this.mon.x + (Math.random() - 0.5) * 30, Math.min(this.mon.tall, 70) * 0.75 + Math.random() * 10, { color: big ? 'gold' : g === 'half' || g === 'octave' ? 'orange' : 'white', size: size > 1 ? 18 : big ? 14 : 11 });
     this.sfx(size > 1 ? 'big' : 'hit');
   },
   /* the gathered magic goes out: at the end of its phrase, or at once when it finishes the enemy off */
