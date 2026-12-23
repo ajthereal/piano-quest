@@ -24,17 +24,20 @@ def _load(name):
 
 _en = _load('enemies.py')
 with_ghost, ghosted = _en['with_ghost'], _en['ghosted']
+with_rim, rim, breathe, LIFE = _en['with_rim'], _en['rim'], _en['breathe'], _en['LIFE']
 
 
 def sheet_for(key, draw, palf, size, flyers):
-    pal = with_ghost(palf())
+    pal = with_rim(key, with_ghost(palf()))
     k = 2 if size > 64 else 1
 
     def ol(c):
-        return c.selout(pal)
+        return rim(key, c.selout(pal))
     f = draw
     s = Sheet(key, pal, (size, size))
-    if key in flyers:
+    if key in LIFE:
+        idle = [(ol(breathe(key, f('idle', 0), i)), 230) for i in range(4)]
+    elif key in flyers:
         idle = [(ol(f('idle', 0).shifted(0, -2 * k)), 150), (ol(f('idle', 1).shifted(0, -1 * k)), 150),
                 (ol(f('idle', 2).shifted(0, 1 * k)), 150), (ol(f('idle', 3)), 150)]
     else:

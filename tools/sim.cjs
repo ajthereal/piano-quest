@@ -1,6 +1,6 @@
 /* Plays every battle many times with the real rules. node tools/sim.cjs [challenge]
    Columns: share of notes the player gets right. win% / spells per battle. "no magic" = only attacks. */
-const g = require('./load.cjs')(['music/theory', 'music/compose', 'music/songs', 'data/worlds', 'battle/engine', 'battle/rules']);
+const g = require('./load.cjs')(['music/theory', 'music/compose', 'audio/orchestra-data', 'audio/orchestra', 'music/band', 'music/songs', 'data/worlds', 'battle/engine', 'battle/rules']);
 const ch = process.argv[2] || 'normal';
 module.exports = g.run(`
 function npp(w, n) { const song = BAND_SONGS[n.boss ? w.songs.boss : w.songs.battle]; let s = 0; const key = Composer.TIER[n.tier].keys.find(k => (KEYS[k].mode === 'minor') === (song.mode === 'minor')) || 'C';

@@ -38,6 +38,38 @@
         140,
         140
       ]
+    },
+    "walk": {
+      "row": 4,
+      "frames": 6,
+      "durations_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ]
+    },
+    "sit_blink": {
+      "row": 5,
+      "frames": 5,
+      "durations_ms": [
+        500,
+        130,
+        160,
+        120,
+        500
+      ]
+    },
+    "jump": {
+      "row": 6,
+      "frames": 3,
+      "durations_ms": [
+        120,
+        220,
+        120
+      ]
     }
   },
   "palette": {
@@ -55,13 +87,13 @@
     "C": "#7fe3ff"
   },
   "lint": {
-    "frames": 12,
+    "frames": 22,
     "colors_used": 11,
     "colors": "CEGLOPWYdgw",
     "off_palette": "",
-    "stray_pixels_per_frame": 17.7,
-    "outline_2x2_blocks": 0,
+    "stray_pixels_per_frame": 15.8,
+    "outline_2x2_blocks": 1,
     "silhouette_outlined_pct": 100.0,
-    "art_box": "25x23"
+    "art_box": "27x24"
   }
 }

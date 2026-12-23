@@ -11,7 +11,7 @@
 const VEL = { X: 1, x: .74, o: .42, '.': 0 };
 const KITS = {
   /* Melody Meadow: a toy-soldier march */
-  classical: { name: 'Classical', parts: [
+  classical: { name: 'Classical', dg: .82, parts: [
     { r: 'bass', i: 'pizz', s: 'march', lo: 36, v: .8, to: 1 }, { r: 'bass', i: 'tuba', s: 'march', lo: 34, v: .74, from: 2 }, { r: 'bass', i: 'pizz', s: 'march', lo: 36, v: .6, from: 2 },
     { r: 'comp', i: 'pizz', s: 'oompah', n: 3, lo: 57, hi: 76, v: .5 }, { r: 'comp', i: 'harp', s: 'arp8', n: 3, lo: 60, hi: 84, v: .34, from: 1 }, { r: 'pad', i: 'strings', n: 3, lo: 55, hi: 74, v: .3, from: 1 },
     { r: 'guide', i: 'horn', lo: 55, hi: 69, v: .4, from: 2 }, { r: 'comp', i: 'spic', s: 'ost8', n: 2, lo: 60, hi: 74, v: .5, from: 3 },
@@ -25,9 +25,9 @@ const KITS = {
     drums: [{ triM: '........x...' }, { tri: 'o...........', triM: '....o...o...' }, { tri: 'x...........', triM: '....x...x...', bdrumS: 'o...........' }, { tri: 'x...........', tamb: '....x...x...', bdrumS: 'X.......o...' }],
     fill: { chimes: 'x...........' }, safe: { hat: 'x...o...o...' } },
   /* Bamboo Isles: Japanese fusion, koto over a funk rhythm section */
-  pentatonic: { name: 'Japanese fusion', parts: [
+  pentatonic: { name: 'Japanese fusion', dg: .7, parts: [
     { r: 'bass', i: 'ebass', s: 'funk', lo: 28, v: .82 }, { r: 'comp', i: 'koto', s: 'koto', n: 3, lo: 57, hi: 82, v: .62 }, { r: 'comp', i: 'fm', s: 'stab', p: 'x..o..x...x.o...', n: 4, lo: 54, hi: 72, v: .42, from: 1 }, { r: 'pad', i: 'strings', n: 3, lo: 57, hi: 76, v: .24, from: 1 },
-    { r: 'counter', i: 'strings', v: .4, from: 2 }, { r: 'lead', i: 'shaku', v: .82 }, { r: 'lead', i: 'koto', oct: 12, v: .4, from: 2 }, { r: 'lead', i: 'flute', oct: 12, v: .5, from: 3 }, { r: 'comp', i: 'shami', s: 'riff16', n: 2, lo: 52, hi: 66, v: .42, from: 3 }],
+    { r: 'counter', i: 'strings', v: .4, from: 2 }, { r: 'lead', i: 'shaku', v: .88, g: 1.4 }, { r: 'lead', i: 'koto', oct: 12, v: .4, from: 2 }, { r: 'lead', i: 'flute', oct: 12, v: .5, from: 3 }, { r: 'comp', i: 'shami', s: 'riff16', n: 2, lo: 52, hi: 66, v: .42, from: 3 }],
     drums: [{ wood: 'x.....x.........', shakeD: 'o...o...o...o...' }, { kick: 'x.....x...x.....', side: '....x.......x...', hat: 'x.xox.x.x.xox.xo', woodL: '......o.......o.' }, { kick: 'X.....x...xo....', snare: '....X.......X..o', hat: 'xoxoxoxoxoxoxoxo', taiko: 'x...............' }, { kick: 'X..x..x...xx....', snare: '....X..o.o..X..o', hatH: 'x.x.x.x.x.x.x.x.', taiko: 'X.........x.....', taikoH: '..............xx' }],
     fill: { taikoH: '........x.x.xxxx', taiko: '........X.......', snare: '........oooox.xx' }, safe: { shakeD: 'x...x...x...x...', shakeU: '..o...o...o...o.', wood: '......x.......x.' } },
   /* Neon Alley: a small swing band */
@@ -43,15 +43,15 @@ const KITS = {
     drums: [{ ride: 'x...x...x...', hatP: '....x.......' }, { ride: 'x...x..xx...', hatP: '....x.......', kickS: 'o...........' }, { ride: 'x...x..xx..x', hatP: '....x.......', kickS: 'x.......o...', ghost: '......o...o.' }, { rideH: 'x...x..xx..x', hatP: '....x.......', kick: 'x.......x...', snare: '....o..x..o.' }],
     fill: { snare: '......x.xoxx' }, safe: { ride: 'x...x..xx...', hatP: '....x.......' } },
   /* Carnival Coast: bossa nova that grows into samba */
-  latin: { name: 'Latin', parts: [
-    { r: 'bass', i: 'upright', s: 'bossa', lo: 29, v: .86, to: 2 }, { r: 'bass', i: 'ebass', s: 'samba', lo: 29, v: .8, from: 3 }, { r: 'comp', i: 'nylon', s: 'bossa', n: 4, lo: 52, hi: 71, v: .62 }, { r: 'pad', i: 'strings', n: 3, lo: 58, hi: 77, v: .22, from: 1 },
-    { r: 'guide', i: 'vibes', lo: 62, hi: 78, v: .34, from: 1 }, { r: 'counter', i: 'accord', v: .42, from: 1 }, { r: 'lead', i: 'flute', oct: 12, v: .66 }, { r: 'lead', i: 'steel', v: .5, from: 2 }, { r: 'lead', i: 'trumpet', harm: 1, v: .5, from: 3 }, { r: 'comp', i: 'piano', s: 'montuno', n: 3, lo: 60, hi: 84, v: .46, from: 2 }],
+  latin: { name: 'Latin', dg: .66, parts: [
+    { r: 'bass', i: 'upright', s: 'bossa', lo: 29, v: .86, to: 2 }, { r: 'bass', i: 'ebass', s: 'samba', lo: 29, v: .8, from: 3 }, { r: 'comp', i: 'nylon', s: 'bossa', n: 4, lo: 52, hi: 71, v: .54 }, { r: 'pad', i: 'strings', n: 3, lo: 58, hi: 77, v: .22, from: 1 },
+    { r: 'guide', i: 'vibes', lo: 62, hi: 78, v: .34, from: 1 }, { r: 'counter', i: 'accord', v: .42, from: 1 }, { r: 'lead', i: 'flute', oct: 12, v: .86, g: 1.5 }, { r: 'lead', i: 'steel', v: .66, g: 1.3, from: 2 }, { r: 'lead', i: 'trumpet', harm: 1, v: .5, from: 3 }, { r: 'comp', i: 'piano', s: 'montuno', n: 3, lo: 60, hi: 84, v: .46, from: 2 }],
     drums: [{ shakeD: 'x...x...x...x...', shakeU: '..o...o...o...o.', side: 'x.....x.....x...' }, { shakeD: 'xoxoxoxoxoxoxoxo', side: 'x..x..x...x..x..', kickS: 'x..xx..xx..xx..x', congaT: '..o...o...o...o.', congaO: '......x.......xx' }, { shakeD: 'XoxoXoxoXoxoXoxo', side: 'x..x..x...x..x..', kick: 'x..xx..xx..xx..x', congaT: 'x.o...o.x.o...o.', congaO: '......xx......xx', cow: 'x.......x...x...' }, { shakeD: 'XxxxXxxxXxxxXxxx', kick: 'x..xx..xx..xx..x', bdrumS: '....X.......X...', snare: 'x..x.x.xx.x.x.xx', tambS: 'xxxxxxxxxxxxxxxx', cow: 'x.x..x.xx.x.x..x' }],
     fill: { quinto: '........xx.xx.xx', congaO: '..........x..x..', snare: '........xoxxxxxx' }, safe: { shakeD: 'x.o.x.o.x.o.x.o.', cabasa: '..x...x...x...x.', clave: '................' } },
   /* Volcano Stage: two guitars, organ, bass and drums */
-  rock: { name: 'Rock', parts: [
+  rock: { name: 'Rock', dg: .7, parts: [
     { r: 'bass', i: 'ebass', s: 'riff', p: 'x.x.xxx.x.x.xxx.', lo: 28, v: .88 }, { r: 'comp', i: 'mutegtr', s: 'chug', p: 'x.xxx.xxx.xxx.xx', lo: 40, v: .6, to: 1 }, { r: 'comp', i: 'dist', s: 'power', p: 'X.....X...X.....', lo: 40, v: .74, from: 1 }, { r: 'comp', i: 'dist2', s: 'power', p: 'X..X..X...X.x...', lo: 40, v: .74, from: 2 },
-    { r: 'pad', i: 'rockorg', n: 3, lo: 57, hi: 76, v: .4, from: 1 }, { r: 'counter', i: 'strings', oct: 12, v: .4, from: 2 }, { r: 'lead', i: 'odlead', v: .74 }, { r: 'lead', i: 'odlead', harm: 1, v: .5, from: 3 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 57, hi: 72, v: .46, from: 3 }],
+    { r: 'pad', i: 'rockorg', n: 3, lo: 57, hi: 76, v: .4, from: 1 }, { r: 'counter', i: 'strings', oct: 12, v: .4, from: 2 }, { r: 'lead', i: 'odlead', v: .86, g: 1.7 }, { r: 'lead', i: 'odlead', harm: 1, v: .56, g: 1.5, from: 3 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 57, hi: 72, v: .46, from: 3 }],
     drums: [{ hat: 'x...x...x...x...', kickS: 'x.......x.......' }, { kick: 'X.....x.x.......', snare: '....X.......X...', hatH: 'x.x.x.x.x.x.x.x.' }, { kickH: 'X.x...x.X.x.....', snareH: '....X.......X...', hatO: 'x...x...x...x...', ghost: '.......o.o......' }, { kickH: 'X.xxx.x.X.xxx.xx', snareH: '....X.......X..x', rideB: 'x...x...x...x...', crash: 'x...............' }],
     fill: { snareH: '........x.xxxx..', htom: '............x...', ltom: '..............xx', kickH: '........x...x...' }, safe: { hatO: 'x...x...x...x...', hat: '..x...x...x...x.', clap: '....x.......x...' } },
   /* Frost Cathedral: a minuet for harpsichord, recorder, oboe and strings */
@@ -62,20 +62,20 @@ const KITS = {
     drums4: [{}, { sleigh: 'o.......o.......' }, { sleigh: 'x...o...x...o...' }, { sleigh: 'x...x...x...x...', bdrumS: 'x.......o.......' }],
     fill: {}, safe: { triM: 'o...........' }, safe4: { triM: 'o.......o.......' } },
   /* the Frozen Organist: full organ, choir and bells */
-  organ: { name: 'Organ and choir', parts: [
+  organ: { name: 'Organ and choir', dg: .8, parts: [
     { r: 'bass', i: 'organ', s: 'pedal', lo: 31, v: .8 }, { r: 'comp', i: 'organ', s: 'toccata', n: 3, lo: 60, hi: 84, v: .5 }, { r: 'pad', i: 'choir', n: 3, lo: 55, hi: 74, v: .44, from: 1 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 55, hi: 70, v: .5, from: 1 }, { r: 'bass', i: 'spic', s: 'ost', lo: 36, v: .55, from: 2 },
-    { r: 'lead', i: 'organ', v: .8 }, { r: 'lead', i: 'trumpet', v: .6, from: 2 }, { r: 'lead', i: 'tbell', v: .34, from: 2, strong: 1 }, { r: 'counter', i: 'horn', v: .5, from: 1 }],
+    { r: 'lead', i: 'organ', v: .86, g: 1.5 }, { r: 'lead', i: 'trumpet', v: .7, g: 1.2, from: 2 }, { r: 'lead', i: 'tbell', v: .34, from: 2, strong: 1 }, { r: 'counter', i: 'horn', v: .5, from: 1 }],
     drums: [{}, { bdrumS: 'x.......o.......', sleigh: 'x...x...x...x...' }, { bdrum: 'x.......x.....x.', sleigh: 'x...x...x...x...', msnareS: '....x.......x.oo' }, { bdrum: 'X.....x.X.....x.', msnare: 'o.ooX.ooo.ooX.oo', taiko: 'X...............' }],
     fill: { msnare: '........oooxxxXX', bdrum: '........x...x...' }, safe: { sleigh: 'x...x...x...x...' } },
   /* Starlight Arcade: a sound chip with three voices and noise */
   chip: { name: 'Chiptune', parts: [
-    { r: 'bass', i: 'tri', s: 'octaves', lo: 36, v: .9 }, { r: 'comp', i: 'sq12', s: 'arp16', n: 3, lo: 64, hi: 88, v: .52 }, { r: 'counter', i: 'sq50', v: .5, from: 1 }, { r: 'guide', i: 'sq50', lo: 60, hi: 74, v: .34, from: 2 }, { r: 'lead', i: 'sq25', oct: 0, v: .92 }, { r: 'lead', i: 'sq50', harm: 1, v: .5, from: 2 }, { r: 'lead', i: 'glock', oct: 12, v: .3, from: 3 }],
+    { r: 'bass', i: 'tri', s: 'octaves', lo: 36, v: .62 }, { r: 'comp', i: 'sq12', s: 'arp16', n: 3, lo: 64, hi: 88, v: .52 }, { r: 'counter', i: 'sq50', v: .5, from: 1 }, { r: 'guide', i: 'sq50', lo: 60, hi: 74, v: .34, from: 2 }, { r: 'lead', i: 'sq25', oct: 0, v: .92 }, { r: 'lead', i: 'sq50', harm: 1, v: .5, from: 2 }, { r: 'lead', i: 'glock', oct: 12, v: .3, from: 3 }],
     drums: [{ ch: 'x...x...x...x...' }, { ck: 'X.....x.x.......', cs: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.' }, { ck: 'X..x..x.X.x.....', cs: '....X.......X..o', ch: 'xoxoxoxoxoxoxoxo' }, { ck: 'X..xX.x.X..xX.x.', cs: '....X..o....X.xx', ch: 'xoxoxoxoxoxoxoxo', co: '..x...x...x...x.' }],
     fill: { cs: '........xxxxXXXX' }, safe: { hat: 'x.o.x.o.x.o.x.o.', clap: '....x.......x...' } },
   /* the castle: strings that never rest, brass, choir and big drums */
-  castle: { name: 'Orchestra and choir', parts: [
+  castle: { name: 'Orchestra and choir', dg: .6, parts: [
     { r: 'bass', i: 'spic', s: 'ost', lo: 36, v: .8 }, { r: 'bass', i: 'trombone', s: 'pedal', lo: 38, v: .5, from: 1 }, { r: 'bass', i: 'tuba', s: 'march', lo: 34, v: .6, from: 2 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 60, hi: 76, v: .56 }, { r: 'pad', i: 'choir', n: 3, lo: 55, hi: 74, v: .46, from: 1 }, { r: 'pad', i: 'strings', n: 3, lo: 58, hi: 77, v: .3, from: 2 },
-    { r: 'counter', i: 'strings', oct: 12, v: .5, from: 1 }, { r: 'lead', i: 'horn', v: .82, oct: 0 }, { r: 'lead', i: 'trumpet', v: .74, from: 1 }, { r: 'lead', i: 'choir', oct: 0, v: .4, from: 2 }, { r: 'lead', i: 'organ', v: .4, from: 3 }],
+    { r: 'counter', i: 'strings', oct: 12, v: .5, from: 1 }, { r: 'lead', i: 'horn', v: .86, oct: 0, g: 1.2 }, { r: 'lead', i: 'trumpet', v: .78, g: 1.15, from: 1 }, { r: 'lead', i: 'choir', oct: 0, v: .4, from: 2 }, { r: 'lead', i: 'organ', v: .4, from: 3 }],
     drums: [{ taiko: 'x.........o.....' }, { taiko: 'X.....x...x.....', taikoH: '............o.o.', msnareS: '..oo..oo..oo..oo' }, { taiko: 'X.....x...x..x..', taikoH: '...x....x...x.xx', msnare: 'o.oxo.oxo.oxo.xx' }, { taiko: 'X..x..X..x..X.x.', taikoH: '..x..x..x..x..xx', msnare: 'XooxXooxXooxXxXx', bdrum: 'X.......X.......' }],
     drums3: null, fill: { taikoH: '........x.xxxxXX', taiko: '........X...X...', msnare: '........ooooxxXX' }, safe: { hatO: 'x.....x.....x...', hat: '..x.x...x.x...x.' } }
 };
@@ -96,7 +96,7 @@ const Band = {
   /* the instruments a song needs, for Orch.need */
   list(song) {
     const kit = KITS[song.kit] || KITS.classical, out = new Set(), add = ps => (ps || []).forEach(p => { out.add(p.i); if (p.short) out.add(p.short); if (p.i === 'spic') out.add('spic2'); }), dr = d => Object.keys(d || {}).forEach(k => { if (HIT_OF[k]) out.add(HIT_OF[k]); });
-    add(kit.parts); song.form.forEach(s => { add(s.parts); dr(s.drums); }); (kit.drums || []).concat(kit.drums4 || [], [kit.fill, kit.safe]).forEach(dr); out.add('kit'); return [...out].filter(i => INST[i] || HIT_OF[i] || ORCHESTRA[i]);
+    if (song.form.some(s => !s.parts)) add(kit.parts); song.form.forEach(s => { add(s.parts); dr(s.drums); }); if (song.form.some(s => !s.drums)) (kit.drums || []).concat(kit.drums4 || []).forEach(dr); if (song.form.some(s => !s.nofill)) dr(kit.fill); dr(kit.safe); if (/classical|castle|organ/.test(song.kit)) out.add('timpani'); out.add('kit'); return [...out].filter(i => INST[i] || HIT_OF[i] || ORCHESTRA[i]);
   },
   ready(song, ms) { return Promise.race([Orch.need(this.list(song)), new Promise(ok => setTimeout(ok, ms || 2500))]); },
   /* opts: { song, key, bpm, plan(bar) -> spec, level } */
@@ -108,7 +108,7 @@ const Band = {
     this.home = homeFor(this.key, 30, 36); this.ctx = keyCtx(this.key, this.home);
     this.form = S.form.map(sec => Object.assign({}, sec, { lead: parseLead(sec.lead), counter: parseLead(sec.counter), bassline: parseLead(sec.bass) }));
     this.plan = opts.plan || (bar => this.loopSpec(bar)); this.cache = {}; this.mem = {}; this.next = 0; this.seed = 11; this.startA = c.currentTime + (opts.delay || .18);
-    Orch.need(this.list(S)); Mix.fresh(); this.playing = true; clearInterval(this.timer); this.timer = setInterval(() => this.pump(), 40); this.pump(); return true;
+    Orch.need(this.list(S)); if (S.loop !== false) setTimeout(() => { if (this.playing && this.song === S) Orch.need(['win', 'lose', 'levelup'].reduce((a, k) => a.concat(this.list(BAND_SONGS[k])), [])); }, 6000); Mix.fresh();   // the jingles must be ready the moment a fight ends if (Snd.music && Snd.music.gain) Snd.music.gain.value = Snd.MUSIC * (S.g || this.kit.g || 1); this.playing = true; clearInterval(this.timer); this.timer = setInterval(() => this.pump(), 40); this.pump(); return true;
   },
   formLen() { let t = 0; this.form.forEach(s => t += s.chords.length); return t; },
   /* bar n of the song: { sec, bar } */
@@ -143,8 +143,8 @@ const Band = {
     if (quiet) { this.safeBar(X, sp); return; }
     if (count) for (let k = 0; k < this.meter; k++) Snd.snap(t0 + k * this.spb, open ? .8 : 1);
     if (toSolo) Mix.duck(t0 + this.barLen - .34, t0 + this.barLen * (1 + this.soloBars(b + 1)));
-    const parts = (sec && sec.parts) || kit.parts; parts.forEach((P, i) => {
-      if ((P.from || 0) > lv || (P.to !== undefined && P.to < lv)) return; if (P.r === 'bass' && solo && sp.lh) return; const id = P.r + P.i + i;
+    const parts = (sec && sec.parts) || kit.parts, low = this.mem.low, lown = this.mem.lown; this.ban(X, sp, sec); parts.forEach((P, i) => {
+      if ((P.from || 0) > lv || (P.to !== undefined && P.to < lv)) return; if (P.r === 'bass') { if (solo && sp.lh) return; this.mem.low = low; this.mem.lown = lown; } const id = P.r === 'bass' ? 'low' : P.r + P.i + i;
       if (P.r === 'line') { if (sec && !count && !solo) this.melody(X, P, P._l || (P._l = parseLead(P.line))); }
       else if (P.r === 'lead' || P.r === 'counter') { if (lead && sec) this.melody(X, P, P.r === 'lead' ? sec.lead : sec.counter); }
       else if (P.r === 'guide') { if (!solo && !count) this.guide(X, P, id); } else if (P.r === 'pad') this.pad(X, P, id); else if (P.r === 'bass') { if (sec && sec.bassline.notes.length && P.s !== 'pedal' && lead) this.melody(X, P, sec.bassline, true); else (BASS[P.s] || BASS.march)(X, P, id); } else if (P.r === 'comp') (COMP[P.s] || COMP.oompah)(X, P, id);
@@ -156,7 +156,12 @@ const Band = {
   put(X, P, m, st, len, vel, o) {
     if (st >= X.cutAt) return; const t = X.at(st) + (this.rnd() - .5) * (o && o.tight ? .004 : .012), d = Math.min(X.at(st + len) - X.at(st), X.end - t); if (d < .03) return;
     const v = Math.max(.05, Math.min(1, vel * P.v * X.dyn * (.94 + this.rnd() * .12))); let i = P.i; if (i === 'spic' && (P._k = !P._k)) i = Orch.has('spic2') ? 'spic2' : i;
-    Orch.note(i, m, t, d * (o && o.gate || .96), v, o); if (m > 40) Snd.heard(t, d + .12, m);
+    Orch.note(i, m, t, d * (o && o.gate || .96), v, P.g ? Object.assign({ gain: P.g }, o) : o); if (m > 40) Snd.heard(t, d + .12, m);
+  },
+  /* a good arranger moves out of the way of the tune: no held chord note a half step beside a long tune note (the major 7th under the key note, for example) */
+  ban(X, sp, sec) {
+    sp.ch.forEach(c => { c.ban = []; }); if (!X.lead || !sec) return; const b0 = X.pos * this.meter;
+    sec.lead.notes.forEach(n => { if (n.dur < .9) return; const pc = this.ctx.pc(n.s, n.shift); [0, 1].forEach(h => { const a = b0 + (h ? X.half / 4 : 0), z = b0 + (h || sp.ch[1] === sp.ch[0] ? this.meter : X.half / 4); if (n.beat >= z - .1 || n.beat + n.dur <= a + .1) return; const c = sp.ch[h]; c.pcs.forEach(p => { if (p !== pc && (mod(pc - p, 12) === 1 || mod(p - pc, 12) === 1) && c.ban.indexOf(p) < 0) c.ban.push(p); }); }); });
   },
   /* a written line. low: a bass line */
   melody(X, P, line, low) {
@@ -172,7 +177,7 @@ const Band = {
   below(ch, m) { let best = m - 4, bs = 99; for (let k = 3; k <= 9; k++) if (ch.pcs.indexOf(mod(m - k, 12)) >= 0) { const c = Math.abs(k - 4) + (ch.color.indexOf(mod(m - k, 12)) >= 0 ? 0 : .6); if (c < bs) { bs = c; best = m - k; } } return best; },
   /* chord notes placed so that each voice moves as little as possible. The third and seventh are never left out */
   voice(id, ch, n, lo, hi) {
-    const key = id + '|' + ch.name, prev = this.mem[id], use = [...new Set(ch.color.concat(ch.pcs.filter(p => p !== ch.rootPc && ch.color.indexOf(p) < 0), [ch.rootPc]))].slice(0, Math.max(2, n)); let best = null, bc = 1e9; const mid = (lo + hi) / 2;
+    const key = id + '|' + ch.name, prev = this.mem[id], all = [...new Set(ch.color.concat(ch.pcs.filter(p => p !== ch.rootPc && ch.color.indexOf(p) < 0), [ch.rootPc]))], free = all.filter(p => !ch.ban || ch.ban.indexOf(p) < 0), use = (free.length > 1 ? free : all).slice(0, Math.max(2, n)); let best = null, bc = 1e9; const mid = (lo + hi) / 2;
     for (let rot = 0; rot < use.length; rot++) for (let base = lo; base < lo + 12; base++) {
       if (mod(base, 12) !== use[rot]) continue; const s = use.slice().sort((a, b) => mod(a - use[rot], 12) - mod(b - use[rot], 12)), v = []; let m = base; s.forEach((p, i) => { if (i) { m++; while (mod(m, 12) !== p) m++; } v.push(m); });
       [v, v.length > 2 ? v.map((x, i) => i === 1 ? x + 12 : x).sort((a, b) => a - b) : null].forEach((w, open) => { if (!w || w[w.length - 1] > hi) return; let c = Math.abs(w.reduce((a, x) => a + x, 0) / w.length - mid) * .22 + open * .8; if (w[1] - w[0] < 3 && w[0] < 60) c += 3; for (let i = 1; i < w.length; i++) if (w[i] - w[i - 1] === 1) c += 1.5; if (prev) w.forEach((x, i) => { c += Math.abs(x - (prev[Math.min(i, prev.length - 1)])) * .5; }); if (c < bc) { bc = c; best = w; } });
@@ -183,10 +188,10 @@ const Band = {
   root(id, pc, lo) { const p = this.mem[id]; let best = null, bc = 99; for (let m = lo; m < lo + 17; m++) if (mod(m, 12) === pc) { const c = p === undefined ? m - lo : Math.abs(m - p) + (m > lo + 13 ? 2 : 0); if (c < bc) { bc = c; best = m; } } return (this.mem[id] = best); },
   pad(X, P, id) { const two = X.ch[1] !== X.ch[0]; [0, 1].forEach(h => { if (h && !two) return; const v = this.voice(id, X.ch[h], P.n || 3, P.lo, P.hi), st = h ? X.half : 0, len = two ? (h ? X.n - X.half : X.half) : X.n; v.forEach(m => this.put(X, P, m, st, len, .9, { gate: 1.02 })); }); },
   /* one inner voice that sings the third or seventh of each chord */
-  guide(X, P, id) { const two = X.ch[1] !== X.ch[0]; [0, 1].forEach(h => { if (h && !two) return; const ch = X.ch[h], p = this.mem[id] || (P.lo + P.hi) / 2; let best = null, bc = 99; for (let m = P.lo; m <= P.hi; m++) { const pc = mod(m, 12), col = ch.color.indexOf(pc) >= 0; if (!col && ch.pcs.indexOf(pc) < 0) continue; const c = Math.abs(m - p) + (col ? 0 : 1.6) + (m === p ? .4 : 0); if (c < bc) { bc = c; best = m; } } this.mem[id] = best; const st = h ? X.half : 0; this.put(X, P, best, st, two ? (h ? X.n - X.half : X.half) : X.n, .9, { gate: 1 }); }); },
+  guide(X, P, id) { const two = X.ch[1] !== X.ch[0]; [0, 1].forEach(h => { if (h && !two) return; const ch = X.ch[h], p = this.mem[id] || (P.lo + P.hi) / 2; let best = null, bc = 99; for (let m = P.lo; m <= P.hi; m++) { const pc = mod(m, 12), col = ch.color.indexOf(pc) >= 0; if ((!col && ch.pcs.indexOf(pc) < 0) || (ch.ban && ch.ban.indexOf(pc) >= 0)) continue; const c = Math.abs(m - p) + (col ? 0 : 1.6) + (m === p ? .4 : 0); if (c < bc) { bc = c; best = m; } } this.mem[id] = best; const st = h ? X.half : 0; this.put(X, P, best, st, two ? (h ? X.n - X.half : X.half) : X.n, .9, { gate: 1 }); }); },
   drums(X, sec, solo, count, nx) {
     const kit = this.kit, set = (sec && sec.drums && [sec.drums, sec.drums, sec.drums, sec.drums]) || (this.meter === 4 && kit.drums4) || kit.drums, L = set[Math.min(X.lv, set.length - 1)] || {}, last = X.lead && sec && X.pos === sec.chords.length - 1, fill = (last || (count && this.open())) && X.lv >= 1 && kit.fill && !(sec && sec.nofill);
-    const hit = (k, st, v) => { if (st >= X.cutAt) return; const t = X.at(st) + (this.rnd() - .5) * .006; if (SYNTH[k] && !HIT[k]) SYNTH[k](t, v, Mix.chan(k, 0, .04)); else Orch.hit(k === 'hat' && st % 8 === 4 ? 'hat2' : k === 'ride' && st % 8 >= 4 ? 'ride2' : k, t, Math.min(1, v)); };
+    const dg = kit.dg || 1, hit = (k, st, v) => { if (st >= X.cutAt) return; v *= dg; const t = X.at(st) + (this.rnd() - .5) * .006; if (SYNTH[k] && !HIT[k]) SYNTH[k](t, v, Mix.chan(k, 0, .04)); else Orch.hit(k === 'hat' && st % 8 === 4 ? 'hat2' : k === 'ride' && st % 8 >= 4 ? 'ride2' : k, t, Math.min(1, v)); };
     Object.keys(L).forEach(k => { const p = L[k]; for (let st = 0; st < p.length && st < X.n; st++) { const v = VEL[p[st]]; if (!v || (fill && st >= X.n - 8 && kit.fill[k] === undefined && /snare|tom|ghost|side|cs|msnare/.test(k))) continue; if (fill && kit.fill[k] && st >= X.n - 8) continue; hit(k, st, v * X.dyn * (.9 + this.rnd() * .16)); } });
     if (fill) Object.keys(kit.fill).forEach(k => { const p = kit.fill[k]; for (let st = 0; st < p.length && st < X.n; st++) { const v = VEL[p[st]]; if (v && (st >= X.n - 8 || p.length !== 16)) hit(k, st, v * X.dyn); } });
     if (X.lead && X.pos === 0 && X.lv >= 2 && !solo && !(sec && sec.nocrash)) hit(this.song.kit === 'jazz' || this.song.kit === 'rock' ? 'crash' : this.song.kit === 'chip' ? 'co' : 'clash', 0, .5 + X.lv * .12);
@@ -213,7 +218,7 @@ const Band = {
 
 /* ---- bass lines ---- */
 const BASS = {
-  march(X, P, id) { const a = Band.root(id, X.ch[0].bassPc, P.lo), two = X.ch[1] !== X.ch[0], f = X.ch[0].pcs[2]; Band.put(X, P, a, 0, 3, 1); if (X.n === 12) return; const b = two ? Band.root(id, X.ch[1].bassPc, P.lo) : (() => { let m = a - mod(a - f, 12); if (m < P.lo) m += 12; return m; })(); Band.put(X, P, b, 8, 3, .86); if (X.pos % 4 === 3 && !two) { const nb = Band.root(id + 'n', X.next.bassPc, P.lo), d = nb > a ? -2 : 2; Band.put(X, P, nb + d, 12, 3, .7); } },
+  march(X, P, id) { const a = Band.root(id, X.ch[0].bassPc, P.lo), two = X.ch[1] !== X.ch[0], f = X.ch[0].bassPc === X.ch[0].rootPc ? X.ch[0].pcs[2] : X.ch[0].bassPc; Band.put(X, P, a, 0, 3, 1); if (X.n === 12) return; const b = two ? Band.root(id, X.ch[1].bassPc, P.lo) : (() => { let m = a - mod(a - f, 12); if (m < P.lo) m += 12; return m; })(); Band.put(X, P, b, 8, 3, .86); if (X.pos % 4 === 3 && !two) { const nb = Band.root(id + 'n', X.next.bassPc, P.lo), sg = nb > a ? -1 : 1, near = X.ch[0].pcs, key = [0, 1, 2, 3, 4, 5, 6].map(q => Band.ctx.pc(q, 0)), step = [1, 2].map(q => nb + sg * q).find(m => near.indexOf(mod(m, 12)) >= 0) || [2, 1].map(q => nb + sg * q).find(m => key.indexOf(mod(m, 12)) >= 0 && near.every(p => mod(m - p, 12) !== 1 || p === X.ch[0].pcs[2])) || a; Band.put(X, P, step, 12, 3, .7); } },   // the last beat leads into the next chord
   pedal(X, P, id) { const two = X.ch[1] !== X.ch[0]; Band.put(X, P, Band.root(id, X.ch[0].bassPc, P.lo), 0, two ? X.half : X.n, .9, { gate: 1.02 }); if (two) Band.put(X, P, Band.root(id, X.ch[1].bassPc, P.lo), X.half, X.n - X.half, .85, { gate: 1.02 }); },
   waltz(X, P, id) { const a = Band.root(id, X.ch[0].bassPc, P.lo); Band.put(X, P, a, 0, 4, 1); if (X.ch[1] !== X.ch[0]) Band.put(X, P, Band.root(id, X.ch[1].bassPc, P.lo), 8, 4, .8); },
   /* four in the bar: on the way to the next root by chord notes and steps, the last beat a half step or a step from it */
@@ -266,11 +271,11 @@ const COMP = {
   riff16(X, P, id) { 'x..xx.x.x..xx.xx'.split('').forEach((c, s) => { if (c === 'x' && s < X.n) { const v = Band.voice(id, X.chord(s), P.n, P.lo, P.hi); Band.put(X, P, v[s % 3 ? 0 : v.length - 1], s, 1, s % 4 ? .7 : .95, { tight: 1 }); } }); },
   shout(X, P, id) { if (!X.lead) return; [[3, 10], [6, 14], [0, 3, 6], [10]][X.pos % 4].forEach(s => { if (s < X.n) Band.voice(id, s === 14 ? X.next : X.chord(s), P.n, P.lo, P.hi).forEach(m => Band.put(X, P, m, s, 1.4, .9)); }); },
   /* harpsichord: the chord spread on the first beat, answered lightly */
-  figured(X, P, id) { Band.voice(id, X.ch[0], P.n, P.lo, P.hi).forEach((m, k) => Band.put(X, P, m, k * .22, X.n - 1, .8)); if (X.ch[1] !== X.ch[0]) Band.voice(id, X.ch[1], P.n, P.lo, P.hi).forEach((m, k) => Band.put(X, P, m, X.half + k * .2, X.n - X.half - .5, .7)); else if (X.lv >= 1) Band.voice(id, X.ch[0], P.n, P.lo, P.hi).slice(1).forEach(m => Band.put(X, P, m, X.half, 3, .55)); },
+  figured(X, P, id) { Band.voice(id, X.ch[0], P.n, P.lo, P.hi).forEach((m, k) => Band.put(X, P, m, k * .22, (X.ch[1] !== X.ch[0] ? X.half : X.n) - 1, .8)); if (X.ch[1] !== X.ch[0]) Band.voice(id, X.ch[1], P.n, P.lo, P.hi).forEach((m, k) => Band.put(X, P, m, X.half + k * .2, X.n - X.half - .5, .7)); else if (X.lv >= 1) Band.voice(id, X.ch[0], P.n, P.lo, P.hi).slice(1).forEach(m => Band.put(X, P, m, X.half, 3, .55)); },
   /* a harp or piano broken chord across two octaves, once per bar */
-  roll(X, P, id) { const v = Band.voice(id, X.ch[0], P.n, P.lo, P.hi - 12), w = v.concat(v.map(m => m + 12)); w.forEach((m, k) => Band.put(X, P, m, k * (X.n / 2 / w.length), X.n - 2, .7 + k * .04)); if (X.ch[1] !== X.ch[0]) Band.voice(id, X.ch[1], P.n, P.lo, P.hi - 12).forEach((m, k) => Band.put(X, P, m, X.half + k, 5, .74)); },
+  roll(X, P, id) { const v = Band.voice(id, X.ch[0], P.n, P.lo, P.hi - 12), w = v.concat(v.map(m => m + 12)), two = X.ch[1] !== X.ch[0], sp = (two ? X.half : X.n) / 2 / w.length; w.forEach((m, k) => Band.put(X, P, m, k * sp, (two ? X.half : X.n) - k * sp - .3, .7 + k * .04)); if (two) Band.voice(id, X.ch[1], P.n, P.lo, P.hi - 12).forEach((m, k) => Band.put(X, P, m, X.half + k, 5, .74)); },
   /* a pianist's left hand: root, fifth, octave, tenth */
-  ballad(X, P, id) { [0, 1].forEach(h => { const c = X.ch[h]; if (h && c === X.ch[0] && X.n === 12) return; const r = Band.root(id, c.bassPc, P.lo), up = c.pcs.map(p => r + mod(p - r, 12)).filter(m => m > r).sort((a, b) => a - b), L = [r, up[up.length > 1 ? 1 : 0] || r + 7, r + 12, (up[0] || r + 4) + 12]; const st = h ? X.half : 0; if (h && c === X.ch[0]) { [L[1], L[2], L[3], L[2]].forEach((m, k) => Band.put(X, P, m, st + k * 2, 3, .62)); return; } L.forEach((m, k) => Band.put(X, P, m, st + k * 2, X.n === 12 ? 6 : 5, k ? .68 : .9)); if (X.n === 12) [L[2], L[1]].forEach((m, k) => Band.put(X, P, m, 8 + k * 2, 3, .6)); }); },
+  ballad(X, P, id) { [0, 1].forEach(h => { const c = X.ch[h]; if (h && c === X.ch[0] && X.n === 12) return; const r = Band.root(id, c.bassPc, P.lo), up = c.pcs.map(p => r + mod(p - r, 12)).filter(m => m > r).sort((a, b) => a - b), L = [r, up[up.length > 1 ? 1 : 0] || r + 7, r + 12, (up[0] || r + 4) + 12]; const st = h ? X.half : 0; if (h && c === X.ch[0]) { [L[1], L[2], L[3], L[2]].forEach((m, k) => Band.put(X, P, m, st + k * 2, 3, .62)); return; } L.forEach((m, k) => Band.put(X, P, m, st + k * 2, Math.min(X.n === 12 ? 6 : 5, (h || X.ch[1] !== X.ch[0] ? 8 : 16) - k * 2 + (h ? 0 : 0)), k ? .68 : .9)); if (X.n === 12) [L[2], L[1]].forEach((m, k) => Band.put(X, P, m, 8 + k * 2, 3, .6)); }); },
   block(X, P, id) { for (let s = 0; s < X.n; s += 4) Band.voice(id, X.chord(s), P.n, P.lo, P.hi).forEach(m => Band.put(X, P, m, s, 4, s ? .8 : 1)); }
 };
 
