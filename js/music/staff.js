@@ -366,9 +366,9 @@ const Staff = {
       st.forEach((part, i) => { g += `<g transform="translate(0 ${i ? yb : 0})">${part.svg}</g>`; });
       g += `<line class="playhead" data-row="${r}" x1="0" x2="0" y1="-12" y2="${yEnd + 12}"/>`;
       s += `<g transform="translate(0 ${round(y - top)})">${g}</g>`;
-      y += bot - top;
+      y += bot - top + (grand && rows > 1 ? 12 : 0);   // two rows of two staves: the note names of each stay with their own
     });
-    const h = Math.round(y);
+    const h = Math.round(y - (grand && rows > 1 ? 12 : 0));
     const svg = `<svg class="staff${grand ? ' grand' : ''}" data-flats="${KEYS[sc.key].sig < 0 ? 1 : 0}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
     return { svg, w, h, rows, xOf, rowOf, meter, cover: !!opts.cover };
   },

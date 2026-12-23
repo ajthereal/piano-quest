@@ -133,7 +133,7 @@ const Play = {
       tries.forEach(n => {
         let beat = 62, c = n === per ? r : make(n, beat);
         for (let k = 0; k < 3; k++) {   // wider or closer notes, until the sheet has the paper's shape
-          const head = 110, next = Math.max(48, Math.min(230, beat * Math.max(0.2, c.h * W / H - head) / Math.max(1, c.w - head)));
+          const head = 110, next = Math.max(score.clef === 'grand' && innerWidth < 500 ? 38 : 48, Math.min(230, beat * Math.max(0.2, c.h * W / H - head) / Math.max(1, c.w - head)));
           if (Math.abs(next - beat) < 3) break;
           beat = next; c = make(n, beat);
         }
@@ -160,7 +160,7 @@ const Play = {
     if (this.view !== 'page') {
       const st = this.strip || this.stripOld; if (st.size === this.sheetSize()) return;
       if (this.active) { this.scrollRender(this.lastBeat || 0); this.scrollMove(this.lastBeat || 0); }
-      else { this.strip = st; st.size = this.sheetSize(); this.scrollMove(this.lastBeat || 0); this.strip = null; }   // paused: only scaled
+      else { this.strip = st; st.size = this.sheetSize(); for (let k = 0; k < 6; k++) this.scrollMove(this.lastBeat || 0); this.strip = null; }   // paused: only scaled (the clef column settles its width)
       return;
     }
     const was = this.rendered; if (was.size === this.sheetSize()) return;
