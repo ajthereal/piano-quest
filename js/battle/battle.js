@@ -129,7 +129,12 @@ const Battle = {
     Stage.mount(root, {
       scene: w.id + Math.min(3, n.area + 1), watch: arena,
       // one scale per screen size, so the bard is the same size in every fight
-      px: () => Math.max(1, Math.min((short() ? arena.clientWidth : innerWidth) / 180, innerHeight / (short() ? 180 : innerHeight > innerWidth ? 300 : 270))),
+      px: () => {
+        const p = Math.min((short() ? arena.clientWidth : innerWidth) / 180, innerHeight / (short() ? 180 : innerHeight > innerWidth ? 300 : 270));
+        // a tall guardian on a phone held upright: a little smaller, so that no name plate hides its face
+        const tall = this.mon && n.boss && innerHeight > innerWidth && innerWidth < 600 ? (innerHeight * 0.45 - $('#bMsg').getBoundingClientRect().bottom) / (this.mon.tall + 4) : p;
+        return Math.max(1, Math.min(p, Math.max(1.34, tall)));
+      },
       onLayout: () => { this.sizeSheet(short()); this.place(); },
       groundAt: () => (arena.getBoundingClientRect().bottom - root.getBoundingClientRect().top - 4 * Stage.px) / root.clientHeight,
       onResize: () => { this.place(); Play.refit(); }
@@ -151,7 +156,7 @@ const Battle = {
     else {
       const top = $('#arena').offsetTop, hero = top + ((this.hero ? this.hero.tall : 44) + 6) * Stage.px;   // the bard never goes under a plate
       const mon = top + ((this.mon ? this.mon.tall : 64) + 8) * Stage.px;
-      const floor = Math.max(hero, phone ? Math.min(mon, H * (keys > 90 ? 0.33 : 0.38)) : mon);
+      const floor = Math.max(hero, phone ? Math.min(mon, H * (keys > 90 ? 0.33 : this.n.boss ? 0.45 : 0.38)) : mon);
       const rest = magic + keys + chrome + 34, cap = phone ? H : H * (grand ? 0.36 : 0.3);
       h = Math.min(Math.max(least, Math.min(cap, H - floor - rest)), H - hero - rest);
     }

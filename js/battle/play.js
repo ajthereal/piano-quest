@@ -114,7 +114,7 @@ const Play = {
     const svg = box.firstElementChild, W = box.clientWidth, H = parseFloat(getComputedStyle(svg).maxHeight);
     if (W > 0 && H > 0) {
       const fit = c => Math.min(W / c.w, H / c.h);
-      const tries = fixed ? [per] : [score.bars, Math.ceil(score.bars / 2), 1].filter((n, i, a) => a.indexOf(n) === i);
+      const tries = fixed ? (ph && score.bars >= 8 ? [per, 4, 8].filter((n, i, a) => a.indexOf(n) === i) : [per]) : [score.bars, Math.ceil(score.bars / 2), 1].filter((n, i, a) => a.indexOf(n) === i);
       let best = null;
       tries.forEach(n => {
         let beat = 62, c = n === per ? r : make(n, beat);
