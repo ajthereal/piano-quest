@@ -33,7 +33,9 @@ const Play = {
     Mic.onChord = (ms, t) => ms.forEach(m => this.input(m, t, 'chord'));
     Mic.due = now => !this.judge ? [] : this.mode === 'wait' ? this.judge.ev.filter(e => !e.grade).slice(0, 1) : this.judge.due(now);
     if (typeof Midi !== 'undefined') { Midi.onNote = (m, t) => this.input(m, t, 'midi'); Midi.onChange = () => { this.keysVisible(); }; Midi.start(); }
+    this.keyMem = cfg.keyMem || {};   // the on-screen keys of this fight (kept over a pause)
     if (script) { this.plan.ensure(this.plan.next); this.showScript(); }
+    else if (!wait) this.plan.ensure(4);   // the first phrases are known: the keys can take their range at once
     cancelAnimationFrame(this.raf); this.loop();
     return true;
   },
@@ -58,7 +60,7 @@ const Play = {
   keysVisible() {
     const kb = $('#keysBox'); if (!kb) return;
     const press = (m, t) => this.input(m, t, 'tap');
-    if (!keysWanted()) { kb.innerHTML = ''; kb.dataset.sig = ''; kb._segs = null; return; }
+    if (!keysWanted()) { kb.innerHTML = ''; kb.dataset.sig = ''; return; }
     if (!this.active) {
       const [lo, hi] = Keys.range(this.clef || 'treble'); kb.innerHTML = Keys.html(lo, hi); kb.dataset.sig = ''; Keys.bind(kb, press); return;
     }
@@ -70,10 +72,11 @@ const Play = {
     if (this.cfg.keyNeed) return this.cfg.keyNeed;
     const def = this.cfg.def, clef = this.clef || 'treble';
     const hands = def.hand === 'R' ? ['R'] : def.hand === 'L' ? ['L'] : def.hand ? ['L', 'R'] : clef === 'grand' ? ['L', 'R'] : clef === 'bass' ? ['L'] : ['R'];
-    const recs = this.view === 'page' && this.shown && !def.script ? [this.shown] : this.plan.phrases.filter(r => !this.doneRecs.has(r)).slice(0, 2);
+    const recs = def.script ? this.plan.phrases : this.plan.phrases.filter(r => !this.doneRecs.has(r)).slice(0, 2);
+    if (!def.script && this.view === 'page' && this.shown && recs.indexOf(this.shown) < 0) recs.push(this.shown);
     const midis = { L: [], R: [] };
     recs.forEach(r => [['R', r.ph.rh], ['L', r.ph.lh]].forEach(([h, ns]) => (ns || []).forEach(n => { if (!n.rest) midis[h].push(n.midi); })));
-    return { hands, level: def.level || 1, key: this.cfg.key, midis, position: !def.script && def.level <= 2 };
+    return { hands, level: def.level || 1, key: this.cfg.key, midis, position: !def.script && def.level <= 2, mem: this.keyMem };
   },
   cls: g => g === 'miss' || g === 'wrong' ? 'bad' : g === 'half' || g === 'octave' ? 'half' : 'good',
   /* the one word said after a note */

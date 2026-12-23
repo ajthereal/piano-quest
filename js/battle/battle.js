@@ -29,7 +29,7 @@ const Battle = {
       this.all = []; this.turn = 0; this.enraged = false; this.used = {}; this.missed = {};
       this.fx = { ward: 0, stun: 0, guard: 0 };
       if (!arc || arc.wave === 1) this.gems = Rules.GEMS_START;
-      this.lastAcc = undefined; this.looked = ''; this.keyLine = ''; this.coachLine = ''; this.told = new Set(); this.read = 0; this.coachAt = -9;
+      this.keyMem = {}; this.lastAcc = undefined; this.looked = ''; this.keyLine = ''; this.coachLine = ''; this.told = new Set(); this.read = 0; this.coachAt = -9;
     }
     this.guiding = false; this.holdUntil = 0;
     this.queue = 'attack'; this.casting = null; this.combo = 0;
@@ -57,7 +57,7 @@ const Battle = {
     if (n.boss && !keep) this.enter();
     const ok = Play.start({
       def: { stage: n.stage, level: n.level, hand: n.hand, meter: n.meter, bars: n.bars, density: n.density, style: w.style, boss: n.boss, favour: Skill.tricky() },
-      song, key: this.key, bpm: this.bpm, names: Store.d.names, finger: (Store.d.read || 1) <= 2 && n.level <= 2,
+      song, key: this.key, bpm: this.bpm, keyMem: this.keyMem, names: Store.d.names, finger: (Store.d.read || 1) <= 2 && n.level <= 2,
       onCast: rec => this.cast(rec),
       onJudge: (ev, g) => this.onNote(ev, g),
       onShow: rec => this.onShow(rec),
