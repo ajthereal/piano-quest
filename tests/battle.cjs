@@ -32,7 +32,7 @@ t('80 battles, every stage: the form runs on, phrases sit on it, the band has th
         let endOfLast = -1;
         p.phrases.forEach(rec => {
           const b0 = rec.start / m, show = rec.show / m, first = b0 !== endOfLast;
-          if (first && at(p.bars[b0].form) % 4 !== 0) say('phrase starts at form bar ' + at(p.bars[b0].form));
+          if (first && at(p.bars[b0].form) % (P === 1 && (stage === 2 || stage === 3) ? 2 : 4) !== 0) say('phrase starts at form bar ' + at(p.bars[b0].form));
           endOfLast = b0 + P;
           for (let i = 0; i < P; i++) {
             const b = p.bars[b0 + i];
@@ -42,7 +42,7 @@ t('80 battles, every stage: the form runs on, phrases sit on it, the band has th
           rec.chords.forEach(c => barChords(c, p.key));
           const line = rec.ph.rh.length ? rec.ph.rh : rec.ph.lh, len = line.reduce((a, x) => a + x.dur, 0);
           if (Math.abs(len - P * m) > 1e-6) say('phrase length ' + len);
-          const lead = b0 - show, want = stage === 1 ? 2 : stage === 2 ? 1 : stage === 3 ? 2 : stage === 4 ? 1 : 2;
+          const lead = b0 - show, want = stage === 1 ? 2 : stage === 2 ? 1 : stage === 3 ? (P === 1 ? 1 : 2) : stage === 4 ? 1 : 2;
           if (lead !== Math.min(want, b0)) say('shown ' + lead + ' bars early, wanted ' + want);
           if (stage <= 2 && first && !p.bars[b0 - 1].countIn) say('no count-in');
         });

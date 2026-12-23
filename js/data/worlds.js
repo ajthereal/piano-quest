@@ -79,12 +79,12 @@ const WORLDS = [
     areas: [{ name: 'Whispering Meadow', bg: 'meadow' }, { name: 'Echo Woods', bg: 'woods' }, { name: 'Crystal Caverns', bg: 'caves' }],
     nodes: meadow([
       ['m1', 'slime', '1R', 1, 0.2, 72, 1, 0.8, 5, 90, 520],
-      ['m2', 'beetle', '1R', 1, 0.4, 72, 1, 1, 6, 230, 470],
+      ['m2', 'beetle', '1R', 2, 0.25, 72, 1, 1, 6, 230, 470],
       ['m3', 'toad', '1R', 2, 0.35, 76, 1, 1.2, 7, 330, 380],
       ['w1', 'bat', '1L', 1, 0.2, 72, 1, 1, 8, 450, 450],
       ['w2', 'moth', '1L', 2, 0.4, 76, 1, 1.1, 9, 560, 380],
       ['w3', 'wolf', '1A', 2, 0.35, 76, 1, 1.2, 10, 520, 260],
-      ['c1', 'crab', '1R', 1, 0.3, 76, 1, 1.1, 11, 660, 200, WALTZ],
+      ['c1', 'crab', '1R', 2, 0.3, 76, 1, 1.1, 11, 660, 200, WALTZ],
       ['c2', 'golem', '1L', 2, 0.4, 80, 2, 1.2, 12, 790, 270, WALTZ],
       ['c3', 'wyrm', '1A', 2, 0.5, 80, 2, 1.3, 13, 890, 190, WALTZ],
       ['meadow_boss', 'conductor', '1A', 2, 0.6, 84, 2, 1.6, 14, 800, 80, { boss: true }]
@@ -124,7 +124,7 @@ const WORLDS = [
     guardian: { name: 'the Coral Dragon', song: 'the Song of Rhythm', spell: 'Syncopation Splash' },
     areas: [{ name: 'Sunset Beach', bg: 'coast1', fb: 'meadow', filter: 'hue-rotate(-60deg) saturate(1.5) brightness(1.1)' }, { name: 'Market Plaza', bg: 'coast2', fb: 'meadow', filter: 'sepia(.5) hue-rotate(-20deg) saturate(1.6)' }, { name: 'Coral Reef', bg: 'coast3', fb: 'caves', filter: 'hue-rotate(160deg) saturate(1.5) brightness(1.2)' }],
     nodes: nodesOf('c', 0, 4, { stage: 3 }, [
-      ['parrot', '4R', 1, 0.3, 84],
+      ['parrot', '4R', 2, 0.35, 84],
       ['jelly', '4R', 2, 0.45, 84],
       ['maracacrab', '4L', 2, 0.45, 88],
       ['parrot', '4L', 2, 0.5, 88],
@@ -154,8 +154,8 @@ const WORLDS = [
     guardian: { name: 'the Frozen Organist', song: 'the Song of Depth', spell: 'Bass Line' },
     areas: [{ name: 'Snow Steps', bg: 'frost1', fb: 'meadow', filter: 'hue-rotate(160deg) saturate(.5) brightness(1.35)' }, { name: 'Organ Hall', bg: 'frost2', fb: 'castle', filter: 'hue-rotate(170deg) saturate(.8) brightness(1.3)' }, { name: 'Bell Tower', bg: 'frost3', fb: 'caves', filter: 'hue-rotate(180deg) saturate(.6) brightness(1.4)' }],
     nodes: nodesOf('f', 2, 5, { stage: 2, meter: 3 }, [
-      ['icicle', '1B', 1, 0.25, 72],
-      ['frostowl', '1B', 1, 0.4, 72],
+      ['icicle', '1B', 1, 0.25, 72, { stage: 1 }],
+      ['frostowl', '1B', 1, 0.4, 72, { stage: 1 }],
       ['gargoyle', '1B', 2, 0.35, 76],
       ['icicle', '2B', 2, 0.4, 76],
       ['frostowl', '2B', 2, 0.45, 80],
@@ -169,8 +169,8 @@ const WORLDS = [
     guardian: { name: 'the Mecha Maestro', song: 'the Song of Harmony', spell: 'Two-Hand Chord' },
     areas: [{ name: 'Pixel Plains', bg: 'arcade1', fb: 'meadow', filter: 'hue-rotate(90deg) saturate(1.8)' }, { name: 'Circuit City', bg: 'arcade2', fb: 'castle', filter: 'hue-rotate(130deg) saturate(2)' }, { name: 'Starship Deck', bg: 'arcade3', fb: 'caves', filter: 'hue-rotate(260deg) saturate(1.5) brightness(1.1)' }],
     nodes: nodesOf('a', 0, 6, { stage: 3 }, [
-      ['glitch', '2B', 1, 0.35, 72],
-      ['bitbat', '2B', 1, 0.45, 72],
+      ['glitch', '2B', 2, 0.25, 72],
+      ['bitbat', '2B', 2, 0.3, 72],
       ['robo', '2B', 2, 0.35, 76],
       ['glitch', '3B', 2, 0.4, 76],
       ['bitbat', '3B', 2, 0.45, 80],

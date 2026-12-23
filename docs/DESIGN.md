@@ -63,13 +63,13 @@ Each land: 3 areas of 3 battles, then the guardian (area 3). After the guardian 
 ## 4. The music idea
 The seven Great Songs are seven parts of ONE song, "The Song of Melodia". They share one 8-bar chord progression, so in the ending all of them sound together. Title music and victory use the same theme. A guardian's battle music is its own Great Song twisted into minor. A battle never stops being a song: the band keeps one form running and the player's phrase takes the melody for some of its bars.
 
-**The form of a battle** (`Plan` in `js/battle/engine.js`). The song's form (`Band.formLen()` bars, groups of 4) runs on and on. A cycle fills whole 4-bar groups, the player has the FIRST bars of a group, the band answers in the others:
+**The form of a battle** (`Plan` in `js/battle/engine.js`). The song's form (`Band.formLen()` bars, groups of 4) runs on and on. A cycle fills 4-bar groups (or half ones), the player has the FIRST bars of a group, the band answers in the others. Half of the time is reading and playing; only the slowest form gives a beginner three bars for every bar:
 
 | Stage | 1-bar phrases | 2-bar phrases | 4-bar phrases |
 |---|---|---|---|
-| 1 Call and response | play, answer, read, count | play x2, answer x2, then read, count as a 2-bar vamp outside the form | - |
-| 2 Short read | play, answer x2, count | play x2, answer, count | play x4, answer x3, count |
-| 3 Trading | play, band x3 | play x2, band x2 | play x4, band x4 (shown 2 bars before) |
+| 1 Call and response | play, answer, read, count | play x2, answer, count (shown 2 bars before) | - |
+| 2 Short read | play, answer (shown and counted in there) | play x2, answer, count | play x4, answer x3, count |
+| 3 Trading | play, band | play x2, band x2 | play x4, band x4 (shown 2 bars before) |
 | 4 Read ahead | 6 phrases, break x2 | 3 phrases, break x2 | 3 phrases, break x4 |
 | 5 Scrolling chart | 10 phrases, break x2 | 5 phrases, break x2 | 3 phrases, break x4 |
 

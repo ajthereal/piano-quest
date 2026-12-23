@@ -39,11 +39,13 @@ const Rules = {
   },
   /* one time round the song's form, by stage and phrase length P:
      n phrases by the player, then `answer` bars of the band, then `tail` reading bars (outside the form if `outside`).
-     lead: how many bars before it starts a phrase appears */
+     lead: how many bars before it starts a phrase appears.
+     Half of the time is reading and playing. Only the slowest form (stage 1, one bar) gives a beginner three bars for every bar */
   cycle(stage, P) {
-    if (stage <= 1) return { n: 1, answer: P === 1 ? 1 : 2, tail: ['read', 'count'], outside: P === 2, lead: 2 };
-    if (stage === 2) return { n: 1, answer: P === 1 ? 2 : P === 2 ? 1 : 3, tail: ['count'], outside: false, lead: 1 };
-    if (stage === 3) { const a = P === 1 ? 3 : P; return { n: 1, answer: a, tail: [], outside: false, lead: Math.min(2, a) }; }
+    if (stage <= 1) return { n: 1, answer: 1, tail: P === 1 ? ['read', 'count'] : ['count'], outside: false, lead: 2 };
+    if (P === 1 && stage <= 3) return { n: 1, answer: 1, tail: [], outside: false, lead: 1 };
+    if (stage === 2) return { n: 1, answer: P === 2 ? 1 : 3, tail: ['count'], outside: false, lead: 1 };
+    if (stage === 3) return { n: 1, answer: P, tail: [], outside: false, lead: 2 };
     const n = stage === 4 ? (P === 1 ? 6 : 3) : (P === 1 ? 10 : P === 2 ? 5 : 3);
     return { n, answer: P === 4 ? 4 : 2, tail: [], outside: false, lead: stage === 4 ? 1 : 2 };
   },
