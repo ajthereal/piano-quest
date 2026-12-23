@@ -329,7 +329,7 @@ const MapScreen = {
       <div class="rd-chips">${Road.chips(d, key).map(t => `<span>${t}</span>`).join('')}</div>
       <div class="rd-mini">${staff}</div>
       ${news ? `<p class="rd-news${fresh ? ' fresh' : ''}">${fresh ? '<b>New</b> ' : ''}${news.replace(/^New: /, '').replace(/^New land: /, 'Welcome to ').replace(/^./, c => c.toUpperCase())}</p>` : ''}
-      <p class="rd-tempo">${d.bars === 1 ? '1 bar' : d.bars + ' bars'} at a time, ${Road.tempoWord(bpm)}, ${bpm}</p>
+      <p class="rd-tempo">${d.bars === 1 ? '1 bar' : d.bars + ' bars'} at a time, ${Road.tempoWord(bpm)}: ${bpm} beats a minute</p>
       ${n.boss && Prog.knows('shield') ? `<p class="rd-hint">${pxIcon('bang')}Every third attack is a BIG one. Save a gem for Shield.</p>` : ''}
       ${soft ? `<p class="ok small">Courage: it hits ${Math.round(100 - 100 * Rules.courage(soft))}% softer now.</p>` : ''}</div>
       <div class="rd-go"><button class="btn small" id="rdWarm">Warm up</button><button class="btn gold big" id="rdPlay">Play</button></div>`;

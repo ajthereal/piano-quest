@@ -24,6 +24,7 @@ HOW YOU PLAY
 - No piano near you? Use the keys on the screen.
 
 WHAT YOU LEARN
+- Never read a note before? The first lesson finds middle C with you and reads your first line.
 - Six reading levels, from five notes in one hand to fast notes in many keys.
 - Right hand, left hand, hands taking turns, and hands together.
 - A short level check finds where to start, and you can change the level at any time.
@@ -32,7 +33,8 @@ WHAT IS INSIDE
 - Eight lands with their own music, from a classical meadow to a castle with orchestra and choir.
 - Practice on your own terms: choose the hand, the level and the speed.
 - Five minutes of daily practice, made for you.
-- Great Songs to perform with the band.
+- Great Songs to perform with the band, from sheets with slurs, dynamics and tempo words.
+- Separate sliders for music and sounds, and calm effects without shaking or flashes.
 - A progress page you can show your teacher.
 
 FOR PARENTS

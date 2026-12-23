@@ -12,7 +12,7 @@
 const VEL = { X: 1, x: .74, o: .42, '.': 0 };
 const KITS = {
   /* Melody Meadow: a toy-soldier march */
-  classical: { name: 'Classical', dg: .82, parts: [
+  classical: { name: 'Classical', g: 1.1, dg: .82, parts: [
     { r: 'bass', i: 'pizz', s: 'march', lo: 36, v: .8, to: 1 }, { r: 'bass', i: 'tuba', s: 'march', lo: 34, v: .74, from: 2 }, { r: 'bass', i: 'pizz', s: 'march', lo: 36, v: .6, from: 2 },
     { r: 'comp', i: 'pizz', s: 'oompah', n: 3, lo: 53, hi: 70, v: .5 }, { r: 'comp', i: 'harp', s: 'arp8', n: 3, lo: 57, hi: 80, v: .34, from: 1 }, { r: 'pad', i: 'strings', n: 3, lo: 52, hi: 69, v: .3, from: 1 },
     { r: 'comp', i: 'harp', s: 'arp8', n: 3, lo: 57, hi: 80, v: .36, to: 0, slow: 78 }, { r: 'pad', i: 'strings', n: 3, lo: 52, hi: 69, v: .26, to: 0, slow: 78 },
@@ -21,7 +21,7 @@ const KITS = {
     drums: [{ triM: '....x.......x...' }, { msnareS: 'x..ox.x.x..ox.o.', bdrumS: 'x.......o.......', triM: '....x.......x...' }, { msnare: 'x..ox.x.x..oxoxo', bdrumS: 'X.......x.......', tamb: '....x.......x...' }, { msnare: 'X.oxx.x.X.oxxoxx', bdrum: 'X...o...X...o...', tamb: '..x...x...x...x.' }],
     fill: { msnare: '........xoxoxxXX', bdrumS: '........x...x...' }, safe: { hat: 'x...o...x...o...', tamb: '....x.......x...' } },
   /* Crystal Caverns: a music-box waltz */
-  musicbox: { name: 'Music box', g: 1.18, parts: [
+  musicbox: { name: 'Music box', g: 1.3, parts: [
     { r: 'bass', i: 'pizz', s: 'waltz', lo: 38, v: .7 }, { r: 'comp', i: 'harp', s: 'waltz', n: 3, lo: 53, hi: 70, v: .4 }, { r: 'comp', i: 'celesta', s: 'arp8', n: 3, lo: 64, hi: 87, v: .26, from: 1 }, { r: 'pad', i: 'strings', n: 3, lo: 52, hi: 69, v: .28, from: 1 },
     { r: 'comp', i: 'celesta', s: 'arp8', n: 3, lo: 64, hi: 87, v: .24, to: 0, slow: 78 }, { r: 'guide', i: 'choir', lo: 55, hi: 69, v: .3, from: 2 }, { r: 'lead', i: 'mbox', oct: 12, v: .74 }, { r: 'lead', i: 'flute', v: .5, from: 1 }, { r: 'lead', i: 'strings', v: .5, from: 2 }, { r: 'comp', i: 'spic', s: 'ost8', n: 2, lo: 55, hi: 69, v: .42, from: 3 }],
     drums: [{ triM: '........x...' }, { tri: 'o...........', triM: '....o...o...' }, { tri: 'x...........', triM: '....x...x...', bdrumS: 'o...........' }, { tri: 'x...........', tamb: '....x...x...', bdrumS: 'X.......o...' }],
@@ -51,7 +51,7 @@ const KITS = {
     drums: [{ shakeD: 'x...x...x...x...', shakeU: '..o...o...o...o.', side: 'x.....x.....x...' }, { shakeD: 'xoxoxoxoxoxoxoxo', side: 'x..x..x...x..x..', kickS: 'x..xx..xx..xx..x', congaT: '..o...o...o...o.', congaO: '......x.......xx' }, { shakeD: 'XoxoXoxoXoxoXoxo', side: 'x..x..x...x..x..', kick: 'x..xx..xx..xx..x', congaT: 'x.o...o.x.o...o.', congaO: '......xx......xx', cow: 'x.......x...x...' }, { shakeD: 'XxxxXxxxXxxxXxxx', kick: 'x..xx..xx..xx..x', bdrumS: '....X.......X...', snare: 'x..x.x.xx.x.x.xx', tambS: 'xxxxxxxxxxxxxxxx', cow: 'x.x..x.xx.x.x..x' }],
     fill: { quinto: '........xx.xx.xx', congaO: '..........x..x..', snare: '........xoxxxxxx' }, safe: { shakeD: 'x.o.x.o.x.o.x.o.', cabasa: '..x...x...x...x.', clave: '................' } },
   /* Volcano Stage: two guitars, organ, bass and drums */
-  rock: { name: 'Rock', g: .8, dg: .62, tone: -6, parts: [
+  rock: { name: 'Rock', g: .74, dg: .62, tone: -6, parts: [
     { r: 'bass', i: 'ebass', s: 'riff', p: 'x.x.xxx.x.x.xxx.', lo: 28, v: .88 }, { r: 'comp', i: 'mutegtr', s: 'chug', p: 'x.xxx.xxx.xxx.xx', lo: 40, v: .6, to: 1 }, { r: 'comp', i: 'dist', s: 'power', p: 'X.....X...X.....', lo: 40, v: .74, from: 1 }, { r: 'comp', i: 'dist2', s: 'power', p: 'X..X..X...X.x...', lo: 40, v: .74, from: 2 },
     { r: 'pad', i: 'rockorg', n: 3, lo: 53, hi: 70, v: .4, from: 1 }, { r: 'counter', i: 'strings', oct: 12, v: .4, from: 2 }, { r: 'lead', i: 'odlead', v: .86, g: 1.95 }, { r: 'lead', i: 'odlead', harm: 1, v: .56, g: 1.5, from: 3 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 53, hi: 68, v: .46, from: 3 }],
     drums: [{ hat: 'x...x...x...x...', kickS: 'x.......x.......' }, { kick: 'X.....x.x.......', snare: '....X.......X...', hatH: 'x.x.x.x.x.x.x.x.' }, { kickH: 'X.x...x.X.x.....', snareH: '....X.......X...', hatO: 'x...x...x...x...', ghost: '.......o.o......' }, { kickH: 'X.xxx.x.X.xxx.xx', snareH: '....X.......X..x', rideB: 'x...x...x...x...', crash: 'x...............' }],
@@ -70,7 +70,7 @@ const KITS = {
     drums: [{}, { bdrumS: 'x.......o.......', sleigh: 'x...x...x...x...' }, { bdrum: 'x.......x.....x.', sleigh: 'x...x...x...x...', msnareS: '....x.......x.oo' }, { bdrum: 'X.....x.X.....x.', msnare: 'o.ooX.ooo.ooX.oo', taiko: 'X...............' }],
     fill: { msnare: '........oooxxxXX', bdrum: '........x...x...' }, safe: { sleigh: 'x...x...x...x...' } },
   /* Starlight Arcade: a sound chip with three voices and noise */
-  chip: { name: 'Chiptune', g: 0.6, parts: [
+  chip: { name: 'Chiptune', g: .66, parts: [
     { r: 'bass', i: 'tri', s: 'octaves', lo: 36, v: .62 }, { r: 'comp', i: 'sq12', s: 'arp16', n: 3, lo: 58, hi: 82, v: .46 }, { r: 'counter', i: 'sq50', v: .5, from: 1 }, { r: 'guide', i: 'sq50', lo: 55, hi: 69, v: .34, from: 2 }, { r: 'lead', i: 'sq25', oct: 0, v: .92 }, { r: 'lead', i: 'sq50', harm: 1, v: .5, from: 2 }, { r: 'lead', i: 'glock', oct: 12, v: .3, from: 3 }],
     drums: [{ ch: 'x...x...x...x...' }, { ck: 'X.....x.x.......', cs: '....X.......X...', ch: 'x.x.x.x.x.x.x.x.' }, { ck: 'X..x..x.X.x.....', cs: '....X.......X..o', ch: 'xoxoxoxoxoxoxoxo' }, { ck: 'X..xX.x.X..xX.x.', cs: '....X..o....X.xx', ch: 'xoxoxoxoxoxoxoxo', co: '..x...x...x...x.' }],
     fill: { cs: '........xxxxXXXX' }, safe: { hat: 'x.o.x.o.x.o.x.o.', clap: '....x.......x...' } },

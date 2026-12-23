@@ -211,7 +211,7 @@ const BAND_SONGS = {
 };
 
 /* ---- the clock band (first guardian): ticking wood, plucked strings, low winds ---- */
-KITS.clock = { name: 'Clockwork', dg: .72, parts: [
+KITS.clock = { name: 'Clockwork', g: 1.1, dg: .72, parts: [
   { r: 'bass', i: 'pizz', s: 'march', lo: 36, v: .85 }, { r: 'bass', i: 'tuba', s: 'march', lo: 34, v: .7, from: 1 }, { r: 'comp', i: 'pizz', s: 'ost8', n: 3, lo: 53, hi: 69, v: .56 }, { r: 'comp', i: 'celesta', s: 'ost16', n: 2, lo: 67, hi: 86, v: .3, from: 1 },
   { r: 'pad', i: 'trem', n: 3, lo: 52, hi: 70, v: .34, from: 1 }, { r: 'counter', i: 'horn', v: .5, from: 1 }, { r: 'lead', i: 'bassoon', oct: -12, v: .7, to: 1 }, { r: 'lead', i: 'clarinet', v: .72 }, { r: 'lead', i: 'trumpet', short: 'tptstac', v: .72, from: 2 }, { r: 'lead', i: 'xylo', oct: 12, v: .36, from: 1 }, { r: 'comp', i: 'spic', s: 'ost16', n: 2, lo: 53, hi: 68, v: .5, from: 3 }],
   drums: [{ wood: 'x.......x.......', woodL: '....x.......x...' }, { wood: 'x...o...x...o...', woodL: '..x...x...x...x.', bdrumS: 'x.......x.......', triM: '....x.......x...' }, { wood: 'x...x...x...x...', woodL: '..x...x...x...x.', bdrum: 'X.......x.......', msnare: '....x..o....x.oo', anvil: '............o...' }, { wood: 'xoxoxoxoxoxoxoxo', bdrum: 'X...x...X...x...', msnare: 'o.oxo.oxo.oxoxxx', anvil: '....x.......x...' }],
