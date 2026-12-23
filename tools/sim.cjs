@@ -1,7 +1,7 @@
 /* Plays every battle many times with the real rules. node tools/sim.cjs
    For each challenge: share of first tries won by a bard who gets that share of the notes right, with magic.
    min: minutes at 70% right. max: the longest fight seen at any accuracy. */
-const g = require('./load.cjs')(['config', 'music/theory', 'music/compose', 'audio/orchestra-data', 'audio/orchestra', 'music/band', 'music/songs', 'data/worlds', 'battle/rules', 'battle/engine']);
+const g = require('./load.cjs')(['config', 'music/theory', 'music/compose', 'audio/orchestra-data', 'audio/orchestra', 'music/band', 'music/songs', 'data/worlds', 'battle/rules', 'battle/engine'].concat(require('fs').existsSync(require('path').join(__dirname, '../js/learn/reading.js')) ? ['learn/reading'] : []));
 module.exports = g.run(`
 /* a battle as the game sees it: the bard's dials and the song's meter on top of the node */
 function dials(w, i) { const n = w.nodes[i], song = BAND_SONGS[n.song || (n.boss ? w.songs.boss : w.songs.battle)]; return Object.assign({}, n, Reading.of(n), { meter: song.meter || 4, song }); }
