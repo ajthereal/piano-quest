@@ -309,3 +309,10 @@
   .pc-desk.playing .pc-sheet .staff { max-height: 34vh; }
   .pc-desk.playing .pc-sheet .staff-box.scroll .scrollwrap { height: 34vh; }
 }
+
+/* a small upright phone: the concert's two keyboards and its sheet both fit, nothing leaves the screen */
+@media (orientation: portrait) and (max-width: 599px) and (max-height: 740px) {
+  .sb-stage { gap: 3px; } .sb-stage .keys, .sb-stage .kbds.rows .keys { height: 48px; } .sb-stage .keys-box { flex: 0 0 auto; }
+  .sb-arena { min-height: 40px; } .sb-say { font-size: 14px; padding: 2px 8px; line-height: 1.2; } .sb-top h1 { font-size: 1.1rem; padding: 2px 10px; }
+  .sb-sheet { border-width: 6px; padding: 0 2px; margin: 0; } .sb-sheet .staff { max-height: 40vh; } .sb-sheet .staff-box { min-height: 0; }
+}
