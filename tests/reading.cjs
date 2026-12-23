@@ -172,4 +172,22 @@ t('old saves get the new fields and keep the old ones', () => {
   assert.equal(g.run('Store.d.level'), 7); assert.equal(g.run('Store.d.read'), 1); assert.equal(g.run('Store.d.phones'), false); assert.equal(g.run('Store.d.names'), false);
   g.run('Skill.note([60], true)'); assert.equal(g.run('Store.d.notes[60][0]'), 6);
 });
+t('no off-beats before level 5: 3000 phrases for every level and style, and a person\'s phrase too', () => {
+  const off = a => a.some(x => !x.rest && x.dur >= 1 && x.beat % 1), bad = [];
+  for (let level = 1; level <= 4; level++) Object.keys(C.STYLE).forEach(style => {
+    const seen = new Set();
+    for (let i = 0; i < 3000; i++) {
+      const ph = make({ level, style, hand: pick(['R', 'L', 'A', 'B']), meter: i % 4 ? 4 : 3, bars: pick([1, 2, 4]), tries: 2 });
+      if (off(ph.rh) || off(ph.lh)) bad.push(at(ph));
+      for (let b = 0; b < ph.bars; b++) seen.add(ph.meter + ':' + ph.rh.concat(ph.lh).filter(x => x.bar === b).map(x => x.dur).join(' '));
+    }
+    if (level >= 3) assert.ok(seen.size >= 30, style + ' level ' + level + ' has only ' + seen.size + ' rhythms');
+  });
+  count('off-beats', bad);
+  const mine = level => ({ id: 'x' + level, level, hand: 'R', meter: 4, bars: 1, style: 'jazz', mode: 'major', chords: ['I'], rh: '0/0.5 2/1 4/0.5 2/2' });
+  [3, 5].forEach(level => {
+    Phrasebook.phrases = [mine(level)]; Phrasebook.CHANCE = 2; Phrasebook.last = null;
+    assert.equal(!!Phrasebook.pick({ level, hand: 'R', meter: 4, bars: 1, style: 'jazz', key: 'C' }), level >= 5);
+  });
+});
 console.log(`\n${n} checks passed`);

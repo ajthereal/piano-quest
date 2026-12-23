@@ -150,13 +150,19 @@ const Play = {
   },
   /* the whole tune on one sheet: 4 bars a row, 2 on a phone */
   showScript() {
-    const recs = this.plan.phrases, first = recs[0], rh = [], lh = []; let bars = 0;
+    const recs = this.plan.phrases, first = recs[0], rh = [], lh = [], slurs = [], dyn = [], hair = []; let bars = 0;
     recs.forEach(rec => {
-      const at = rec.start - first.start, move = n => Object.assign({}, n, { beat: n.beat + at, bar: n.bar + bars });
+      const at = rec.start - first.start, move = n => Object.assign({}, n, { beat: n.beat + at, bar: n.bar + bars }), p = rec.ph;
+      (p.slurs || []).forEach(x => { const k = x.hand === 'L' ? lh.length : rh.length; slurs.push({ hand: x.hand, from: x.from + k, to: x.to + k }); });
+      (p.dyn || []).forEach(x => dyn.push({ beat: x.beat + at, mark: x.mark }));
+      (p.hair || []).forEach(x => hair.push({ from: x.from + at, to: x.to + at, type: x.type }));
       rh.push(...rec.ph.rh.map(move)); lh.push(...rec.ph.lh.map(move)); bars += rec.ph.bars;
     });
     const phone = Math.min(innerWidth, innerHeight) < 560, ph = first.ph;
-    if (!this.draw({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, ph, Math.min(bars, phone ? 2 : 4), { start: first.start, evs: [] }, true)) return;
+    // a phone on its side with keys on screen: dynamics and the tempo word would push the keys off, so they stay out
+    const low = innerHeight < 520 && innerWidth > innerHeight && keysWanted();
+    const marks = low ? { slurs } : { slurs, dyn, hair, tempo: this.plan.def.script.tempo };
+    if (!this.draw(Object.assign({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, marks), ph, Math.min(bars, phone ? 2 : 4), { start: first.start, evs: [] }, true)) return;
     this.rendered.script = true;
     if (this.cfg.onShow) this.cfg.onShow(first);
   },

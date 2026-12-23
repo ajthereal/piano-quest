@@ -315,14 +315,40 @@ function concertScript(landId) {
   }
   rh.sort((a, b) => a.beat - b.beat); lh.sort((a, b) => a.beat - b.beat);
   const clef = hand === 'R' ? 'treble' : hand === 'L' ? 'bass' : 'grand';
+  // a very young reader plays the Song of Order in every land, so it keeps that song's marks
+  const marks = GREAT_MARKS[id === LAND_SONGS[w.id][0] ? w.id : 'meadow'];
   const parts = [0, 1].map(k => {
     const cut = a => a.filter(n => n.bar >= k * 4 && n.bar < k * 4 + 4).map(n => Object.assign({}, n, { beat: n.beat - k * 16, bar: n.bar - k * 4 }));
     const chords = P8_END.slice(k * 4, k * 4 + 4);
     const ph = { key, bars: 4, meter: 4, beats: 16, clef, hand, level: d.level, swing: false, style: 'classical', rh: clef === 'bass' ? [] : cut(rh), lh: clef === 'treble' ? [] : cut(lh), chords, sig: 'great:' + id + k };
     Composer.signs(ph.rh, key); Composer.signs(ph.lh, key); ph.events = Composer.eventsOf(ph);
+    marksOn(ph, k * 16, GREAT_SLURS[id], marks);
     return { ph, chords };
   });
   const title = 'The Song of ' + { order: 'Order', wind: 'Wind', swing: 'Swing', rhythm: 'Rhythm', fire: 'Fire', depth: 'Depth', harmony: 'Harmony' }[id];
-  return { title, intro: 2, parts, reprise: 8, key, bpm: Math.min(free.bpm, boss.bpm), style: 'classical',
+  return { title, tempo: marks.tempo, intro: 2, parts, reprise: 8, key, bpm: Math.min(free.bpm, boss.bpm), style: 'classical',
     song: { title, mode: 'major', kit: free.kit, style: 'classical', form: [{ name: 'Great Song', chords: P8_END, lead: line, counter: greatLine('harmony') }] } };
+}
+/* slurs, dynamics and hairpins of one part (its beat 0 is the song's beat `from`). Slurs go on the hand that has the tune:
+   ph.slurs [{ hand, from, to }] are places in ph.rh or ph.lh; a slur stops at a rest and at a repeated note */
+function marksOn(ph, from, slurs, marks) {
+  ph.slurs = [];
+  const tune = ph.hand === 'B' || ph.hand === 'R' ? ['R'] : ph.hand === 'L' ? ['L'] : ['R', 'L'];
+  tune.forEach(hand => {
+    const notes = hand === 'L' ? ph.lh : ph.rh;
+    slurs.forEach(([a, b]) => {
+      let run = [];
+      const flush = () => { if (run.length > 1) ph.slurs.push({ hand, from: run[0], to: run[run.length - 1] }); run = []; };
+      notes.forEach((n, i) => {
+        if (n.beat + from < a || n.beat + from >= b) return;
+        if (n.rest) return flush();
+        if (run.length && notes[run[run.length - 1]].midi === n.midi) flush();
+        run.push(i);
+      });
+      flush();
+    });
+  });
+  const here = t => t >= from && t < from + ph.beats;
+  ph.dyn = marks.dyn.filter(d => here(d[0])).map(d => ({ beat: d[0] - from, mark: d[1] }));
+  ph.hair = marks.hair.filter(h => here(h[0])).map(h => ({ from: h[0] - from, to: h[1] - from, type: h[2] }));
 }

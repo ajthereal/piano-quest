@@ -6,7 +6,10 @@
 .staff .bar.thick { stroke-width: 4.5; }
 .staff .stem { stroke: #1b1b2f; stroke-width: 1.8; }
 .staff .ledger { stroke: #1b1b2f; stroke-width: 1.8; }
-.staff .beam, .staff .tie { fill: #1b1b2f; }
+.staff .beam, .staff .tie, .staff .slur { fill: #1b1b2f; }
+.staff .slur { stroke: #1b1b2f; stroke-width: .8; stroke-linejoin: round; }
+.staff .hair { fill: none; stroke: #1b1b2f; stroke-width: 1.6; }
+.staff .tempo { font-style: normal; }
 .staff .gl { fill: #1b1b2f; }
 .staff .dot { fill: #1b1b2f; }
 .staff .barbg { fill: transparent; }
