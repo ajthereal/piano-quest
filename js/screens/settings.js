@@ -6,13 +6,12 @@ const Settings = {
     if (UI.screen !== 'settings' && UI.screen !== 'setup' && UI.screen !== 'check') this.from = UI.screen;
     if (tab) this.tab = tab;
     UI.closeOverlay();
-    UI.show(`<div class="screen pq settings"><div class="topbar"><button class="btn small gold" id="seOk">Done</button><h2 class="bar-title">Settings</h2>${UI.micChip()}</div>
+    UI.show(`<div class="screen pq settings night"><div class="topbar"><button class="btn small gold" id="seOk">Done</button><h2 class="bar-title">Settings</h2>${UI.micChip()}</div>
       <div class="tabs" role="tablist">${[['piano', 'Piano'], ['read', 'Reading'], ['game', 'Game'], ['sound', 'Sound'], ['bard', 'Bard'], ['about', 'About']].map(t => `<button role="tab" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>
-      <div class="p-arena"></div><div class="win panel" id="sePage"></div></div>`, 'settings');
+      <div class="win panel" id="sePage"></div></div>`, 'settings');
     $('#seOk').onclick = () => { Snd.fx('tap'); if (this.from === 'map' && typeof MapScreen !== 'undefined') MapScreen.open(); else Title.open(); };
     $$('[data-tab]').forEach(b => b.onclick = () => { Snd.fx('tap'); this.tab = b.dataset.tab; this.page(); });
     this.page();
-    Paint.mount({ scene: 'meadow3', span: 220, cover: true, place: () => {} });
   },
   /* a row of choices; the chosen one is gold */
   seg(key, options) { return `<div class="seg" data-key="${key}">${options.map(o => `<button class="btn small${o[0] === this.val(key) ? ' gold' : ''}" data-v="${o[0]}" aria-pressed="${o[0] === this.val(key)}">${o[1]}</button>`).join('')}</div>`; },
