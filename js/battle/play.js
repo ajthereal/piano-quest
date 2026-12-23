@@ -1,99 +1,158 @@
 'use strict';
-/* ---- Play: runs a gap-ladder plan on the band's clock, shows the staff, judges the notes ----
-   cfg: { def: {stage, tier, bars, density, style, band, breakEvery}, song, key, bpm, names,
+/* ---- Play: runs a plan on the band's clock, shows the staff, judges the notes ----
+   cfg: { def: {stage, level, hand, meter, bars, density, style, band, script}, song, key, bpm,
+          names: true|false|'auto', finger (number on the first note), cover (played bars fade),
+          mode: 'band' (default) | 'wait' (no clock, the music waits for the right key) | 'rhythm' (any key, only the time counts),
           onCast(rec) -> null or how to rewrite the phrase, called just before a phrase appears,
-          onJudge(e, grade), onPhraseDone(rec, stats), onBandStart(spec), onFail(msg), onAbort(msg) } */
+          onShow(rec), onJudge(e, grade), onPhraseDone(rec, stats), onBandStart(spec, bar), onBar(spec, bar),
+          onReprise(), onEnd(stats), onFail(msg), onAbort(msg) } */
+const NO_SOUND = 'Sound could not start, so the song cannot play. Tap the screen and try again.';
 const Play = {
   active: false,
   start(cfg) {
     this.stop();
+    const mode = cfg.mode || 'band', wait = mode === 'wait';
     const c = Snd.safe(x => x);
-    if (!c) { cfg.onFail && cfg.onFail('Sound could not start, so the song cannot play. Tap the screen and try again.'); return false; }
-    if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
+    if (!c && !wait) { cfg.onFail && cfg.onFail(NO_SOUND); return false; }
+    if (c && c.state !== 'running') { try { c.resume(); } catch (e) {} }
     this.cues = [];
-    this.cfg = cfg; this.active = true; this.usedTap = false; this.tapUntil = 0;
-    const song = cfg.song;
-    this.view = STAGES[cfg.def.stage || 1].view;
-    this.judge = new Judge(cfg.bpm, (KITS[song.kit] || {}).swing || 0.62);
+    this.cfg = cfg; this.mode = mode; this.active = true; this.usedKeys = false; this.tapUntil = 0;
+    const song = cfg.song, script = cfg.def.script;
+    this.view = wait || script ? 'page' : STAGES[cfg.def.stage || 1].view;
+    this.judge = new Judge(cfg.bpm, (KITS[song.kit] || {}).swing || 0.62, mode === 'rhythm');
     this.judge.onJudge = (e, g) => this.onJudge(e, g);
+    this.judge.onHeard = (e, m) => this.ghost(e, m);
     this.msb = 60000 / cfg.bpm;
-    this.plan = new Plan(cfg.def, song, cfg.key, this.judge, b => Band.beatPerf(b));
-    this.shown = null; this.lastBar = -1; this.rendered = null; this.scrollWin = -1; this.doneRecs = new Set();
-    this.clef = null;
-    if (!Band.start({ song, key: cfg.key, bpm: cfg.bpm, plan: bar => this.plan.spec(bar) })) { this.active = false; cfg.onFail && cfg.onFail('Sound could not start, so the song cannot play. Tap the screen and try again.'); return false; }
+    this.plan = new Plan(cfg.def, song, cfg.key, this.judge, wait ? b => b * this.msb : b => Band.beatPerf(b));
+    this.meter = this.plan.meter;
+    this.shown = null; this.lastBar = -1; this.lastScrollBar = -1; this.rendered = null; this.strip = null; this.scrollWin = -1; this.nbars = 7;
+    this.doneRecs = new Set(); this.clef = null; this._bbKey = ''; this.wi = 0; this.waitBeat = 0; this.restUntil = 0;
+    if (!wait && !Band.start({ song, key: cfg.key, bpm: cfg.bpm, plan: bar => this.plan.spec(bar) })) { this.active = false; cfg.onFail && cfg.onFail(NO_SOUND); return false; }
     Mic.resetEar();
-    Mic.onNote = (m, t, src) => this.input(m, t, src || 'mic');
+    Mic.onNote = (m, t, src, info) => this.input(m, t, src || 'mic', info);
     Mic.onChord = (ms, t) => ms.forEach(m => this.input(m, t, 'chord'));
+    if (typeof Midi !== 'undefined') { Midi.onNote = (m, t) => this.input(m, t, 'midi'); Midi.onChange = () => { this.keysVisible(); }; Midi.start(); }
+    if (script) { this.plan.ensure(this.plan.next); this.showScript(); }
     cancelAnimationFrame(this.raf); this.loop();
     return true;
   },
-  input(m, t, src) {
+  /* the concert: the land's Great Song, read from real sheet music with the band */
+  concert(landId, opts) {
+    opts = opts || {};
+    const sc = concertScript(landId);
+    return this.start(Object.assign({ names: false }, opts, {
+      def: { script: sc, stage: 1, level: sc.parts[0].ph.level, hand: sc.parts[0].ph.hand },
+      song: sc.song, key: sc.key, bpm: opts.bpm || Math.round(sc.bpm * (Store.d.tempo || 1)), mode: 'band'
+    }));
+  },
+  /* sources: 'mic' (and its two-note 'chord'), 'tap' (on-screen keys), 'midi' (a piano cable) */
+  input(m, t, src, info) {
     if (!this.active) return;
-    if (src === 'mic' && performance.now() < this.tapUntil) return;
-    if (src === 'tap') { this.tapUntil = performance.now() + 450; this.usedTap = true; }
-    this.judge.input(m, t, src);
+    const heard = src === 'mic' || src === 'chord';
+    if (heard && performance.now() < this.tapUntil) return;   // the mic hears what was just keyed in
+    if (!heard) { this.tapUntil = performance.now() + 450; this.usedKeys = true; }
+    if (this.mode === 'wait') { if (performance.now() >= this.restUntil) this.judge.step(m, t, src, info); return; }
+    this.judge.input(m, t, src, info);
   },
   keysVisible() {
     const kb = $('#keysBox'); if (!kb) return;
-    const clef = this.clef || 'treble';
-    if (keysWanted()) {
+    const clef = this.clef || 'treble', cable = typeof Midi !== 'undefined' && Midi.state === 'on';
+    if (keysWanted() && !cable) {
       if (kb.dataset.clef !== clef) { const [lo, hi] = Keys.range(clef); kb.innerHTML = Keys.html(lo, hi); kb.dataset.clef = clef; Keys.bind(kb, (m, t) => this.input(m, t, 'tap')); }
     } else { kb.innerHTML = ''; kb.dataset.clef = ''; }
   },
+  cls: g => g === 'miss' || g === 'wrong' ? 'bad' : g === 'half' || g === 'octave' ? 'half' : 'good',
+  /* the one word said after a note */
+  word(e, g) {
+    const off = this.judge.win.perfect;
+    if (g === 'half') return e.missing ? (e.missing === 'left' ? 'Left hand?' : 'Right hand?') : 'One hand';
+    if (g === 'octave') return e.oct > 0 ? 'Octave high' : 'Octave low';
+    if (g === 'good') return e.dt < -off ? 'Early' : e.dt > off ? 'Late' : 'Good';
+    return { perfect: 'Perfect!', miss: 'Miss', wrong: 'Wrong note' }[g];
+  },
   onJudge(e, g) {
-    $$('.ev' + e.id).forEach(el => {
-      el.classList.add(g === 'miss' || g === 'wrong' ? 'bad' : g === 'half' ? 'half' : 'good', 'g-' + g);
-    });
-    const word = { perfect: 'Perfect!', good: e.dt < -this.judge.win.perfect ? 'Early' : e.dt > this.judge.win.perfect ? 'Late' : 'Good', half: 'One hand', miss: 'Miss', wrong: 'Wrong note' }[g];
-    const gl = $('#grade'); if (gl) { gl.textContent = word; gl.className = 'grade g-' + g; void gl.offsetWidth; gl.classList.add('pop-in'); }
+    this.onJudgeClass(e);
+    if (g === 'octave') e.message = `Right letter, one octave too ${e.oct > 0 ? 'high' : 'low'}.`;
+    const gl = $('#grade'); if (gl) { gl.textContent = this.word(e, g); gl.className = 'grade g-' + (g === 'octave' ? 'half' : g); void gl.offsetWidth; gl.classList.add('pop-in'); }
     if (this.cfg.onJudge) this.cfg.onJudge(e, g);
   },
-  /* run something exactly on a beat of the song (hits land on the beat) */
+  onJudgeClass(e) {
+    $$('.ev' + e.id).forEach(el => el.classList.add(this.cls(e.grade), 'g-' + e.grade));
+    if ((e.grade === 'wrong' || e.grade === 'half') && e.heard !== undefined) this.ghost(e, e.heard);
+  },
+  /* show where the player really played */
+  ghost(e, midi) { const box = $('#staffBox'); if (box && Staff.ghost) Staff.ghost(box, e.id, midi); },
+  /* run something exactly on a beat of the song (hits land on the beat). Waiting practice has no beat: at once */
   at(beat, fn) { this.cues.push({ beat, fn }); },
-  beat(now) { return (now - Band.beatPerf(0)) / this.msb; },
+  beat(now) { return this.mode === 'wait' ? this.waitBeat : (now - Band.beatPerf(0)) / this.msb; },
+  /* what Staff needs to know about names, fingers and fading. The old staff only understands true or false */
+  staffOpts(ph, more) {
+    const v = this.cfg.names, o = Object.assign({ names: Staff.ghost ? v : v === true, cover: !!this.cfg.cover }, more);
+    if (this.cfg.finger && typeof Coach !== 'undefined' && Coach.finger) o.finger = p => Coach.finger(ph, { d: p.d, h: p.hand || (ph.clef === 'bass' ? 'L' : 'R') });
+    return o;
+  },
   /* ---- page view (stages 1-3): one phrase at a time ---- */
-  showPage(rec) {
-    const box = $('#staffBox'); if (!box) return;
-    const ph = rec.ph, narrow = innerWidth < 560 && innerHeight > innerWidth;
-    const per = ph.bars === 1 ? 1 : narrow ? 1 : ph.bars === 4 ? (innerWidth < 900 ? 2 : 4) : 2;
-    const r = Staff.render({ key: ph.key, clef: ph.clef, bars: ph.bars, rh: ph.rh, lh: ph.lh, swing: ph.swing }, { perRow: per, names: this.cfg.names, beat: narrow ? 60 : 66 });
-    r.endBeat = ph.beats;
-    box.innerHTML = r.svg; box.className = 'staff-box page' + (ph.clef === 'grand' ? ' grand' : '');
+  draw(score, ph, per, rec, narrow) {
+    const box = $('#staffBox'); if (!box) return false;
+    const r = Staff.render(score, this.staffOpts(ph, { perRow: per, beat: narrow ? 60 : 66 }));
+    r.endBeat = score.bars * this.meter; r.per = per; r.meter = this.meter;
+    box.innerHTML = r.svg; box.className = 'staff-box page' + (score.clef === 'grand' ? ' grand' : '');
     this.rendered = { r, rec };
-    // grades already given (a phrase shown late)
-    rec.evs.forEach(e => { if (e.grade) this.onJudgeClass(e); });
-    this.setClef(ph.clef);
+    this.setClef(score.clef);
+    return true;
+  },
+  showPage(rec) {
+    const ph = rec.ph, narrow = innerWidth < 560 && innerHeight > innerWidth;
+    const per = ph.bars === 1 || narrow ? 1 : ph.bars === 4 ? (innerWidth < 900 ? 2 : 4) : 2;
+    if (!this.draw({ key: ph.key, clef: ph.clef, bars: ph.bars, meter: this.meter, rh: ph.rh, lh: ph.lh, swing: ph.swing }, ph, per, rec, narrow)) return;
+    rec.evs.forEach(e => { if (e.grade) this.onJudgeClass(e); });   // grades already given (a phrase shown late)
     if (this.cfg.onShow) this.cfg.onShow(rec);
+  },
+  /* the whole tune on one sheet: 4 bars a row, 2 on a phone */
+  showScript() {
+    const recs = this.plan.phrases, first = recs[0], rh = [], lh = []; let bars = 0;
+    recs.forEach(rec => {
+      const at = rec.start - first.start, move = n => Object.assign({}, n, { beat: n.beat + at, bar: n.bar + bars });
+      rh.push(...rec.ph.rh.map(move)); lh.push(...rec.ph.lh.map(move)); bars += rec.ph.bars;
+    });
+    const phone = Math.min(innerWidth, innerHeight) < 560, ph = first.ph;
+    if (!this.draw({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, ph, phone ? 2 : 4, { start: first.start, evs: [] }, phone)) return;
+    this.rendered.script = true;
+    if (this.cfg.onShow) this.cfg.onShow(first);
+  },
+  /* light the row that is being played */
+  rowLight(r, beat) {
+    const box = $('#staffBox'), bar = Math.floor(beat / this.meter), row = beat < 0 ? -1 : Math.floor(bar / r.per);
+    if (!box || bar === this._litBar) return; this._litBar = bar;
+    box.querySelectorAll('.barbg').forEach(el => { const b = +el.dataset.bar; el.style.fill = b !== bar && Math.floor(b / r.per) === row ? 'rgba(255,190,40,.16)' : ''; });
   },
   cast(rec) {
     if (rec.cast) return; rec.cast = true;
     const x = this.cfg.onCast && this.cfg.onCast(rec);
     if (x) this.plan.recast(rec, x);
   },
-  onJudgeClass(e) { $$('.ev' + e.id).forEach(el => el.classList.add(e.grade === 'miss' || e.grade === 'wrong' ? 'bad' : e.grade === 'half' ? 'half' : 'good', 'g-' + e.grade)); },
   setClef(clef) { if (clef !== this.clef) { this.clef = clef; const kb = $('#keysBox'); if (kb) kb.dataset.clef = ''; this.keysVisible(); } },
   /* ---- scroll view (stages 4-5): a strip that moves under a fixed play line ---- */
   scrollRender(beat) {
     const box = $('#staffBox'); if (!box) return;
-    const bar = Math.max(0, Math.floor(beat / 4)), w0 = Math.max(0, bar - 1), w1 = bar + 6;
-    if (this.scrollWin === w0 && this.scrollStale !== true) return;
-    this.scrollWin = w0; this.scrollStale = false;
-    const st = this.cfg.def.stage, rh = [], lh = [], labels = [];
-    let clef = this.clef || 'treble', key = this.cfg.key, swing = false;
+    const m = this.meter, bar = Math.max(0, Math.floor(beat / m)), w0 = Math.max(0, bar - 1), w1 = w0 + this.nbars;
+    this.plan.ensure(w1);
+    this.scrollWin = w0;
+    const rh = [], lh = [], labels = [], shown = [];
+    const first = this.plan.phrases[0];
+    let clef = this.clef || (first && first.ph.clef) || 'treble', swing = false, grades = [];
     this.plan.phrases.forEach(rec => {
-      if (rec.end <= w0 * 4 || rec.start >= w1 * 4) return;
-      if (st === 4 && rec.show > beat + 0.05) return;   // read ahead: the next phrase appears 1 bar before it starts
-      clef = rec.ph.clef; swing = swing || rec.ph.swing;
-      if (rec.label && rec.start >= w0 * 4) labels.push({ beat: rec.start - w0 * 4, text: rec.label });
-      rec.ph.rh.forEach(n => rh.push(Object.assign({}, n, { beat: n.beat + rec.start - w0 * 4 })));
-      rec.ph.lh.forEach(n => lh.push(Object.assign({}, n, { beat: n.beat + rec.start - w0 * 4 })));
+      if (rec.end <= w0 * m || rec.start >= w1 * m) return;
+      if (rec.show > beat + 0.05) return;   // read ahead: it appears 1 bar (stage 5: 2 bars) before it starts
+      clef = rec.ph.clef; swing = swing || rec.ph.swing; shown.push(rec);
+      if (rec.label && rec.start >= w0 * m) labels.push({ beat: rec.start - w0 * m, text: rec.label });
+      const move = n => Object.assign({}, n, { beat: n.beat + rec.start - w0 * m });
+      rh.push(...rec.ph.rh.map(move)); lh.push(...rec.ph.lh.map(move));
+      grades = grades.concat(rec.evs);
     });
-    for (let b = w0; b < w1; b++) {
-      const sp = this.plan.bars[b];
-      if (!sp || sp.mode === 'band') labels.push({ beat: (b - w0) * 4 + 0.2, text: sp && sp.brk ? 'Rest' : '' });
-    }
-    const sc = { key, clef, bars: w1 - w0, rh: rh.filter(n => n.beat >= 0 || n.rest), lh: lh.filter(n => n.beat >= 0 || n.rest) };
-    const s = Staff.strip(sc, { names: this.cfg.names, beat: innerWidth < 560 ? 44 : 54, labels });
+    for (let b = w0; b < w1; b++) { const sp = this.plan.bars[b]; if (sp && sp.brk) labels.push({ beat: (b - w0) * m + 0.2, text: 'Rest' }); }
+    const sc = { key: this.cfg.key, clef, bars: w1 - w0, meter: m, swing, rh: rh.filter(n => n.beat >= 0), lh: lh.filter(n => n.beat >= 0) };
+    const s = Staff.strip(sc, this.staffOpts(shown[0] ? shown[0].ph : { clef }, { beat: innerWidth < 560 ? 44 : 54, labels, finger: null }));
     let wrap = $('.scrollwrap', box);
     if (!wrap || box.dataset.clef !== clef) {
       box.className = 'staff-box scroll' + (clef === 'grand' ? ' grand' : '');
@@ -101,9 +160,13 @@ const Play = {
       box.dataset.clef = clef; wrap = $('.scrollwrap', box);
     }
     $('.strip-head-box', wrap).innerHTML = s.headSvg;
-    const svg = $('svg.strip', wrap); svg.setAttribute('viewBox', `0 0 ${s.w} ${s.h}`); svg.innerHTML = s.body;
-    this.strip = { s, w0, svg, view: $('.strip-view', wrap) };
-    this.plan.phrases.forEach(rec => rec.evs.forEach(e => { if (e.grade) this.onJudgeClass(e); }));
+    const svg = $('svg.strip', wrap); svg.setAttribute('viewBox', `0 0 ${s.w} ${s.h}`); svg.dataset.flats = KEYS[this.cfg.key].sig < 0 ? 1 : 0; svg.innerHTML = s.body;
+    const view = $('.strip-view', wrap);
+    this.strip = { s, w0, svg, view };
+    // as many bars as it takes to fill the width, with one to spare
+    const scale = (view.clientHeight || 150) / s.h, barW = (s.barW || s.w / sc.bars) * scale;
+    if (barW > 0 && view.clientWidth) this.nbars = Math.max(4, Math.min(24, Math.ceil(view.clientWidth / barW) + 3));
+    grades.forEach(e => { if (e.grade) this.onJudgeClass(e); });
     this.setClef(clef);
   },
   scrollMove(beat) {
@@ -111,15 +174,17 @@ const Play = {
     const vh = st.view.clientHeight || 150, scale = vh / st.s.h, vw = st.view.clientWidth;
     st.svg.style.height = vh + 'px'; st.svg.style.width = (st.s.w * scale) + 'px';
     const lineX = Math.min(vw * (vw < 400 ? 0.18 : 0.26), 140);
-    const x = st.s.xOf(Math.max(0, beat - st.w0 * 4)) * scale;
+    const at = beat - st.w0 * this.meter, x = st.s.xOf(Math.max(0, at)) * scale;
     st.svg.style.transform = `translateX(${(lineX - x).toFixed(1)}px)`;
     const pl = $('.playline', st.view); if (pl) pl.style.left = lineX + 'px';
+    if (this.cfg.cover && Staff.cover) Staff.cover(st.svg, at, this.meter);
   },
-  /* the beat lights above the staff */
+  /* the beat lights above the staff: one for each beat of the bar */
   beatbar(beat, sp) {
     const bb = $('#beatbar'); if (!bb) return;
+    const m = this.meter;
     let phase = 'off', lit = -1, label = '';
-    const inBar = Math.floor(beat - Math.floor(beat / 4) * 4);
+    const inBar = Math.floor(beat - Math.floor(beat / m) * m);
     if (sp && beat >= 0) {
       lit = inBar;
       if (sp.mode === 'read') { phase = 'read'; label = 'Read'; }
@@ -130,59 +195,106 @@ const Play = {
       else if (sp.brk) { phase = 'band'; label = 'Rest'; }
       else { phase = 'band'; label = sp.intro ? 'Ready' : 'Listen'; }
     }
-    const key = phase + lit + label;
+    const key = phase + lit + label + m;
     if (key === this._bbKey) return;
     this._bbKey = key;
     bb.className = 'beatbar ' + phase;
-    $('#bbLabel', bb).textContent = label;
+    const l = $('#bbLabel', bb); if (l) l.textContent = label;
     bb.querySelectorAll('.pips i').forEach((pip, i) => {
+      pip.style.display = i < m ? '' : 'none';
       pip.className = (phase === 'count' ? i <= lit : i === lit) ? 'on' : '';
       if (i === lit) { void pip.offsetWidth; pip.classList.add('now'); }
     });
   },
   loop() {
     if (!this.active) return;
-    const now = performance.now(), beat = this.beat(now), bar = Math.floor(beat / 4);
+    if (this.mode === 'wait') this.waitFrame(performance.now()); else this.frame(performance.now());
+    if (this.active) this.raf = requestAnimationFrame(() => this.loop());
+  },
+  runCues(beat) {
+    if (!this.cues.length) return;
+    const due = this.cues.filter(c => c.beat <= beat); if (due.length) { this.cues = this.cues.filter(c => c.beat > beat); due.forEach(c => c.fn()); }
+  },
+  /* a phrase is over: grade it as a whole */
+  finish(rec) {
+    this.doneRecs.add(rec); const s = this.plan.phraseDone(rec) || this.judge.stats(rec.evs);
+    if (this.cfg.onPhraseDone) this.cfg.onPhraseDone(rec, s);
+  },
+  frame(now) {
+    const beat = this.beat(now), m = this.meter, bar = Math.floor(beat / m);
     this.judge.tick(now);
-    if (this.cues.length) { const due = this.cues.filter(c => c.beat <= beat); if (due.length) { this.cues = this.cues.filter(c => c.beat > beat); due.forEach(c => c.fn()); } }
+    this.runCues(beat);
     if (!this.active) return;
     Mic.setExpected(this.judge.expected(now));
     const sp = beat >= 0 ? this.plan.spec(Math.max(0, bar)) : null;
     // show phrases when their time comes
     if (this.view === 'page') {
-      const due = this.plan.phrases.filter(r => r.show <= beat + 0.12).pop();
-      if (due && due !== this.shown) { this.cast(due); this.shown = due; this.showPage(due); }
-      if (this.rendered) Staff.head($('#staffBox'), this.rendered.r, beat - this.rendered.rec.start);
+      if (!this.plan.def.script) {
+        const due = this.plan.phrases.filter(r => r.show <= beat + 0.12).pop();
+        if (due && due !== this.shown) { this.cast(due); this.shown = due; this.showPage(due); }
+      }
+      const box = $('#staffBox');
+      if (box && this.rendered) {
+        const at = beat - this.rendered.rec.start;
+        Staff.head(box, this.rendered.r, at);
+        if (this.rendered.script) this.rowLight(this.rendered.r, at);
+      }
     } else {
-      if (bar !== this.lastScrollBar || this.plan.phrases.some(r => r.show <= beat + 0.05 && !r.seen)) {
-        this.plan.phrases.forEach(r => { if (r.show <= beat + 0.05 && !r.seen) { this.cast(r); r.seen = true; } });
-        this.lastScrollBar = bar; this.scrollStale = true; this.scrollRender(beat);
+      const due = this.plan.phrases.filter(r => r.show <= beat + 0.05 && !r.seen);
+      if (bar !== this.lastScrollBar || due.length) {
+        due.forEach(r => { this.cast(r); r.seen = true; });
+        this.lastScrollBar = bar; this.scrollRender(beat);
       }
       this.scrollMove(beat);
     }
     const spl = $('#spell'); if (spl) spl.classList.toggle('casting', !!(sp && sp.mode === 'listen'));
     this.beatbar(beat, sp);
-    // a phrase is over: grade it as a whole
     this.plan.phrases.forEach(rec => {
-      if (this.doneRecs.has(rec)) return;
+      if (!this.active || this.doneRecs.has(rec)) return;
       const last = rec.evs[rec.evs.length - 1];
-      if (rec.evs.every(e => e.grade) || (last && now > last.t + this.judge.win.good + 50)) {
-        this.doneRecs.add(rec); const s = this.plan.phraseDone(rec) || this.judge.stats(rec.evs);
-        if (this.cfg.onPhraseDone) this.cfg.onPhraseDone(rec, s);
-      }
+      if (rec.evs.every(e => e.grade) || (last && now > last.t + this.judge.win.good + 50)) this.finish(rec);
     });
-    // a new bar
-    if (bar !== this.lastBar && beat >= 0) {
-      const prev = this.lastBar >= 0 ? this.plan.bars[this.lastBar] : null;
-      this.lastBar = bar;
-      if (sp && sp.mode === 'band' && (!prev || prev.mode !== 'band' || sp.brk && !prev.brk) && this.cfg.onBandStart) this.cfg.onBandStart(sp, bar);
-      if (this.cfg.onBar) this.cfg.onBar(sp, bar);
+    if (!this.active) return;
+    // new bars, one at a time so that none is skipped after a slow moment
+    while (beat >= 0 && this.lastBar < bar && this.active) {
+      const b = ++this.lastBar, s = this.plan.spec(b); if (!s) break;
+      if (s.mode === 'band' && (s.answerStart || s.intro && b === 0) && this.cfg.onBandStart) this.cfg.onBandStart(s, b);
+      if (b === this.plan.repriseBar) { Band.level(3); if (this.cfg.onReprise) this.cfg.onReprise(); }
+      if (this.cfg.onBar) this.cfg.onBar(s, b);
     }
-    this.raf = requestAnimationFrame(() => this.loop());
+    // the fixed list is over
+    if (this.active && this.plan.endBar && beat >= this.plan.endBar * m + 0.5) {
+      const stats = this.judge.stats(), end = this.cfg.onEnd; this.stop(); if (end) end(stats);
+    }
+  },
+  /* waiting practice: no clock and no band. The note to play is marked, and the music moves when it is played */
+  waitFrame(now) {
+    this.runCues(Infinity);
+    if (!this.active || now < this.restUntil) return;
+    const rec = this.plan.phrases[this.wi];
+    if (!rec) {
+      if (this.plan.def.script) { const stats = this.judge.stats(), end = this.cfg.onEnd; this.stop(); if (end) end(stats); }
+      else this.plan.ensure(this.plan.next);
+      return;
+    }
+    if (rec !== this.shown && !this.plan.def.script) { this.cast(rec); this.shown = rec; this.showPage(rec); if (!this.active) return; }
+    this.shown = rec;
+    const e = rec.evs.find(x => !x.grade), box = $('#staffBox');
+    if (!e) { this.finish(rec); this.wi++; this.restUntil = now + 900; Mic.setExpected(null); return; }
+    Mic.setExpected(e.midis);
+    this.waitBeat = e.beat;
+    const sp = this.plan.bars[Math.floor(e.beat / this.meter)];
+    this.beatbar(e.beat, sp);
+    if (box && this.rendered) {
+      Staff.head(box, this.rendered.r, e.beat - this.rendered.rec.start);
+      if (this.rendered.script) this.rowLight(this.rendered.r, e.beat - this.rendered.rec.start);
+      box.querySelectorAll('.note.ev' + e.id).forEach(el => el.classList.add('now'));
+    }
   },
   /* why nothing was heard, in plain words */
   problem(s) {
-    if (s.hits > 0 || s.g.wrong > 0 || this.usedTap) return '';
+    if (s.hits > 0 || s.g.wrong > 0 || this.usedKeys) return '';
+    if (typeof Midi !== 'undefined' && Midi.state === 'on') return '';
     if (Mic.state !== 'on') return 'The mic is off, so I could not hear you. Tap the mic button at the top, or use the on-screen keys.';
     if (Mic.heard.loud < 3) return 'I could not hear the piano. Play a little louder or closer to the iPad, or turn the mic sensitivity up in the Practice Room.';
     if (Mic.heard.pitched < 3) return 'I heard sounds, but no clear piano notes. Is there music or talking nearby? The Practice Room has a mic test.';
@@ -190,13 +302,16 @@ const Play = {
   },
   stop() {
     this.active = false; cancelAnimationFrame(this.raf); Mic.onNote = null; Mic.onChord = null; Mic.setExpected(null);
-    Band.stop(); this.strip = null;
+    if (typeof Midi !== 'undefined') { Midi.onNote = null; Midi.onChange = null; }
+    Band.stop(); this.strip = null; this._litBar = null;
   },
   abort(msg) { if (!this.active) return; const cb = this.cfg && this.cfg.onAbort; this.stop(); if (cb) cb(msg); }
 };
-function pickKey(tier, song) {
-  const keys = Composer.TIER[Math.max(1, Math.min(6, tier))].keys.filter(k => (KEYS[k].mode === 'minor') === (song.mode === 'minor'));
-  const pool = keys.length ? keys : ['C'];
+/* the key of a battle: dials { level } from the reading ladder, or an old tier number */
+function pickKey(dial, song) {
+  const mode = song.mode === 'minor' ? 'minor' : 'major';
+  const keys = typeof dial === 'object' ? Composer.keysFor(dial.level, mode) : Composer.TIER[Math.max(1, Math.min(6, dial))].keys.filter(k => (KEYS[k].mode === 'minor') === (mode === 'minor'));
+  const pool = keys.length ? keys : [mode === 'minor' ? 'Am' : 'C'];
   return pool[Math.floor(Math.random() * pool.length)];
 }
 function spellHead() { return '<div class="spell-head"><span class="grade" id="grade"></span><span class="beatbar" id="beatbar"><span class="bb-label" id="bbLabel"></span><span class="pips"><i></i><i></i><i></i><i></i></span></span><span class="combo" id="combo"></span></div>'; }

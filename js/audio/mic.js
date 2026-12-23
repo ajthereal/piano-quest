@@ -108,7 +108,7 @@ const Mic = {
       // the band's own notes are not the player: skip a note the band was sounding then, unless it is a note the phrase expects now
       const pc = ev.midi % 12;
       if (exp.indexOf(pc) < 0 && Snd.songNotes.some(n => n.pc === pc && ev.t0 >= n.t - 150 && ev.t0 <= n.end + 100)) continue;
-      this.onNote(ev.midi, ev.t0 - (Store.d.lat || 0), 'mic');
+      this.onNote(ev.midi, ev.t0 - (Store.d.lat || 0), 'mic', { clarity: ev.clarity, why: ev.why });
     }
   }
 };

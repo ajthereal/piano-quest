@@ -1,9 +1,9 @@
-/* ==== RULES: every number in a battle, with no screen code, so tools/sim.mjs can test the real balance ==== */
+/* ==== RULES: every number in a battle, with no screen code, so tools/sim.cjs can test the real balance ==== */
 'use strict';
 const CHALLENGE = {
   gentle: { name: 'Gentle', hurt: 0.6, need: 0.5, about: 'Enemies hit softly and magic works with half the notes right.' },
   normal: { name: 'Normal', hurt: 1, need: 0.6, about: 'For a bard who reads music every week.' },
-  brave: { name: 'Brave', hurt: 1.35, need: 0.75, about: 'Enemies hit hard and magic needs clean notes.' }
+  brave: { name: 'Brave', hurt: 1.25, need: 0.75, about: 'Enemies hit hard and magic needs clean notes.' }
 };
 /* The magic. cost: gems. dmg: how hard each right note hits the enemy. soft: fewer notes, so it reads calmly.
    after: what else happens when enough notes are right (heal: part of max HP, ward: attacks blocked, stun: turns the enemy loses,
@@ -28,7 +28,7 @@ const Rules = {
   heroHp: L => 40 + L * 6,
   heroAtk: L => 5 + L * 1.5,
   xpNext: L => 20 + L * 15,
-  xpFor(n, wi, first) { return Math.round((n.boss ? 120 : 20) * (wi + 1) * (1 + 0.25 * (n.tier - 1)) * (first ? 1 : 0.6)); },
+  xpFor(n, wi, first) { return Math.round((n.boss ? 120 : 20) * (wi + 1) * (1 + 0.25 * ((n.rank || n.tier) - 1)) * (first ? 1 : 0.6)); },
   /* the level a bard has who wins every battle once: enemies are built for that level, so extra levels really help */
   levelAt(worlds, wi, i) {
     if (!this._lv) {
@@ -37,16 +37,34 @@ const Rules = {
     }
     return this._lv[wi][i];
   },
-  /* how many spells a battle lasts with fair playing */
-  phrases(n) {
-    const P = n.stage >= 4 ? { 1: [10, 16], 2: [7, 11], 4: [4, 7] } : { 1: [5, 9], 2: [4, 8], 4: [3, 6] };
-    return P[n.bars][n.boss ? 1 : 0] * (n.boss ? 1 : n.hp);
+  /* one time round the song's form, by stage and phrase length P:
+     n phrases by the player, then `answer` bars of the band, then `tail` reading bars (outside the form if `outside`).
+     lead: how many bars before it starts a phrase appears */
+  cycle(stage, P) {
+    if (stage <= 1) return { n: 1, answer: P === 1 ? 1 : 2, tail: ['read', 'count'], outside: P === 2, lead: 2 };
+    if (stage === 2) return { n: 1, answer: P === 1 ? 2 : P === 2 ? 1 : 3, tail: ['count'], outside: false, lead: 1 };
+    if (stage === 3) { const a = P === 1 ? 3 : P; return { n: 1, answer: a, tail: [], outside: false, lead: Math.min(2, a) }; }
+    const n = stage === 4 ? (P === 1 ? 6 : 3) : (P === 1 ? 10 : P === 2 ? 5 : 3);
+    return { n, answer: P === 4 ? 4 : 2, tail: [], outside: false, lead: stage === 4 ? 1 : 2 };
   },
+  /* seconds of music for one of the player's phrases, at the battle's own tempo */
+  secsPerPhrase(n) {
+    const c = this.cycle(n.stage, n.bars);
+    return (c.n * n.bars + c.answer + c.tail.length) * (n.meter || 4) * 60 / n.bpm / c.n;
+  },
+  /* how long a battle is meant to last, in seconds */
+  target(n) { return n.boss ? 210 : 135 + 60 * (n.hp - 1.1); },
+  /* how many spells a battle lasts with fair playing */
+  phrases(n) { return Math.max(4, Math.round(this.target(n) / this.secsPerPhrase(n))); },
   enemyHp(n, notesPerPhrase, level) { return Math.round(notesPerPhrase * this.phrases(n) * this.heroAtk(level) * 1.05); },
-  /* one enemy attack, as a part of the HP of a bard at the expected level */
+  /* a long fight wears the enemy out, so that no battle drags on: the harder notes hit after a while */
+  tired(n, spells) { const over = spells / this.phrases(n) - 1.05; return over <= 0 ? 1 : 1 + over * 16; },
+  /* one enemy attack, as a part of the HP of a bard at the expected level.
+     The enemy attacks once each time round the form, so fewer attacks mean harder ones */
   hitPart(n, i) {
-    const f = n.boss ? 0.175 : 0.11 + 0.008 * i;
-    return f * (n.stage >= 4 ? 1.7 : 1);   // those enemies attack only once every few spells
+    const turns = this.phrases(n) / this.cycle(n.stage, n.bars).n;
+    const all = [1.45, 1.45, 1.95, 2.25, 2.65, 2.75][n.stage] * (n.boss ? 0.95 : 1 + 0.02 * i), big = n.boss ? 1.33 : i >= 5 && i % 3 === 2 ? 1.2 : 1;
+    return Math.min(0.45, all / (turns * big));
   },
   courage(losses) { return 1 - 0.12 * Math.min(3, losses || 0); },
   /* o: { part, level, acc, big, enraged, guard, challenge, losses } */
@@ -57,7 +75,7 @@ const Rules = {
     return Math.max(1, Math.round(d * (0.88 + (rnd || Math.random)() * 0.24)));
   },
   noteHit(level, grade, combo, dmg) {
-    const m = { perfect: 1.5, good: 1, half: 0.5 }[grade] || 0;
+    const m = { perfect: 1.5, good: 1, half: 0.5, octave: 0.5 }[grade] || 0;
     return m && dmg ? Math.max(1, Math.round(this.heroAtk(level) * m * dmg * (1 + Math.min(Math.max(combo, 1) - 1, 8) * 0.05))) : 0;
   },
   fullBonus: (level, n, dmg) => Math.round(Rules.heroAtk(level) * n * 0.3 * dmg),
