@@ -86,10 +86,10 @@ const Stage = {
   pan(x, ms) { this.tween(this.cam, 'x', x, ms); },
   zoom(z, ms) { this.tween(this.zm, 'z', z, ms); },
   dim(v, ms) { this.tween(this.dm, 'v', v, ms); },
-  calm() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; },
+  calm() { return !!(typeof Store !== 'undefined' && Store.d.calm) || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; },   // no shaking, no flashes
   shake(px, ms) { if (!this.cv || this.calm()) return; if (px >= this.sh.p * (1 - (performance.now() - this.sh.t0) / this.sh.ms)) { this.sh.p = px; this.sh.t0 = performance.now(); this.sh.ms = ms || 200; } },
   freeze(ms) { this.frozen = Math.max(this.frozen, performance.now() + ms); },
-  flash(color, ms) { if (!this.cv || this.calm()) return; this.fl.c = color; this.fl.t0 = performance.now(); this.fl.ms = ms || 160; },
+  flash(color, ms) { if (!this.cv || this.calm() || performance.now() - this.fl.t0 < 340) return; this.fl.c = color; this.fl.t0 = performance.now(); this.fl.ms = ms || 160; },
 
   /* ---- actors ---- */
   actor(id, opts) {
@@ -206,16 +206,26 @@ class Actor {
   get tall() { const i = this.info; return i ? i.tall : 56; }
   get wide() { const i = this.info; return i ? i.wide : 48; }
   play(anim, o) { this.anim = anim; this.o = o || {}; this.t0 = Stage.t; return this; }
-  moveTo(x, ms, anim) { this.mv = { from: this.x, to: x, t0: Stage.t, ms: ms || 1 }; if (anim) this.play(anim); return this; }
+  moveTo(x, ms, anim) {
+    this.mv = { from: this.x, to: x, t0: Stage.t, ms: ms || 1, walk: anim === 'walk', flip: this.mv ? this.mv.flip : this.flip };
+    if (anim === 'walk') this.flip = x < this.x;   // walking left looks left
+    if (anim) this.play(anim); return this;
+  }
   lunge(dx, ms) { this.lg = { d: dx, t0: Stage.t, ms: ms || 300 }; return this; }
   hop(h, ms) { this.hp = { d: h, t0: Stage.t, ms: ms || 380 }; return this; }
-  flash(color, ms) { this.fl = { c: color, until: Stage.t + (ms || 80) }; return this; }
+  flash(color, ms) {   // never more than three times a second, and not at all with calm effects
+    if (Stage.calm() || Stage.t - (this.flashed || -1e9) < 340) return this;
+    this.flashed = Stage.t; this.fl = { c: color, until: Stage.t + (ms || 80) }; return this;
+  }
   fade(to, ms) { this.fd = { from: this.alpha, to, t0: Stage.t, ms: ms || 1 }; return this; }
   noise(on) { this.noisy = !!on; return this; }
   aura(name) { this.au = name || null; return this; }
   update() {
     const p = o => Math.min(1, (Stage.t - o.t0) / o.ms);
-    if (this.mv) { const k = p(this.mv); this.x = this.mv.from + (this.mv.to - this.mv.from) * k; if (k === 1) this.mv = null; }
+    if (this.mv) {
+      const m = this.mv, k = p(m); this.x = m.from + (m.to - m.from) * k;
+      if (k === 1) { this.mv = null; if (m.walk) { this.flip = m.flip; if (this.anim === 'walk') this.play('idle'); } }
+    }
     if (this.fd) { const k = p(this.fd); this.alpha = this.fd.from + (this.fd.to - this.fd.from) * k; if (k === 1) this.fd = null; }
     this.dx = 0; this.dy = 0;
     if (this.lg) { const k = p(this.lg); this.dx = Math.round(this.lg.d * Math.sin(Math.PI * Math.sqrt(k))); if (k === 1) this.lg = null; }

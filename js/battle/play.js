@@ -16,7 +16,7 @@ const Play = {
     if (!c && !wait) { cfg.onFail && cfg.onFail(NO_SOUND); return false; }
     if (c && c.state !== 'running') { try { c.resume(); } catch (e) {} }
     this.cues = [];
-    this.cfg = cfg; this.mode = mode; this.active = true; this.usedKeys = false; this.tapUntil = 0;
+    this.cfg = cfg; this.mode = mode; this.active = true; this.deaf = false; this.hinted = null; this.usedKeys = false; this.tapUntil = 0;
     const song = cfg.song, script = cfg.def.script;
     this.view = wait || script ? 'page' : STAGES[cfg.def.stage || 1].view;
     this.judge = new Judge(cfg.bpm, (KITS[song.kit] || {}).swing || 0.62, mode === 'rhythm');
@@ -47,7 +47,7 @@ const Play = {
   },
   /* sources: 'mic' (and its two-note 'chord'), 'tap' (on-screen keys), 'midi' (a piano cable) */
   input(m, t, src, info) {
-    if (!this.active) return;
+    if (!this.active || this.deaf) return;
     const heard = src === 'mic' || src === 'chord';
     if (heard && performance.now() < this.tapUntil) return;   // the mic hears what was just keyed in
     if (!heard) { this.tapUntil = performance.now() + 450; this.usedKeys = true; }
@@ -56,10 +56,22 @@ const Play = {
   },
   keysVisible() {
     const kb = $('#keysBox'); if (!kb) return;
-    const clef = this.clef || 'treble', cable = typeof Midi !== 'undefined' && Midi.state === 'on';
-    if (keysWanted() && !cable) {
-      if (kb.dataset.clef !== clef) { const [lo, hi] = Keys.range(clef); kb.innerHTML = Keys.html(lo, hi); kb.dataset.clef = clef; Keys.bind(kb, (m, t) => this.input(m, t, 'tap')); }
-    } else { kb.innerHTML = ''; kb.dataset.clef = ''; }
+    const press = (m, t) => this.input(m, t, 'tap');
+    if (!keysWanted()) { kb.innerHTML = ''; kb.dataset.sig = ''; kb._segs = null; return; }
+    if (!this.active) {
+      const [lo, hi] = Keys.range(this.clef || 'treble'); kb.innerHTML = Keys.html(lo, hi); kb.dataset.sig = ''; Keys.bind(kb, press); return;
+    }
+    const tall = kb.offsetHeight;
+    if (Keys.fitted(kb, this.keyNeed(), press)) { this.hinted = null; if (tall && kb.offsetHeight !== tall && typeof Stage !== 'undefined' && Stage.cv) Stage.layout(); }
+  },
+  /* which keys the music on the sheet asks for */
+  keyNeed() {
+    const def = this.cfg.def, clef = this.clef || 'treble';
+    const hands = def.hand === 'R' ? ['R'] : def.hand === 'L' ? ['L'] : def.hand ? ['L', 'R'] : clef === 'grand' ? ['L', 'R'] : clef === 'bass' ? ['L'] : ['R'];
+    const recs = this.view === 'page' && this.shown && !def.script ? [this.shown] : this.plan.phrases.filter(r => !this.doneRecs.has(r)).slice(0, 2);
+    const midis = { L: [], R: [] };
+    recs.forEach(r => [['R', r.ph.rh], ['L', r.ph.lh]].forEach(([h, ns]) => (ns || []).forEach(n => { if (!n.rest) midis[h].push(n.midi); })));
+    return { hands, level: def.level || 1, key: this.cfg.key, midis, position: !def.script && def.level <= 2 };
   },
   cls: g => g === 'miss' || g === 'wrong' ? 'bad' : g === 'half' || g === 'octave' ? 'half' : 'good',
   /* the one word said after a note */
@@ -93,21 +105,42 @@ const Play = {
     return o;
   },
   /* ---- page view (stages 1-3): one phrase at a time ---- */
-  draw(score, ph, per, rec, narrow) {
+  draw(score, ph, per, rec, fixed) {
     const box = $('#staffBox'); if (!box) return false;
-    const r = Staff.render(score, this.staffOpts(ph, { perRow: per, beat: narrow ? 60 : 66 }));
-    r.endBeat = score.bars * this.meter; r.per = per; r.meter = this.meter;
+    const make = (n, beat) => Object.assign(Staff.render(score, this.staffOpts(ph, { perRow: n, beat })), { per: n });
+    let r = make(per, 62);
     box.innerHTML = r.svg; box.className = 'staff-box page' + (score.clef === 'grand' ? ' grand' : '');
-    this.rendered = { r, rec };
+    // the music fills its paper: try other bars per row and note spacings, and keep the one with the biggest notes
+    const svg = box.firstElementChild, W = box.clientWidth, H = parseFloat(getComputedStyle(svg).maxHeight);
+    if (W > 0 && H > 0) {
+      const fit = c => Math.min(W / c.w, H / c.h);
+      const tries = fixed ? (ph && score.bars >= 8 ? [per, 4, 8].filter((n, i, a) => a.indexOf(n) === i) : [per]) : [score.bars, Math.ceil(score.bars / 2), 1].filter((n, i, a) => a.indexOf(n) === i);
+      let best = null;
+      tries.forEach(n => {
+        let beat = 62, c = n === per ? r : make(n, beat);
+        for (let k = 0; k < 3; k++) {   // wider or closer notes, until the sheet has the paper's shape
+          const head = 110, next = Math.max(48, Math.min(230, beat * Math.max(0.2, c.h * W / H - head) / Math.max(1, c.w - head)));
+          if (Math.abs(next - beat) < 3) break;
+          beat = next; c = make(n, beat);
+        }
+        if (!best || fit(c) > fit(best) * 1.04) best = c;
+      });
+      r = best; box.innerHTML = r.svg;
+    }
+    r.endBeat = score.bars * this.meter; r.meter = this.meter;
+    this.rendered = { r, rec }; this._litBar = null;
     this.setClef(score.clef);
     return true;
   },
-  showPage(rec) {
-    const ph = rec.ph, narrow = innerWidth < 560 && innerHeight > innerWidth;
-    const per = ph.bars === 1 || narrow ? 1 : ph.bars === 4 ? (innerWidth < 900 ? 2 : 4) : 2;
-    if (!this.draw({ key: ph.key, clef: ph.clef, bars: ph.bars, meter: this.meter, rh: ph.rh, lh: ph.lh, swing: ph.swing }, ph, per, rec, narrow)) return;
+  /* the screen turned: the same phrase, laid out again */
+  refit() {
+    if (this.active && this.view === 'page' && this.shown && !this.plan.def.script) this.showPage(this.shown, true);
+  },
+  showPage(rec, again) {
+    const ph = rec.ph;
+    if (!this.draw({ key: ph.key, clef: ph.clef, bars: ph.bars, meter: this.meter, rh: ph.rh, lh: ph.lh, swing: ph.swing }, ph, ph.bars, rec)) return;
     rec.evs.forEach(e => { if (e.grade) this.onJudgeClass(e); });   // grades already given (a phrase shown late)
-    if (this.cfg.onShow) this.cfg.onShow(rec);
+    if (this.cfg.onShow && !again) this.cfg.onShow(rec);
   },
   /* the whole tune on one sheet: 4 bars a row, 2 on a phone */
   showScript() {
@@ -117,7 +150,7 @@ const Play = {
       rh.push(...rec.ph.rh.map(move)); lh.push(...rec.ph.lh.map(move)); bars += rec.ph.bars;
     });
     const phone = Math.min(innerWidth, innerHeight) < 560, ph = first.ph;
-    if (!this.draw({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, ph, phone ? 2 : 4, { start: first.start, evs: [] }, phone)) return;
+    if (!this.draw({ key: ph.key, clef: ph.clef, bars, meter: this.meter, rh, lh }, ph, phone ? 2 : 4, { start: first.start, evs: [] }, true)) return;
     this.rendered.script = true;
     if (this.cfg.onShow) this.cfg.onShow(first);
   },
@@ -132,9 +165,9 @@ const Play = {
     const x = this.cfg.onCast && this.cfg.onCast(rec);
     if (x) this.plan.recast(rec, x);
   },
-  setClef(clef) { if (clef !== this.clef) { this.clef = clef; const kb = $('#keysBox'); if (kb) kb.dataset.clef = ''; this.keysVisible(); } },
+  setClef(clef) { this.clef = clef; this.keysVisible(); },
   /* ---- scroll view (stages 4-5): a strip that moves under a fixed play line ---- */
-  scrollRender(beat) {
+  scrollRender(beat, again) {
     const box = $('#staffBox'); if (!box) return;
     const m = this.meter, bar = Math.max(0, Math.floor(beat / m)), w0 = Math.max(0, bar - 1), w1 = w0 + this.nbars;
     this.plan.ensure(w1);
@@ -166,7 +199,10 @@ const Play = {
     this.strip = { s, w0, svg, view, head: $('.strip-head-box svg', wrap), barW: s.barW || s.w / sc.bars };
     // as many bars as it takes to fill the width, with one to spare
     const barW = this.strip.barW * this.stripScale();
-    if (barW > 0 && view.clientWidth) this.nbars = Math.max(4, Math.min(24, Math.ceil(view.clientWidth / barW) + 3));
+    if (barW > 0 && view.clientWidth) {
+      this.nbars = Math.max(4, Math.min(24, Math.ceil(view.clientWidth / barW) + 3));
+      if (!again && this.nbars > sc.bars) return this.scrollRender(beat, true);   // too short for this screen: write it again, longer
+    }
     grades.forEach(e => { if (e.grade) this.onJudgeClass(e); });
     this.setClef(clef);
   },
@@ -293,9 +329,14 @@ const Play = {
     const sp = this.plan.bars[Math.floor(e.beat / this.meter)];
     this.beatbar(e.beat, sp);
     if (box && this.rendered) {
+      box.classList.add('waits');
       Staff.head(box, this.rendered.r, e.beat - this.rendered.rec.start);
       if (this.rendered.script) this.rowLight(this.rendered.r, e.beat - this.rendered.rec.start);
       box.querySelectorAll('.note.ev' + e.id).forEach(el => el.classList.add('now'));
+    }
+    if (this.cfg.showKey && this.hinted !== e.id) {
+      this.hinted = e.id;
+      $$('#keysBox [data-m]').forEach(k => k.classList.toggle('hint', e.midis.indexOf(+k.dataset.m) >= 0));
     }
   },
   /* why nothing was heard, in plain words */
