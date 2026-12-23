@@ -296,3 +296,16 @@
   .rp-sheet { max-width: none; padding: 0; } .rp-acts, .rp-msg { display: none; }
 }
 .pc-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; flex: 0 0 auto; }
+
+/* a phone on its side, while playing: Stop stands beside the advice line, so that the sheet and the keys leave it in sight */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pc-desk.playing .pc-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); grid-template-rows: auto auto; grid-template-areas: "coach btns" "sheet sheet"; align-content: start; gap: 4px 8px; }
+  .pc-desk.playing .pc-coach { grid-area: coach; align-self: center; }
+  .pc-desk.playing .pc-btns { grid-area: btns; max-width: 340px; gap: 8px; }
+  .pc-desk.playing .pc-res:empty { display: none; }
+  .pc-desk.playing .pc-sheet { grid-area: sheet; }
+  .pc-desk.playing .pc-main > .dy-week { display: none; }
+  .pc-desk.playing .pc-sheet .staff-box { min-height: 0; }
+  .pc-desk.playing .pc-sheet .staff { max-height: 34vh; }
+  .pc-desk.playing .pc-sheet .staff-box.scroll .scrollwrap { height: 34vh; }
+}
