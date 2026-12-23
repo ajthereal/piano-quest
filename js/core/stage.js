@@ -28,6 +28,7 @@ const Stage = {
     this.actors = {}; this.order = []; this.t = 0; this.cur = this.prev = null; this.amb = [];
     this.cam = { x: 240, from: 240, to: 240, t0: 0, ms: 0 }; this.zm = { z: 1, from: 1, to: 1, t0: 0, ms: 0 };
     this.dm = { v: 0, from: 0, to: 0, t0: 0, ms: 0 }; this.sh = { p: 0, t0: 0, ms: 1 }; this.fl = { c: '#fff', t0: 0, ms: 0 }; this.frozen = 0;
+    this.md = { v: 0, from: 0, to: 0, t0: 0, ms: 0, c: '#000', blend: 'source-over' };
     if (typeof FX !== 'undefined') FX.reset();
     this.layout();
     if (window.ResizeObserver) { this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(el); if (this.opts.watch) this.ro.observe(this.opts.watch); }
@@ -86,6 +87,9 @@ const Stage = {
   pan(x, ms) { this.tween(this.cam, 'x', x, ms); },
   zoom(z, ms) { this.tween(this.zm, 'z', z, ms); },
   dim(v, ms) { this.tween(this.dm, 'v', v, ms); },
+  /* a colour over the scenery only (never over the characters): a guardian's second half, or daylight after it */
+  mood(color, alpha, ms, blend) { if (!this.cv) return; if (color !== this.md.c) this.md.v = 0; this.md.c = color; this.md.blend = blend || 'source-over'; this.tween(this.md, 'v', alpha, ms); },
+  remove(id) { if (!this.actors[id]) return; this.order.splice(this.order.indexOf(this.actors[id]), 1); delete this.actors[id]; },
   calm() { return !!(typeof Store !== 'undefined' && Store.d.calm) || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; },   // no shaking, no flashes
   shake(px, ms) { if (!this.cv || this.calm()) return; if (px >= this.sh.p * (1 - (performance.now() - this.sh.t0) / this.sh.ms)) { this.sh.p = px; this.sh.t0 = performance.now(); this.sh.ms = ms || 200; } },
   freeze(ms) { this.frozen = Math.max(this.frozen, performance.now() + ms); },
@@ -132,7 +136,7 @@ const Stage = {
     if (document.hidden) return;
     if (now < this.frozen) dt = 0;
     this.t += dt;
-    this.ease(this.cam, 'x', now); this.ease(this.zm, 'z', now); this.ease(this.dm, 'v', now);
+    this.ease(this.cam, 'x', now); this.ease(this.zm, 'z', now); this.ease(this.dm, 'v', now); this.ease(this.md, 'v', now);
     const b = this.beat(); this.b = typeof b === 'number' && b >= 0 ? b : null;
     this.order.forEach(a => a.update());
     if (typeof FX !== 'undefined') FX.update(dt);
@@ -229,6 +233,7 @@ const Stage = {
     const fade = this.prev ? Math.min(1, (now - this.sceneT) / this.fadeMs) : 1;
     if (fade < 1) { this.drawScene(this.prev, now); g.globalAlpha = fade; }
     this.drawScene(sc, now); g.globalAlpha = 1;
+    if (this.md.v > 0.005) { g.globalCompositeOperation = this.md.blend; g.globalAlpha = this.md.v; g.fillStyle = this.md.c; g.fillRect(-8, -8, w + 16, H + 16); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     if (this.dm.v > 0.005) { g.globalAlpha = this.dm.v; g.fillStyle = '#0d0724'; g.fillRect(-8, -8, w + 16, H + 16); g.globalAlpha = 1; }
     this.drawAmbient(false, dt);
     for (let i = 0; i < this.order.length; i++) this.order[i].drawShadow(g);
@@ -289,7 +294,7 @@ class Actor {
   frame(sp) {
     let a = Assets.anim(sp, this.anim); const n = a.frames || 1, row = a.row || 0, b = Stage.b;
     if (this.o.beat && b !== null) return [Math.floor(b * 2) % n, row];
-    if (this.anim === 'idle' && b !== null) return [n === 4 ? [0, 0, 1, 1, 2, 2, 1, 3][Math.floor(b * 2) % 8] : Math.floor(b) % n, row];
+    if (this.anim === 'idle' && b !== null) { const q = b * (this.quick || 1); return [n === 4 ? [0, 0, 1, 1, 2, 2, 1, 3][Math.floor(q * 2) % 8] : Math.floor(q) % n, row]; }
     const d = a.durations_ms, first = (this.anim === 'hurt' && n > 1) ? 1 : 0;   // the first hurt frame is a white cut-out: the flash is ours
     let t = Stage.t - this.t0, total = 0;
     for (let i = first; i < n; i++) total += d ? d[i] : 1000 / (a.fps || 8);
