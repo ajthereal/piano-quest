@@ -1,7 +1,8 @@
 /* ==== WORLDS: the data that makes the game. Each world: its genre, songs, areas, battles and boss ====
-   A battle: { id, area, enemy, tier (notes dial 1..6), stage (gap ladder 1..5), bars (phrase length), density (0..1),
-               bpm, hp, atk, x, y (map position, 1000x600) }
-   Rule: a new world adds one gap stage or one note tier, never both at once. */
+   A battle: { id, area, enemy, level (1..6), hand ('R' 'L' 'A' 'B'), meter (4 or 3), stage (gap ladder 1..5),
+               bars (phrase length), density (0..1), bpm, song? (its own tune), rank (XP only), hp, atk, x, y (map, 1000x600) }
+   level and hand are for reading level 1; Reading.of(node) shifts them for stronger readers.
+   Rule: a battle adds one new thing at most. */
 'use strict';
 const ENEMIES = {
   slime: { name: 'Static Slime', spr: 'slime', kind: 'blob', c1: '#7bd389', c2: '#2d6a4f' },
@@ -56,73 +57,143 @@ const LAYOUTS = [
   [[80, 150], [200, 230], [310, 160], [420, 260], [520, 360], [450, 480], [600, 520], [720, 430], [840, 500], [910, 320]],
   [[100, 320], [220, 420], [330, 330], [430, 200], [540, 130], [650, 220], [720, 360], [820, 450], [910, 370], [870, 170]]
 ];
-/* a world's 10 battles from a compact list: [enemy, bars, density, bpm] x 9 and the guardian */
-function nodesOf(prefix, layout, tier, stage, list, boss) {
+/* a world's 10 battles from a compact list: [enemy, level and hand, bars, density, bpm, extra] x 9, then the guardian.
+   all: what every battle of the land shares. tier = rank (the old name, still read by some screens) */
+const dial = code => ({ level: +code[0], hand: code[1] });
+const node = (rank, stage, o) => Object.assign({ meter: 4, stage, rank, tier: rank }, o);
+function nodesOf(prefix, layout, rank, all, list, boss) {
   const L = LAYOUTS[layout];
-  const out = list.map((b, i) => ({ id: prefix + (i + 1), area: Math.floor(i / 3), enemy: b[0], tier: b[4] || tier, stage: b[5] || stage, bars: b[1], density: b[2], bpm: b[3], hp: 1 + (i % 3) * 0.12, atk: 6 + i, x: L[i][0], y: L[i][1] }));
-  out.push(Object.assign({ id: prefix + '_boss', area: 2, boss: true, tier, stage, hp: 1.6, atk: 16, x: L[9][0], y: L[9][1] }, boss));
+  const out = list.map((b, i) => node(rank, all.stage, Object.assign({ id: prefix + (i + 1), area: Math.floor(i / 3), enemy: b[0], bars: b[2], density: b[3], bpm: b[4], hp: 1 + (i % 3) * 0.12, atk: 6 + i, x: L[i][0], y: L[i][1] }, all, dial(b[1]), b[5])));
+  out.push(node(rank, all.stage, Object.assign({ id: prefix + '_boss', area: 2, boss: true, hp: 1.6, atk: 16, x: L[9][0], y: L[9][1] }, all, boss, dial(boss.code))));
   return out;
 }
+/* the meadow sits on its own painted map: [id, enemy, level and hand, bars, density, bpm, stage, hp, atk, x, y, extra] */
+const meadow = list => list.map(([id, enemy, code, bars, density, bpm, stage, hp, atk, x, y, extra], i) =>
+  node(i < 3 ? 1 : 2, stage, Object.assign({ id, area: Math.min(2, Math.floor(i / 3)), enemy, bars, density, bpm, hp, atk, x, y }, dial(code), extra)));
+const WALTZ = { meter: 3, song: 'crystal_waltz' }, JAZZ_WALTZ = { meter: 3, song: 'rooftop_waltz' };
 
 const WORLDS = [
-  { id: 'meadow', name: 'Melody Meadow', genre: 'Classical', lesson: 'Clean reading on a steady beat', style: 'classical',
+  { id: 'meadow', name: 'Melody Meadow', genre: 'Classical', lesson: 'Right hand, left hand, taking turns, and three beats in a bar', style: 'classical',
     songs: { battle: 'meadow_battle', boss: 'meadow_boss' }, map: 'map', color: '#6ab04c',
     guardian: { name: 'the Clockwork Conductor', song: 'the Song of Order', spell: 'Steady Beat' },
     areas: [{ name: 'Whispering Meadow', bg: 'meadow' }, { name: 'Echo Woods', bg: 'woods' }, { name: 'Crystal Caverns', bg: 'caves' }],
-    nodes: [
-      { id: 'm1', area: 0, enemy: 'slime', tier: 1, stage: 1, bars: 1, density: 0.2, bpm: 72, hp: 0.8, atk: 5, x: 90, y: 520 },
-      { id: 'm2', area: 0, enemy: 'beetle', tier: 1, stage: 1, bars: 1, density: 0.4, bpm: 72, hp: 1, atk: 6, x: 230, y: 470 },
-      { id: 'm3', area: 0, enemy: 'toad', tier: 1, stage: 1, bars: 2, density: 0.35, bpm: 76, hp: 1.2, atk: 7, x: 330, y: 380 },
-      { id: 'w1', area: 1, enemy: 'bat', tier: 2, stage: 1, bars: 1, density: 0.4, bpm: 76, hp: 1, atk: 8, x: 450, y: 450 },
-      { id: 'w2', area: 1, enemy: 'moth', tier: 2, stage: 1, bars: 2, density: 0.45, bpm: 80, hp: 1.1, atk: 9, x: 560, y: 380 },
-      { id: 'w3', area: 1, enemy: 'wolf', tier: 2, stage: 2, bars: 1, density: 0.45, bpm: 80, hp: 1.2, atk: 10, x: 520, y: 260 },
-      { id: 'c1', area: 2, enemy: 'crab', tier: 2, stage: 2, bars: 2, density: 0.45, bpm: 80, hp: 1.1, atk: 11, x: 660, y: 200 },
-      { id: 'c2', area: 2, enemy: 'golem', tier: 2, stage: 2, bars: 2, density: 0.55, bpm: 84, hp: 1.2, atk: 12, x: 790, y: 270 },
-      { id: 'c3', area: 2, enemy: 'wyrm', tier: 2, stage: 2, bars: 2, density: 0.65, bpm: 84, hp: 1.3, atk: 13, x: 890, y: 190 },
-      { id: 'meadow_boss', area: 2, enemy: 'conductor', boss: true, tier: 2, stage: 2, bars: 2, density: 0.6, bpm: 88, hp: 1.6, atk: 14, x: 800, y: 80 }
-    ] },
-  { id: 'bamboo', name: 'Bamboo Isles', genre: 'Japanese fusion', lesson: 'Pentatonic tunes in G and F, eighth notes', style: 'pentatonic',
+    nodes: meadow([
+      ['m1', 'slime', '1R', 1, 0.2, 72, 1, 0.8, 5, 90, 520],
+      ['m2', 'beetle', '1R', 1, 0.4, 72, 1, 1, 6, 230, 470],
+      ['m3', 'toad', '1R', 2, 0.35, 76, 1, 1.2, 7, 330, 380],
+      ['w1', 'bat', '1L', 1, 0.2, 72, 1, 1, 8, 450, 450],
+      ['w2', 'moth', '1L', 2, 0.4, 76, 1, 1.1, 9, 560, 380],
+      ['w3', 'wolf', '1A', 2, 0.35, 76, 1, 1.2, 10, 520, 260],
+      ['c1', 'crab', '1R', 1, 0.3, 76, 1, 1.1, 11, 660, 200, WALTZ],
+      ['c2', 'golem', '1L', 2, 0.4, 80, 2, 1.2, 12, 790, 270, WALTZ],
+      ['c3', 'wyrm', '1A', 2, 0.5, 80, 2, 1.3, 13, 890, 190, WALTZ],
+      ['meadow_boss', 'conductor', '1A', 2, 0.6, 84, 2, 1.6, 14, 800, 80, { boss: true }]
+    ]) },
+  { id: 'bamboo', name: 'Bamboo Isles', genre: 'Japanese fusion', lesson: 'Your hand moves to G and F, and eighth notes', style: 'pentatonic',
     songs: { battle: 'bamboo_battle', boss: 'bamboo_boss' }, map: 'map_bamboo', color: '#3fae8c',
     guardian: { name: 'the Kitsune of the Koto', song: 'the Song of Wind', spell: 'Pentatonic Breeze' },
     areas: [{ name: 'Lantern Shore', bg: 'bamboo1', fb: 'meadow', filter: 'hue-rotate(-25deg) saturate(1.2)' }, { name: 'Bamboo Grove', bg: 'bamboo2', fb: 'woods', filter: 'hue-rotate(15deg) saturate(1.3) brightness(1.1)' }, { name: 'Moonlit Shrine', bg: 'bamboo3', fb: 'caves', filter: 'hue-rotate(-40deg) saturate(1.2)' }],
-    nodes: nodesOf('b', 1, 3, 2, [['kappa', 1, 0.35, 80], ['dragonfly', 1, 0.5, 80], ['oni', 2, 0.4, 84], ['kappa', 2, 0.5, 84], ['dragonfly', 2, 0.55, 88], ['oni', 2, 0.6, 88], ['kappa', 2, 0.6, 90], ['dragonfly', 4, 0.5, 90], ['oni', 4, 0.6, 92]],
-      { enemy: 'kitsune', bars: 2, density: 0.65, bpm: 96 }) },
-  { id: 'neon', name: 'Neon Alley', genre: 'Jazz', lesson: 'Swing eighths and trading with the band', style: 'jazz',
+    nodes: nodesOf('b', 1, 3, { stage: 2 }, [
+      ['kappa', '2R', 1, 0.25, 76],
+      ['dragonfly', '2R', 1, 0.45, 76],
+      ['oni', '2L', 1, 0.35, 80],
+      ['kappa', '2L', 2, 0.45, 80],
+      ['dragonfly', '2A', 2, 0.4, 84],
+      ['oni', '2A', 2, 0.5, 84],
+      ['kappa', '2R', 2, 0.6, 88],
+      ['dragonfly', '2L', 2, 0.6, 88],
+      ['oni', '2A', 4, 0.5, 88]
+    ], { enemy: 'kitsune', code: '2A', bars: 2, density: 0.65, bpm: 92 }) },
+  { id: 'neon', name: 'Neon Alley', genre: 'Jazz', lesson: 'A whole octave, swing, and a jazz waltz', style: 'jazz',
     songs: { battle: 'jazz_battle', boss: 'jazz_boss' }, map: 'map_neon', color: '#7b5cff',
     guardian: { name: 'Maestro Moonlight', song: 'the Song of Swing', spell: 'Swing Step' },
     areas: [{ name: 'Rain Street', bg: 'neon1', fb: 'castle', filter: 'hue-rotate(200deg) saturate(1.4)' }, { name: 'Velvet Club', bg: 'neon2', fb: 'caves', filter: 'hue-rotate(60deg) saturate(1.6)' }, { name: 'Rooftop Moon', bg: 'neon3', fb: 'castle', filter: 'hue-rotate(230deg) brightness(1.1)' }],
-    nodes: nodesOf('n', 2, 3, 3, [['scatcat', 2, 0.35, 92], ['pigeon', 2, 0.45, 92], ['rat', 2, 0.5, 96], ['scatcat', 2, 0.5, 96], ['pigeon', 2, 0.55, 100], ['rat', 2, 0.6, 100], ['scatcat', 2, 0.6, 100], ['pigeon', 2, 0.65, 104], ['rat', 2, 0.65, 104]],
-      { enemy: 'owl', bars: 4, density: 0.6, bpm: 104 }) },
-  { id: 'coast', name: 'Carnival Coast', genre: 'Latin', lesson: 'More keys, minor keys, dotted notes, rests and accidentals', style: 'latin',
+    nodes: nodesOf('n', 2, 3, { stage: 3 }, [
+      ['scatcat', '3R', 1, 0.25, 84, { stage: 2 }],
+      ['pigeon', '3R', 2, 0.4, 88, { stage: 2 }],
+      ['rat', '3L', 2, 0.4, 88],
+      ['scatcat', '3L', 2, 0.5, 92],
+      ['pigeon', '3A', 2, 0.45, 92],
+      ['rat', '3A', 2, 0.55, 96],
+      ['scatcat', '3R', 2, 0.4, 92, JAZZ_WALTZ],
+      ['pigeon', '3L', 2, 0.45, 92, JAZZ_WALTZ],
+      ['rat', '3A', 2, 0.55, 96, JAZZ_WALTZ]
+    ], { enemy: 'owl', code: '3A', bars: 4, density: 0.6, bpm: 100 }) },
+  { id: 'coast', name: 'Carnival Coast', genre: 'Latin', lesson: 'Minor keys, dots, rests, sharps and flats', style: 'latin',
     songs: { battle: 'latin_battle', boss: 'latin_boss' }, map: 'map_coast', color: '#ff8c42',
     guardian: { name: 'the Coral Dragon', song: 'the Song of Rhythm', spell: 'Syncopation Splash' },
     areas: [{ name: 'Sunset Beach', bg: 'coast1', fb: 'meadow', filter: 'hue-rotate(-60deg) saturate(1.5) brightness(1.1)' }, { name: 'Market Plaza', bg: 'coast2', fb: 'meadow', filter: 'sepia(.5) hue-rotate(-20deg) saturate(1.6)' }, { name: 'Coral Reef', bg: 'coast3', fb: 'caves', filter: 'hue-rotate(160deg) saturate(1.5) brightness(1.2)' }],
-    nodes: nodesOf('c', 0, 4, 3, [['parrot', 2, 0.4, 88], ['jelly', 2, 0.45, 88], ['maracacrab', 2, 0.5, 92], ['parrot', 2, 0.5, 92], ['jelly', 2, 0.55, 96], ['maracacrab', 2, 0.6, 96], ['parrot', 2, 0.6, 96], ['jelly', 2, 0.65, 100], ['maracacrab', 2, 0.65, 100]],
-      { enemy: 'coraldragon', bars: 4, density: 0.6, bpm: 104 }) },
+    nodes: nodesOf('c', 0, 4, { stage: 3 }, [
+      ['parrot', '4R', 1, 0.3, 84],
+      ['jelly', '4R', 2, 0.45, 84],
+      ['maracacrab', '4L', 2, 0.45, 88],
+      ['parrot', '4L', 2, 0.5, 88],
+      ['jelly', '4A', 2, 0.5, 92],
+      ['maracacrab', '4A', 2, 0.55, 92],
+      ['parrot', '4R', 2, 0.6, 96],
+      ['jelly', '4L', 2, 0.6, 96],
+      ['maracacrab', '4A', 2, 0.65, 96]
+    ], { enemy: 'coraldragon', code: '4A', bars: 4, density: 0.6, bpm: 100 }) },
   { id: 'volcano', name: 'Volcano Stage', genre: 'Rock', lesson: 'Read ahead: the next phrase shows up while you play', style: 'rock',
     songs: { battle: 'rock_battle', boss: 'rock_boss' }, map: 'map_volcano', color: '#e5383b',
     guardian: { name: 'the Magma Titan', song: 'the Song of Fire', spell: 'Power Chord' },
     areas: [{ name: 'Ash Road', bg: 'volcano1', fb: 'castle', filter: 'hue-rotate(40deg) saturate(1.4)' }, { name: 'Lava Falls', bg: 'volcano2', fb: 'caves', filter: 'hue-rotate(110deg) saturate(1.8)' }, { name: 'Crater Stage', bg: 'volcano3', fb: 'castle', filter: 'hue-rotate(20deg) saturate(1.8) brightness(1.1)' }],
-    nodes: nodesOf('v', 1, 4, 4, [['imp', 1, 0.45, 96], ['snail', 2, 0.4, 96], ['drake', 2, 0.45, 100], ['imp', 2, 0.5, 100], ['snail', 2, 0.55, 104], ['drake', 2, 0.55, 104], ['imp', 2, 0.6, 108], ['snail', 2, 0.6, 108], ['drake', 2, 0.65, 112]],
-      { enemy: 'titan', bars: 2, density: 0.7, bpm: 116 }) },
-  { id: 'frost', name: 'Frost Cathedral', genre: 'Baroque', lesson: 'The left hand reads the bass clef', style: 'baroque',
+    nodes: nodesOf('v', 1, 4, { stage: 4 }, [
+      ['imp', '4R', 1, 0.35, 88],
+      ['snail', '4R', 2, 0.4, 92],
+      ['drake', '4L', 2, 0.45, 96],
+      ['imp', '4L', 2, 0.5, 96],
+      ['snail', '4A', 2, 0.55, 100],
+      ['drake', '4A', 2, 0.55, 100],
+      ['imp', '4R', 2, 0.6, 104],
+      ['snail', '4L', 2, 0.6, 104],
+      ['drake', '4A', 2, 0.65, 108]
+    ], { enemy: 'titan', code: '4A', bars: 2, density: 0.7, bpm: 112 }) },
+  { id: 'frost', name: 'Frost Cathedral', genre: 'Baroque', lesson: 'Both hands together, slowly, mostly in three', style: 'baroque',
     songs: { battle: 'baroque_battle', boss: 'baroque_boss' }, map: 'map_frost', color: '#8ecae6',
     guardian: { name: 'the Frozen Organist', song: 'the Song of Depth', spell: 'Bass Line' },
     areas: [{ name: 'Snow Steps', bg: 'frost1', fb: 'meadow', filter: 'hue-rotate(160deg) saturate(.5) brightness(1.35)' }, { name: 'Organ Hall', bg: 'frost2', fb: 'castle', filter: 'hue-rotate(170deg) saturate(.8) brightness(1.3)' }, { name: 'Bell Tower', bg: 'frost3', fb: 'caves', filter: 'hue-rotate(180deg) saturate(.6) brightness(1.4)' }],
-    nodes: nodesOf('f', 2, 5, 4, [['icicle', 1, 0.35, 80], ['frostowl', 1, 0.45, 80], ['gargoyle', 2, 0.4, 84], ['icicle', 2, 0.45, 84], ['frostowl', 2, 0.5, 88], ['gargoyle', 2, 0.55, 88], ['icicle', 2, 0.55, 92], ['frostowl', 2, 0.6, 92], ['gargoyle', 2, 0.6, 96]],
-      { enemy: 'organist', bars: 2, density: 0.6, bpm: 100 }) },
-  { id: 'arcade', name: 'Starlight Arcade', genre: 'Chiptune', lesson: 'Both hands together on the grand staff', style: 'chip',
+    nodes: nodesOf('f', 2, 5, { stage: 2, meter: 3 }, [
+      ['icicle', '1B', 1, 0.25, 72],
+      ['frostowl', '1B', 1, 0.4, 72],
+      ['gargoyle', '1B', 2, 0.35, 76],
+      ['icicle', '2B', 2, 0.4, 76],
+      ['frostowl', '2B', 2, 0.45, 80],
+      ['gargoyle', '2B', 2, 0.5, 80],
+      ['icicle', '3B', 2, 0.5, 84],
+      ['frostowl', '3B', 2, 0.55, 84],
+      ['gargoyle', '3B', 2, 0.6, 88]
+    ], { enemy: 'organist', code: '2B', meter: 4, bars: 2, density: 0.55, bpm: 84 }) },
+  { id: 'arcade', name: 'Starlight Arcade', genre: 'Chiptune', lesson: 'Both hands together, and the left hand moves', style: 'chip',
     songs: { battle: 'chip_battle', boss: 'chip_boss' }, map: 'map_arcade', color: '#2ee6a6',
     guardian: { name: 'the Mecha Maestro', song: 'the Song of Harmony', spell: 'Two-Hand Chord' },
     areas: [{ name: 'Pixel Plains', bg: 'arcade1', fb: 'meadow', filter: 'hue-rotate(90deg) saturate(1.8)' }, { name: 'Circuit City', bg: 'arcade2', fb: 'castle', filter: 'hue-rotate(130deg) saturate(2)' }, { name: 'Starship Deck', bg: 'arcade3', fb: 'caves', filter: 'hue-rotate(260deg) saturate(1.5) brightness(1.1)' }],
-    nodes: nodesOf('a', 0, 6, 4, [['glitch', 1, 0.35, 76], ['bitbat', 1, 0.45, 76], ['robo', 2, 0.35, 80], ['glitch', 2, 0.4, 80], ['bitbat', 2, 0.45, 84], ['robo', 2, 0.5, 84], ['glitch', 2, 0.5, 88], ['bitbat', 2, 0.55, 88], ['robo', 2, 0.6, 92]],
-      { enemy: 'mecha', bars: 2, density: 0.6, bpm: 96 }) },
+    nodes: nodesOf('a', 0, 6, { stage: 3 }, [
+      ['glitch', '2B', 1, 0.35, 72],
+      ['bitbat', '2B', 1, 0.45, 72],
+      ['robo', '2B', 2, 0.35, 76],
+      ['glitch', '3B', 2, 0.4, 76],
+      ['bitbat', '3B', 2, 0.45, 80],
+      ['robo', '3B', 2, 0.5, 80],
+      ['glitch', '3B', 2, 0.5, 84],
+      ['bitbat', '3B', 2, 0.55, 84],
+      ['robo', '3B', 2, 0.6, 88]
+    ], { enemy: 'mecha', code: '3B', bars: 2, density: 0.6, bpm: 92 }) },
   { id: 'castle', name: "Noise King's Castle", genre: 'Everything', lesson: 'The scrolling chart: read ahead under pressure', style: 'classical',
     songs: { battle: 'castle_battle', boss: 'castle_boss' }, map: 'map_castle', color: '#9d4edd',
     guardian: { name: 'the Noise King', song: 'every Great Song', spell: 'The Grand Finale' },
     areas: [{ name: 'Castle Gate', bg: 'castle1', fb: 'castle', filter: 'none' }, { name: 'Hall of Echoes', bg: 'castle2', fb: 'castle', filter: 'hue-rotate(30deg) brightness(1.1)' }, { name: 'The Throne', bg: 'castle3', fb: 'castle', filter: 'hue-rotate(-20deg) saturate(1.4)' }],
-    nodes: nodesOf('k', 2, 6, 5, [['knight', 2, 0.45, 88], ['wyvern', 2, 0.5, 88], ['specter', 2, 0.5, 92], ['knight', 2, 0.55, 92], ['wyvern', 2, 0.55, 96], ['specter', 2, 0.6, 96], ['knight', 2, 0.6, 100], ['wyvern', 2, 0.65, 100], ['specter', 2, 0.65, 100]],
-      { enemy: 'king', bars: 2, density: 0.7, bpm: 104 }) }
+    nodes: nodesOf('k', 2, 6, { stage: 5 }, [
+      ['knight', '3B', 2, 0.45, 80],
+      ['wyvern', '3B', 2, 0.5, 80],
+      ['specter', '3B', 2, 0.5, 84],
+      ['knight', '4B', 2, 0.45, 84],
+      ['wyvern', '4B', 2, 0.5, 88],
+      ['specter', '4B', 2, 0.55, 88],
+      ['knight', '4B', 2, 0.6, 92],
+      ['wyvern', '4B', 2, 0.6, 92],
+      ['specter', '4B', 2, 0.65, 96]
+    ], { enemy: 'king', code: '4B', bars: 2, density: 0.7, bpm: 96 }) }
 ];
 const worldById = id => WORLDS.find(w => w.id === id) || WORLDS[0];
 const worldIndex = id => Math.max(0, WORLDS.findIndex(w => w.id === id));

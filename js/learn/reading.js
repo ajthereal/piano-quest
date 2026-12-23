@@ -59,14 +59,16 @@ const Reading = {
     if (d.bars >= 2) f.push('bars' + d.bars);
     return f;
   },
-  /* one short sentence about what is new in battle i of this land, compared with everything before it */
+  /* one short sentence about what is new in battle i of this land. Walks the whole road: each battle
+     announces one thing at most, and a thing not yet announced waits for the next battle that has it */
   news(world, i) {
-    const seen = new Set(), wi = WORLDS.indexOf(world);
-    const before = WORLDS.slice(0, wi).reduce((a, w) => a.concat(w.nodes.map(n => [w, n])), []).concat(world.nodes.slice(0, i).map(n => [world, n]));
-    before.forEach(([w, n]) => Reading.features(w, n).forEach(x => seen.add(x)));
-    const fresh = Reading.features(world, world.nodes[i]).filter(x => !seen.has(x));
-    if (fresh.length) return Reading.NEWS[fresh[0]];
-    return i === 0 ? `New land: ${world.name}. Its songs have their own sound.` : '';
+    const told = new Set();
+    for (const w of WORLDS) for (let k = 0; k < w.nodes.length; k++) {
+      const fresh = Reading.features(w, w.nodes[k]).find(x => !told.has(x));
+      if (fresh) told.add(fresh);
+      if (w === world && k === i) return fresh ? Reading.NEWS[fresh] : k === 0 ? `New land: ${w.name}. Its songs have their own sound.` : '';
+    }
+    return '';
   },
   /* should this note's name be printed? auto: until it was answered right 4 times */
   names(note) {

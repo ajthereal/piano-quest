@@ -15,7 +15,7 @@ const SCENES = {
       ['n', 'A little boat drifts into the Bamboo Isles. The lanterns glow, but the wind chimes hang still.'],
       ['g', 'Five notes... I used to sing with only five notes. Now I hear nothing but static.'],
       ['b', 'Who said that? I will bring your song back, one phrase at a time.'],
-      ['n', 'New here: the keys of G and F, and quick eighth notes. Read them lightly, like leaves on the wind.']
+      ['n', 'New here: your hand moves to G and F, and eighth notes are quick. Read them lightly, like leaves on the wind.']
     ],
     freed: [
       ['g', 'My nine tails feel light again! The static is gone.'],
@@ -28,7 +28,7 @@ const SCENES = {
       ['n', 'Rain falls on Neon Alley. Every club is dark and every sign is buzzing.'],
       ['g', 'Hoo... who stole my swing? The beat goes stiff and straight, like a march.'],
       ['b', 'Then let us make it bounce again.'],
-      ['n', 'New here: swing eighths go long-short, long-short. Play, then let the band answer you.']
+      ['n', 'New here: a whole octave, and swing. Eighth notes go long, then short. Later the band answers you.']
     ],
     freed: [
       ['g', 'Now THAT swings! Long-short, long-short. My feathers are tapping.'],
@@ -41,7 +41,7 @@ const SCENES = {
       ['n', 'Carnival Coast should be dancing, but the drums on the beach are silent.'],
       ['g', 'The tide stopped... the rhythm stopped... SPLASH!'],
       ['b', 'Hold still, Coral Dragon. I can hear the rhythm under all that noise.'],
-      ['n', 'New here: more keys, minor keys, dotted notes, rests and sharps or flats inside the bar. Read every sign.']
+      ['n', 'New here: minor keys, dots, rests, and sharps or flats inside the bar. Read every sign.']
     ],
     freed: [
       ['g', 'The waves are dancing again! Thank you, bard.'],
@@ -65,9 +65,9 @@ const SCENES = {
   frost: {
     arrive: [
       ['n', 'Snow covers Frost Cathedral. The great organ plays one low, frozen note, over and over.'],
-      ['g', 'My left hand... it has forgotten the bass line.'],
-      ['b', 'Then my left hand will remember it for you.'],
-      ['n', 'New here: the bass clef. Low notes for the left hand, read from the bottom line up.']
+      ['g', 'My two hands... they have forgotten how to play together.'],
+      ['b', 'Then my two hands will remember it for you.'],
+      ['n', 'New here: both hands play at the same time. Most of these songs count in three.']
     ],
     freed: [
       ['g', 'The ice is melting from my pipes! Listen to the low notes ring.'],
@@ -80,7 +80,7 @@ const SCENES = {
       ['n', 'Starlight Arcade blinks and beeps. GAME OVER signs flash on every screen.'],
       ['g', 'ERROR. HARMONY NOT FOUND. TWO HANDS REQUIRED.'],
       ['b', 'Two hands, one song. Let us play.'],
-      ['n', 'New here: the grand staff. Treble clef for the right hand and bass clef for the left, both at once.']
+      ['n', 'New here: the left hand moves more. Read both staves, from the bottom up.']
     ],
     freed: [
       ['g', 'HARMONY RESTORED. SYSTEMS SINGING. THANK YOU, PLAYER ONE.'],

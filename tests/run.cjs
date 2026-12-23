@@ -1,7 +1,7 @@
 /* node tests/run.cjs : checks the rules, old saves, the phrase writer and the Studio's note tools */
 const assert = require('assert'), load = require('../tools/load.cjs');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
-const g = load(['config', 'music/theory', 'music/compose', 'music/glyphs', 'music/staff', 'audio/orchestra-data', 'audio/orchestra', 'music/band', 'music/songs', 'data/studio-data', 'music/phrasebook', 'data/worlds', 'battle/rules', 'battle/engine', 'core/store', 'studio/notes']);
+const g = load(['config', 'music/theory', 'music/compose', 'music/glyphs', 'music/staff', 'learn/reading', 'learn/coach', 'audio/orchestra-data', 'audio/orchestra', 'music/band', 'music/songs', 'data/studio-data', 'music/phrasebook', 'data/worlds', 'battle/rules', 'battle/engine', 'core/store', 'studio/notes']);
 const J = s => JSON.parse(g.run(`JSON.stringify(${s})`));
 g.run('var DEV = false; var UI = { toast() {} };');
 
@@ -17,7 +17,7 @@ t('the very first save version still loads', () => {
 });
 t('a new bard can be added and removed without touching the family', () => {
   const id = g.run("Profiles.add('Mia', 'girl', 'new').id"); g.run(`Store.load('${id}'); Store.save()`);
-  assert.equal(g.run('Store.d.name'), 'Mia'); assert.equal(g.run('Store.d.names'), true); assert.equal(g.run('Profiles.list().length'), 3);
+  assert.equal(g.run('Store.d.name'), 'Mia'); assert.equal(g.run('Store.d.names'), 'auto'); assert.equal(g.run('Profiles.list().length'), 3);
   g.run(`Profiles.remove('${id}')`); assert.equal(g.run('Profiles.list().length'), 2); assert.ok(g.mem['pianoQuest.v1']);
 });
 t('magic needs its share of right notes', () => {
