@@ -1,7 +1,7 @@
 /* node tests/run.cjs : checks the rules, old saves, the phrase writer and the Studio's note tools */
 const assert = require('assert'), load = require('../tools/load.cjs');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
-const g = load(['config', 'music/theory', 'music/compose', 'music/glyphs', 'music/staff', 'audio/orchestra-data', 'audio/orchestra', 'music/band', 'music/songs', 'data/studio-data', 'music/phrasebook', 'data/worlds', 'battle/rules', 'battle/engine', 'core/store', 'studio/notes']);
+const g = load(['config', 'music/theory', 'music/compose', 'music/glyphs', 'music/staff', 'learn/reading', 'learn/coach', 'audio/orchestra-data', 'audio/orchestra', 'music/band', 'music/songs', 'data/studio-data', 'music/phrasebook', 'data/worlds', 'battle/rules', 'battle/engine', 'core/store', 'studio/notes']);
 const J = s => JSON.parse(g.run(`JSON.stringify(${s})`));
 g.run('var DEV = false; var UI = { toast() {} };');
 
@@ -17,7 +17,7 @@ t('the very first save version still loads', () => {
 });
 t('a new bard can be added and removed without touching the family', () => {
   const id = g.run("Profiles.add('Mia', 'girl', 'new').id"); g.run(`Store.load('${id}'); Store.save()`);
-  assert.equal(g.run('Store.d.name'), 'Mia'); assert.equal(g.run('Store.d.names'), true); assert.equal(g.run('Profiles.list().length'), 3);
+  assert.equal(g.run('Store.d.name'), 'Mia'); assert.equal(g.run('Store.d.names'), 'auto'); assert.equal(g.run('Profiles.list().length'), 3);
   g.run(`Profiles.remove('${id}')`); assert.equal(g.run('Profiles.list().length'), 2); assert.ok(g.mem['pianoQuest.v1']);
 });
 t('magic needs its share of right notes', () => {
@@ -54,6 +54,8 @@ t('new bars go into a song without moving the others', () => {
 });
 t('chord names and suggestions make sense', () => {
   assert.equal(g.run("SNotes.chordName('V7','C')"), 'G7'); assert.equal(g.run("SNotes.chordName('bVII','C')"), 'B♭'); assert.equal(g.run("SNotes.chordName('V','Am')"), 'E'); assert.equal(g.run("SNotes.chordName('vi','C')"), 'Am');
+  assert.deepEqual(J("[['V/7','C'],['iiø7','C'],['V7sus4','C'],['i/7','Am'],['Imaj9','C'],['iv/b6','C']].map(x => SNotes.chordName(x[0], x[1]))"), ['G/B', 'Dm7♭5', 'G7sus4', 'Am/G', 'Cmaj9', 'Fm/A♭']);
+  assert.deepEqual(J("Object.values(BAND_SONGS).reduce((a, s) => a.concat(...(s.form || []).map(sec => sec.chords)), []).filter(c => { try { c.split(' ').forEach(x => SNotes.chordName(x, 'C')); return false; } catch (e) { return true; } })"), []);
   assert.deepEqual(J("SNotes.suggest(SNotes.fill([{beat:0,s:0,shift:0},{beat:1,s:2,shift:0},{beat:2,s:4,shift:0},{beat:4,s:4,shift:0},{beat:5,s:6,shift:0},{beat:6,s:1,shift:0},{beat:8,s:0,shift:0}], 12), 3, 'C')"), ['I', 'V', 'I']);
 });
 t('songs changed in the Studio reach the band, and turning them off restores the original', () => {
