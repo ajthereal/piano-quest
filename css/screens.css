@@ -241,7 +241,7 @@
 /* ==== ROAD SCREENS (map, lands, practice, progress) and the battle's windows. css/road.css takes over the road:
    remove what it replaces when the branches are merged. ==== */
 .hint { color: #c9c6f0; font-size: .85rem; text-align: center; }
-.menu { display: flex; flex-direction: column; gap: 10px; width: min(360px, 90vw); }
+.menu { display: flex; flex-direction: column; gap: 10px; width: min(360px, 90vw); max-width: 100%; }
 .map-screen .stats { display: flex; align-items: center; gap: 10px; padding: 6px 12px; flex-wrap: wrap; }
 .stats .bar { width: 90px; }
 .stones { display: flex; gap: 4px; }
