@@ -5,7 +5,9 @@ const Songbook = {
   /* the Song of Order is there from the start */
   won: w => w.id === 'meadow' || DEV || Prog.worldDone(w),
   songs() { return WORLDS.slice(0, 7); },
+  from: '',   // the screen the Songbook was opened from: Back goes there
   open() {
+    if (UI.screen !== 'songbook' && UI.screen !== 'concert') this.from = UI.screen;
     Music.stop(); Play.stop(); Stage.unmount();
     const perf = Store.d.perf || {};
     const pages = this.songs().map(w => {
@@ -21,7 +23,7 @@ const Songbook = {
       <p class="sb-lead">Every freed song is a real little piece. Listen first, then play it all the way through.</p>
       <div class="sb-list">${pages}</div></div>`, 'songbook');
     let on = null;
-    $('#sbBack').onclick = () => { Music.stop(); Worlds.open(true); };
+    $('#sbBack').onclick = () => { Music.stop(); this.back(); };
     $$('[data-listen]').forEach(b => b.onclick = () => {
       const was = on === b;
       if (on) on.textContent = 'Listen';
@@ -33,9 +35,12 @@ const Songbook = {
     });
     $$('[data-perform]').forEach(b => b.onclick = () => this.perform(b.dataset.perform));
   },
-  dials(w) { const L = Store.d.read || 1, hand = w.id === 'meadow' ? 'R' : w.id === 'frost' || w.id === 'arcade' ? 'B' : 'R'; return `Level ${L} · ${Road.handName(hand)}`; },
+  back() { if (this.from === 'title') Title.open(); else Worlds.open(true); },
+  /* what the player will really get: asked from the same code that writes the concert */
+  dials(w) { const ph = concertScript(w.id).parts[0].ph; return `Level ${ph.level} · ${Road.handName(ph.hand)}`; },
   /* the stage: the bard in the middle, friends in the front, the music large at the bottom */
   perform(id) {
+    if (UI.screen !== 'songbook' && UI.screen !== 'concert') this.from = '';   // straight from the story
     const w = worldById(id);
     Music.stop(); Play.stop(); Snd.ensure();
     UI.show(`<div class="screen sb-stage">
