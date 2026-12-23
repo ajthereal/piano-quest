@@ -63,6 +63,7 @@
 .beatbar.play .pips i.on { background: #4ade80; box-shadow: inset -3px -3px 0 #198a3c, inset 3px 3px 0 #d8ffe6, 0 0 12px #4ade80; }
 .beatbar.play { background: #14402c; box-shadow: inset 0 0 0 2px #4ade80; } .beatbar.play .bb-label { color: #d8ffe6; }
 .beatbar.off { opacity: .55; }
+.beatbar:has(.bb-label:empty) { visibility: hidden; }   /* nothing plays yet */
 .pips i.now { animation: pip .22s steps(2); }
 @keyframes pip { from { transform: scale(1.4); } }
 @media (max-width: 520px) {
