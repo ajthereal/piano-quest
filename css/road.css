@@ -148,6 +148,8 @@
 .pc-side { min-height: 0; display: flex; flex-direction: column; }
 .pc-panel { overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
 .pc-fold { display: none; }
+/* while the music plays the settings step aside and the sheet takes the whole width */
+.pc-desk.playing { grid-template-columns: minmax(0, 1fr); } .pc-desk.playing .pc-side { display: none; }
 .pc-main { min-height: 0; display: flex; flex-direction: column; gap: 8px; justify-content: center; overflow-y: auto; }
 .pc-coach { margin: 0; text-align: center; min-height: 44px; flex: 0 0 auto; }
 .pc-sheet { flex: 0 0 auto; }
@@ -196,9 +198,6 @@
   .pc-door { max-width: 640px; padding: 22px 24px; gap: 26px; } .pc-door > .ico { width: 72px; height: 72px; } .pc-door b { font-size: 2.2rem; } .pc-door > span > span { font-size: 1.2rem; } .pc-door em { font-size: 1.2rem; }
   .pc-side { max-height: none; }
   .pc-desk:not(.fixed) .pc-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-content: start; overflow: visible; }
-  .pc-desk.playing .pc-panel { display: none; }
-  .pc-desk.playing .pc-fold { display: flex; }
-  .pc-desk.playing.show-panel .pc-panel { display: grid; }
 }
 @media (max-width: 599px), (orientation: landscape) and (max-height: 520px) {
   .pc h1 { font-size: 1.25rem; }
@@ -217,7 +216,7 @@
   .pc-main { justify-content: flex-start; gap: 4px; }
   .pc-sheet { border-width: 6px; padding: 0 2px; } .pc-sheet .spell-head { display: flex; }
   .pc-sheet .staff-box { min-height: 90px; } .pc-sheet .staff { max-height: 30vh; }
-  .pc-btns { position: sticky; bottom: 0; } .pc-res { font-size: .875rem; }
+  .pc-btns { position: sticky; bottom: 0; } .pc-desk.playing .pc-btns { position: static; } .pc-desk.playing .pc-sheet .staff { max-height: 38vh; } .pc-desk.playing .pc-btns .btn { min-height: 44px; } .pc-res { font-size: .875rem; }
   .dy-plan li { flex: 1 1 0; } .dy-plan span { display: none; } .pc-btns .btn.big { min-height: 44px; font-size: 1.15rem; }
   .pc-main .dy-day i { width: 28px; height: 28px; } .pc-main .dy-day b { display: none; } .pc-main .dy-day i .ico { width: 20px; height: 20px; }
   .pc-door { padding: 4px 12px; }
