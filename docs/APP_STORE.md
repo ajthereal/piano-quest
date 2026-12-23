@@ -23,9 +23,9 @@ Run Actions > "iPhone and iPad app" > Run workflow > `check`. It only tests that
 - [ ] Progress > Share with your teacher works.
 
 ## Before a public release
-- [ ] Search the App Store for the name "Piano Quest". If it is taken, pick another.
+- [ ] The name: "Piano Quest" was not found on 23 December 2026, but "Note Quest" is a known sight reading app. See the top of `docs/store/listing.md`, and search once more in the App Store itself.
 - [ ] Choose the price (see the end of `docs/store/listing.md`). Selling lands inside the app needs In-App Purchase and a parent check, and neither is built yet.
-- [ ] Make the screenshots and copy the texts from `docs/store/listing.md`. Check every sentence there against the finished game.
+- [ ] The screenshots are made (`python3 tools/check/shots.py` makes them again after a change). Copy the texts from `docs/store/listing.md` and check every sentence there against the finished game.
 - [ ] Put `privacy.html` on a public web address and give Apple that link.
 - [ ] Make a small support web page with a way to write to you, and give Apple that link too.
 - [ ] Fill in the age rating, and App Privacy: "Data Not Collected".

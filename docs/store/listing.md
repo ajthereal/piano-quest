@@ -3,10 +3,12 @@
 Check each claim against the finished game before you send it.
 
 ## Name (30 characters at most)
-Piano Quest: Sight Reading
+Piano Quest: The Stolen Songs
+
+Checked on 23 December 2026: a web search found no app called exactly "Piano Quest", but **Note Quest** is a known sight reading app (4.5 stars, about 630 ratings in the US). "Piano Quest: Sight Reading" would sound like a sister of it, so the name of the story stands here instead. Only App Store Connect can tell for sure that a name is free, when you create the app. A web search is also not a trademark search.
 
 ## Subtitle (30 at most)
-Read music on a real piano
+Sight reading on a real piano
 
 ## Promotional text (170 at most)
 A pixel adventure where your real piano casts the spells. Read the notes, play them with the band, and win back the stolen songs of Melodia.
@@ -86,10 +88,20 @@ Apple asks for iPad 13 inch (2732 x 2048, landscape) and iPhone (2622 x 1206, la
 3. From the gray, silent meadow to color: one battle, then the Great Song comes back with the full band.
 Apple wants the preview to show the app itself, so keep real hands small or use idea 2 or 3 if it is refused.
 
-## Price (a suggestion, not research)
-**Start with one price, paid once: about US$6.99.**
-- For: nothing to build (In-App Purchase and the parent check do not exist yet), no buy button in front of a child, simple for teachers to explain.
-- Against: a parent cannot try before paying, so the screenshots and video have to convince them.
+## Price
+What others ask (US App Store, looked up on 23 December 2026; prices change, so look again before you choose):
+
+| App | What it is | Price |
+|---|---|---|
+| Note Quest | note drills and sight reading | free to download; drills US$9.99 once; sight reading US$29.99 a year |
+| SightReader | sight reading with graded pieces | free to download; Pro US$5.99 or US$57.99 |
+| NoteTrail | note reading, iPhone only | US$4.99 a month or US$29.99 a year |
+| Piano Notes! | flashcards | US$2.99 once |
+| Keys and Kingdoms | the closest in idea: a role-playing game that teaches piano | sold for US$99.99 with a small keyboard, then US$9.99 a month (an older price) |
+
+**A suggestion: one price, paid once, between US$6.99 and US$9.99.**
+- For: nothing to build (In-App Purchase and the parent check do not exist yet), no buy button in front of a child, simple for teachers to explain, and no subscription, which is rare among these apps.
+- Against: a parent cannot try before paying, and most of these apps are free to download. The screenshots and the video have to convince them.
 
 **Later, if wanted: first land free, one purchase opens the rest.**
 - For: families and teachers try it with their own piano first, which also shows whether the microphone hears it well.
