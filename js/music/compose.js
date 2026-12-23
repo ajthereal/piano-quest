@@ -164,6 +164,7 @@
           const d = o.s - prev.s, a = Math.abs(d), semi = Math.abs(m - prev.m);
           const hop = P.split && P.hand(sl) !== P.hand(snd[k - 1]);
           if (a > P.leap || (hop && a > 2)) continue;
+          if (!hop && (a > 2 && (sl.dur < 0.5 || prev.dur < 0.5) || a > 3 && sl.dur < 1 && prev.dur < 1)) continue;   // quick notes move close
           if (semi === 6 || (a === 1 && semi === 3)) continue;           // tritone leap, augmented second
           if (a === 0 && o.shift !== prev.shift) continue;               // F then F sharp
           if (a === 0 && k > 1 && mel[k - 2].s === o.s) continue;        // the same note three times
@@ -273,6 +274,7 @@
       const a = mel[i - 1], b = mel[i], c = mel[i + 1];
       if (b.strong || b.shift || b.dur > 1 || !c.ct || c.shift || Math.abs(c.s - b.s) !== 1 || a.s === b.s || rnd() > p) continue;
       const sh = c.s > b.s ? 1 : -1;
+      if (sh < 0 && P.style !== 'jazz') continue;                    // only jazz leans down with a flat
       if (Math.abs(c.m - b.m) !== 2) continue;                       // a whole step away: room for one half step
       const sp = P.ctx.spell(b.s, sh);
       if (Math.abs(sp.alter) > 1 || [4, 11].indexOf(mod(sp.midi - sp.alter, 12)) >= 0 && sp.alter > 0 || [0, 5].indexOf(mod(sp.midi - sp.alter, 12)) >= 0 && sp.alter < 0) continue;
@@ -312,6 +314,13 @@
       const above = (chord, base, k) => { const up = tones(chord).filter(x => x.d > base.d).sort((a, b) => a.d - b.d); return up.length ? up[Math.min(k, up.length - 1)] : base; };
       let style = leftStyle(P, bar, plan[bar].n > meter);
       if (last && P.level < 6) style = 'held';
+      /* broken chords need a low note with two different chord notes over it */
+      const triad = chord => {
+        const list = tones(chord).sort((a, b) => a.d - b.d), roots = list.filter((x, i) => mod(x.midi, 12) === chord.bassPc && i + 2 < list.length);
+        const l = roots.length ? roots[0] : list[0], i = list.indexOf(l);
+        return i + 2 < list.length ? [l, list[i + 1], list[i + 2]] : null;
+      };
+      if (/broken|alberti/.test(style) && !(triad(c0) && triad(c1))) style = 'walk';
       const push = (sp, pos, dur) => { out.push({ d: sp.d, alter: sp.alter, midi: sp.midi, beat: bar * meter + pos, dur, bar, hand: 'L' }); };
       const lo0 = bassOf(c0); prev = lo0.d;
       const second = 2;
@@ -320,11 +329,12 @@
         const x = c0.name === c1.name ? best(tones(c1), t => (t.d === lo0.d ? 3 : 0) + Math.abs(t.d - lo0.d) + rnd() * 2) : bassOf(c1);
         push(lo0, 0, second); push(x, second, meter - second); prev = x.d;
       } else if (style === 'waltz') { push(lo0, 0, 1); push(above(c0, lo0, 0), 1, 1); push(above(c1, lo0, 1), 2, 1); }
-      else if (style === 'broken') {
-        const x = c0.name === c1.name ? lo0 : bassOf(c1);
-        push(lo0, 0, 1); push(above(c0, lo0, rnd() < 0.5 ? 0 : 1), 1, 1); push(x === lo0 ? above(c0, lo0, 1) : x, 2, 1); if (meter === 4) push(above(c1, x, 0), 3, 1);
-      } else if (style === 'alberti') {
-        const fig = chord => { const l = bassOf(chord), mid = above(chord, l, 0), top = above(chord, l, 1); return [l, top, mid, top]; };
+      else if (style === 'broken') {   // low, middle, high, middle
+        const a = triad(c0), b = triad(c1), up = rnd() < 0.5 ? [0, 1, 2, 1] : [0, 2, 1, 2];
+        for (let i = 0; i < meter; i++) push((i < 2 ? a : b)[up[i]], i, 1);
+        prev = a[0].d;
+      } else if (style === 'alberti') {   // low, high, middle, high
+        const fig = chord => { const [l, mid, top] = triad(chord); return [l, top, mid, top]; };
         const a = fig(c0), b = c0.name === c1.name ? a : fig(c1), seq = a.concat(b);
         for (let i = 0; i < meter * 2; i++) push(seq[i], i / 2, 0.5);
         prev = a[0].d;

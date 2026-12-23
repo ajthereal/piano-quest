@@ -1,0 +1,20 @@
+<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/staff.css">
+<style>body{margin:0;background:#fff;color:#000;overflow:auto;height:auto;position:static}html{overflow:auto;height:auto}#g{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}.c{border:1px solid #ccc;font:12px sans-serif}.c .staff{max-height:none!important;width:100%;height:auto}</style>
+<div id="g"></div>
+<script src="/js/music/theory.js"></script><script src="/js/music/compose.js"></script><script src="/js/music/glyphs.js"></script><script src="/js/music/staff.js"></script>
+<script>
+function sheet(level,hand,meter,n,bars,seed){
+  let s=seed||11;Composer.setRandom(()=>(s=(s*48271)%2147483647)/2147483647);
+  const g=document.getElementById('g');g.innerHTML='';
+  const styles=['classical','classical','pentatonic','jazz','latin','baroque','chip','rock'];
+  for(let i=0;i<n;i++){
+    const minor=level>=4&&i%4===3, keys=Composer.keysFor(level,minor?'minor':'major'), key=keys[i%keys.length];
+    const prog=minor?[['i','V i'],['i','iv','V','i']]:[['I','V I'],['I','IV','V','I']];
+    const st=styles[i%8];
+    const ph=Composer.compose({level,hand,meter,bars,key,chords:prog[bars>2?1:0],density:[0.2,0.4,0.6,0.8][i%4],style:st});
+    ph.events.forEach((e,k)=>e.refs.forEach(r=>{(r[0]==='R'?ph.rh:ph.lh)[+r.slice(1)].ev=k}));
+    const r=Staff.render({key:ph.key,clef:ph.clef,bars:ph.bars,meter:ph.meter,rh:ph.rh,lh:ph.lh,swing:ph.swing},{perRow:Math.min(4,bars)});
+    const d=document.createElement('div');d.className='c';d.innerHTML=level+hand+' '+meter+'/4 '+key+' '+st+r.svg;g.appendChild(d);
+  }
+}
+</script>

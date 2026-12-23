@@ -92,6 +92,11 @@ t('hands together: never crossed, no parallel fifths or octaves on neighbouring 
   });
   count('voice leading', bad);
 });
+t('broken chords never hammer one note', () => {
+  const bad = [];
+  all.filter(p => p.hand === 'B').forEach(ph => { const L = sounding(ph.lh); L.forEach((x, i) => { if (i && x.dur < 1 && L[i - 1].dur < 1 && x.midi === L[i - 1].midi) bad.push(at(ph)); }); });
+  count('repeated eighths', bad);
+});
 t('hands take turns: both hands play, and the resting hand shows rests', () => {
   const bad = [];
   all.filter(p => p.hand === 'A').forEach(ph => {
