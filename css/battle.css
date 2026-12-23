@@ -201,3 +201,26 @@
 @media (orientation: landscape) and (max-height: 560px) {
   .battle.two-hands { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 60%); }
 }
+
+/* calm effects: nothing blinks */
+.battle.calm .hpbar.low i, .battle.calm .intent.big, .battle.calm .mg.tip { animation: none; }
+
+/* the first fight: a card that points at the real thing */
+.tip-card { position: absolute !important; z-index: 6 !important; left: 50%; bottom: calc(var(--staffh, 30vh) + 130px); transform: translateX(-50%); width: min(420px, 92vw); padding: 10px 14px 12px; background: var(--ink); text-align: center; box-shadow: inset 0 0 0 3px #6fb6ff; }
+.tip-card p { margin: 0 0 8px; font-weight: 800; font-size: 1.15rem; } .tip-card div { display: flex; gap: 12px; justify-content: center; }
+.tip-card::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -12px; border: 12px solid transparent; border-top-color: #6fb6ff; }
+.tip-card.count { box-shadow: inset 0 0 0 3px var(--gold); } .tip-card.count::after { border-top-color: var(--gold); }
+.tip-card.play { box-shadow: inset 0 0 0 3px #4ade80; } .tip-card.play::after { border-top-color: #4ade80; }
+.battle .pointed { outline: 4px solid #6fb6ff; outline-offset: 2px; }
+.battle #beatbar.pointed { outline-color: var(--gold); }
+@media (orientation: landscape) and (max-height: 560px) { .tip-card { left: 25%; bottom: 30%; width: 44vw; } .tip-card::after { display: none; } }
+
+/* the card after a battle */
+.ov.result .dlg { max-width: 560px; text-align: center; }
+.rc-top { display: flex; gap: 14px; justify-content: center; align-items: center; font-size: 1.3rem; margin: 4px 0; } .rc-top .stars { font-size: 2rem; }
+.rc-body { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; align-items: center; }
+.rc-body > div:first-child { flex: 1 1 220px; }
+.rc-coach { color: var(--muted); }
+.rc-note { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .9rem; }
+.rc-note .staff { width: 210px; height: 120px; max-height: none; }
+@media (max-height: 520px) { .ov.result h2 { margin: 0; } .ov.result p { margin: 2px 0; } .rc-note .staff { height: 72px; width: 120px; } .rc-top .stars { font-size: 1.4rem; } }

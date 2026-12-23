@@ -12,6 +12,10 @@
 .staff .barbg { fill: transparent; }
 .staff .barbg.now { fill: rgba(58, 134, 255, .09); }
 .staff .halo { fill: transparent; }
+/* waiting practice: the note to play now glows, and no line crosses it */
+.staff .note.now:not(.good):not(.bad):not(.half) .halo { fill: rgba(58, 134, 255, .42); stroke: #3a86ff; stroke-width: 2.5; animation: glownote .8s ease-in-out infinite alternate; }
+@keyframes glownote { from { fill: rgba(58, 134, 255, .22); } to { fill: rgba(58, 134, 255, .6); } }
+.staff-box.waits .playhead { display: none; }
 /* how a note went: colour, plus a tick or a cross, so colour is never the only sign */
 .staff .note .mk { fill: none; stroke: none; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 .staff .note.good .gl, .staff .note.good .dot { fill: #1d8a46; }

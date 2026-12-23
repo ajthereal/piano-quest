@@ -16,7 +16,7 @@ const Play = {
     if (!c && !wait) { cfg.onFail && cfg.onFail(NO_SOUND); return false; }
     if (c && c.state !== 'running') { try { c.resume(); } catch (e) {} }
     this.cues = [];
-    this.cfg = cfg; this.mode = mode; this.active = true; this.usedKeys = false; this.tapUntil = 0;
+    this.cfg = cfg; this.mode = mode; this.active = true; this.deaf = false; this.hinted = null; this.usedKeys = false; this.tapUntil = 0;
     const song = cfg.song, script = cfg.def.script;
     this.view = wait || script ? 'page' : STAGES[cfg.def.stage || 1].view;
     this.judge = new Judge(cfg.bpm, (KITS[song.kit] || {}).swing || 0.62, mode === 'rhythm');
@@ -47,7 +47,7 @@ const Play = {
   },
   /* sources: 'mic' (and its two-note 'chord'), 'tap' (on-screen keys), 'midi' (a piano cable) */
   input(m, t, src, info) {
-    if (!this.active) return;
+    if (!this.active || this.deaf) return;
     const heard = src === 'mic' || src === 'chord';
     if (heard && performance.now() < this.tapUntil) return;   // the mic hears what was just keyed in
     if (!heard) { this.tapUntil = performance.now() + 450; this.usedKeys = true; }
@@ -329,6 +329,7 @@ const Play = {
     const sp = this.plan.bars[Math.floor(e.beat / this.meter)];
     this.beatbar(e.beat, sp);
     if (box && this.rendered) {
+      box.classList.add('waits');
       Staff.head(box, this.rendered.r, e.beat - this.rendered.rec.start);
       if (this.rendered.script) this.rowLight(this.rendered.r, e.beat - this.rendered.rec.start);
       box.querySelectorAll('.note.ev' + e.id).forEach(el => el.classList.add('now'));

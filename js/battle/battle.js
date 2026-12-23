@@ -4,14 +4,15 @@
 'use strict';
 const Battle = {
   active: false,
-  start(wid, i, keep, arc) {
+  start(wid, i, keep, arc, gentle) {
+    if (!keep) this.gentle = !!gentle;   // "Try gentler": slower music, softer blows
     const w = worldById(wid), node = arc ? arc.node : w.nodes[i], e = ENEMIES[node.enemy], song = BAND_SONGS[node.boss ? w.songs.boss : w.songs.battle];
     // the node with this bard's reading dials and the song's meter
     const n = Object.assign({}, node, Reading.of(node), { meter: song.meter || 4 });
     this.w = w; this.i = i; this.n = n; this.e = e; this.active = true; this.ending = false; this.arc = arc || null;
     const tok = this.tok = (this.tok || 0) + 1;
     this.later = (fn, ms) => setTimeout(() => { if (this.tok === tok && this.active) fn(); }, ms);
-    this.song = song; this.bpm = arc ? arc.bpm : Math.round(n.bpm * (Store.d.tempo || 1));
+    this.song = song; this.bpm = arc ? arc.bpm : Math.round(n.bpm * (Store.d.tempo || 1) * (this.gentle ? 0.85 : 1));
     if (!keep || !this.key) this.key = pickKey(n, song);
     if (!keep) {
       // how many notes a phrase here really has: write a few and count
@@ -27,12 +28,13 @@ const Battle = {
       this.all = []; this.turn = 0; this.enraged = false; this.used = {}; this.missed = {};
       this.fx = { ward: 0, stun: 0, guard: 0 };
       if (!arc || arc.wave === 1) this.gems = Rules.GEMS_START;
-      this.lastAcc = undefined;
+      this.lastAcc = undefined; this.looked = ''; this.keyLine = ''; this.coachLine = ''; this.told = new Set(); this.read = 0; this.coachAt = -9;
     }
+    this.guiding = false; this.holdUntil = 0;
     this.queue = 'attack'; this.casting = null; this.combo = 0;
     Wake.req();
     const where = arc ? `Arcade · Wave ${arc.wave} · ${w.name}` : w.areas[n.area].name;
-    UI.show(`<div class="screen battle${n.boss ? ' boss-fight' : ''}${n.hand === 'A' || n.hand === 'B' ? ' two-hands' : ''}">
+    UI.show(`<div class="screen battle${Stage.calm() ? ' calm' : ''}${n.boss ? ' boss-fight' : ''}${n.hand === 'A' || n.hand === 'B' ? ' two-hands' : ''}">
       <button class="btn small ghost b-pause" id="bPause" aria-label="Pause">${pxIcon('pause')}<span>Pause</span></button>
       <div class="plate b-hero"><div class="np-name"><b>${esc(Store.d.name)}</b> <small>Lv ${Store.d.level}</small></div>${arc ? `<div class="hearts" id="hearts">${Arcade.heartsHtml()}</div><div class="np-score num" id="score">${Arcade.run.score.toLocaleString()} points</div>` : '<div class="hpbar" id="pHp"><s></s><i></i></div><div class="np-sub num" id="pHpTxt"></div>'}<div class="auras" id="auras"></div></div>
       <div class="b-mid"><span class="area-name">${where}</span><div class="msg win" id="bMsg" aria-live="polite"></div></div>
@@ -47,12 +49,14 @@ const Battle = {
     this.air = 0; this.held = 0; this.castAura = null; this.turnTok = 0;
     this.paint(); this.paintMagic();
     this.stage();
-    const intro = keep ? 'The song plays on. Get ready!' : arc ? `Wave ${arc.wave}: ${e.name}${n.boss ? ', a guardian!' : '!'} ${this.bpm} beats per minute.` : n.boss ? `${e.name} blocks the way, twisted by noise!` : `${e.name} blocks the path!`;
+    if (!keep && !arc && this.newBard()) return this.guide();
+    const news = !keep && !arc && this.cameOn && Reading.news ? Reading.news(w, i) : ''; this.cameOn = false;
+    const intro = news || (this.gentle && !keep ? 'A gentler try: slower music and softer blows.' : keep ? 'The song plays on. Get ready!' : arc ? `Wave ${arc.wave}: ${e.name}${n.boss ? ', a guardian!' : '!'} ${this.bpm} beats per minute.` : n.boss ? `${e.name} blocks the way, twisted by noise!` : `${e.name} blocks the path!`);
     this.say(intro + (Mic.state !== 'on' && Store.d.keys !== 'always' ? ' Tip: tap the mic button at the top so I can hear your piano.' : ''));
     if (n.boss && !keep) this.enter();
     const ok = Play.start({
       def: { stage: n.stage, level: n.level, hand: n.hand, meter: n.meter, bars: n.bars, density: n.density, style: w.style, boss: n.boss, favour: Skill.tricky() },
-      song, key: this.key, bpm: this.bpm, names: Store.d.names, finger: n.level === 1,
+      song, key: this.key, bpm: this.bpm, names: Store.d.names, finger: (Store.d.read || 1) <= 2 && n.level <= 2,
       onCast: rec => this.cast(rec),
       onJudge: (ev, g) => this.onNote(ev, g),
       onShow: rec => this.onShow(rec),
@@ -63,6 +67,56 @@ const Battle = {
     });
     if (!ok) return;
     Play.keysVisible(); Stage.layout(); this.level_();
+    if (!keep) this.walkIn();
+  },
+  walkIn() {
+    const h = this.hero; if (!h) return;
+    const x = h.x; h.x = Stage.worldX(0) - 30; h.moveTo(x, 900, 'walk');
+  },
+
+  /* ---- the very first fight: three short cards, one line with no clock against a sleeping enemy, then the real thing.
+     Nothing can go wrong here, and it can be skipped at any moment ---- */
+  newBard() {
+    const d = Store.d;
+    return !(d.seen && d.seen.fight) && !Object.keys(d.worlds || {}).some(k => Object.keys(d.worlds[k].beaten || {}).length);
+  },
+  guide() {
+    const w = this.w, i = this.i, n = this.n, mon = this.mon; this.guiding = true;
+    const done = () => { if (!this.guiding) return; this.guiding = false; Store.d.seen = Object.assign({}, Store.d.seen, { fight: true }); Store.save(); this.active = false; Play.stop(); Battle.start(w.id, i); };
+    const snore = () => { if (!this.guiding) return; FX.text('z z z', mon.x, mon.tall * mon.sq + 8, { color: 'cyan', size: 12, ms: 1500 }); this.later(snore, 1900); };
+    mon.noise(false); mon.sq = 0.86;
+    this.say(`${this.e.name} is fast asleep. Let us learn how to fight.`);
+    const ok = Play.start({
+      def: { stage: 1, level: n.level, hand: n.hand, meter: n.meter, bars: 1, density: 0.1, style: w.style },
+      song: this.song, key: this.key, bpm: this.bpm, names: Store.d.names, finger: true, mode: 'wait', showKey: true,
+      onJudge: (ev, g) => { if (g !== 'miss' && g !== 'wrong') FX.bolt(this.hero, mon, { kind: 'good', onHit: () => { FX.hit(mon, 0, 'cyan'); mon.hop(4, 200); } }); },
+      onPhraseDone: () => { Play.stop(); this.say('You did it! Now the real fight begins.'); $$('.tip-card').forEach(c => c.remove()); this.later(done, 1500); },
+      onFail: m => this.say(m), onAbort: m => this.pause(m)
+    });
+    if (!ok) return;
+    Play.deaf = true; Play.keysVisible(); Stage.layout(); this.walkIn(); this.later(snore, 600);
+    this.later(() => this.card(0, done), 700);
+  },
+  card(k, done) {
+    const cards = [['read', '#staffBox', 'Look at the notes. Find the first one on your piano.', 'Next'], ['count', '#beatbar', 'The band counts: 1 2 3 4.', 'Next'], ['play', '#staffBox', 'Play!', 'Go']];
+    if (this.n.meter === 3) cards[1][2] = 'The band counts: 1 2 3.';
+    const [phase, at, text, go] = cards[k], bb = $('#beatbar');
+    $$('.tip-card').forEach(c => c.remove()); $$('.pointed').forEach(c => c.classList.remove('pointed'));
+    const c = document.createElement('div'); c.className = 'tip-card ' + phase;
+    c.innerHTML = `<p>${text}</p><div><button class="btn small ghost" data-a="skip">Skip</button><button class="btn small gold" data-a="go">${go}</button></div>`;
+    $('.battle').appendChild(c); $(at).classList.add('pointed');
+    if (bb) {
+      bb.className = 'beatbar ' + phase; $('#bbLabel').textContent = phase === 'read' ? 'Read' : phase === 'play' ? 'Play' : '1';
+      const pips = $$('.pips i', bb);
+      pips.forEach((p, j) => { p.style.display = j < this.n.meter ? '' : 'none'; p.className = phase === 'play' && !j ? 'on' : ''; });
+      let t = 0; const count = () => { if (!c.isConnected || phase !== 'count') return; const b = t++ % this.n.meter; $('#bbLabel').textContent = b + 1; pips.forEach((p, j) => { p.className = j <= b ? 'on' : ''; }); this.later(count, 600); };
+      count();
+    }
+    c.querySelector('[data-a="skip"]').onclick = () => done();
+    c.querySelector('[data-a="go"]').onclick = () => {
+      if (k < 2) return this.card(k + 1, done);
+      c.remove(); $$('.pointed').forEach(x => x.classList.remove('pointed')); Play.deaf = false; this.say('Play the glowing note. Take all the time you like.');
+    };
   },
 
   /* ---- the picture: stage.js draws the world, this places it between the plates and the magic row ---- */
@@ -110,7 +164,7 @@ const Battle = {
     let mx = Math.min(W - half - 3, W * 0.75);
     if (head < plate.bottom && plate.left > r.left + r.width / 2) mx = Math.min(mx, (plate.left - r.left) / Stage.px - half - 2);
     const hx = Math.max(44, Math.min(W * 0.24, mx - half - 22));
-    this.mon.x = x0 + mx; this.hero.x = x0 + hx;
+    this.mon.x = x0 + mx; if (this.hero.mv) this.hero.mv.to = x0 + hx; else this.hero.x = x0 + hx;
     if (this.pet) this.pet.x = x0 + hx - 29;
   },
   /* a guardian: the camera finds it first, then its name */
@@ -130,7 +184,14 @@ const Battle = {
     Snd.fx(name);
   },
   petHere() { return Prog.knows('heal'); },
-  say(t) { const m = $('#bMsg'); if (m) m.textContent = t; },
+  say(t, hold) {
+    const m = $('#bMsg'); if (!m) return;
+    if (hold) this.holdUntil = performance.now() + hold; else if (performance.now() < this.holdUntil && this.chatter) return;
+    if (!hold) this.holdUntil = 0;
+    m.textContent = t;
+  },
+  /* small talk: it waits while a coaching line is being read */
+  chat(t) { this.chatter = true; this.say(t); this.chatter = false; },
 
   /* ---- what is on the name plates ---- */
   intent() { return this.fx.stun > 0 ? 'dizzy' : this.arc ? '' : Rules.intent(this.n, this.i, this.turn); },
@@ -181,8 +242,12 @@ const Battle = {
   onShow(rec) {
     const ph = rec.ph, id = rec.magic || 'attack', n = ph.events.length;
     const hands = ph.clef === 'bass' ? ', left hand' : ph.clef === 'grand' ? ', both hands' : '';
-    if (Play.view === 'page') this.say(id === 'attack' ? `Your turn! ${n} notes in ${keyLabel(ph.key)}${hands}.` : `${MAGIC[id].name}! Get ${MAGIC[id].after ? `${Rules.need(n, Store.d.challenge)} of ${n} notes right to make it work` : `the ${n} notes right`}.`);
-    else if (rec.idx === 0) this.say(`The staff keeps moving: play each note as it reaches the blue line. ${keyLabel(ph.key)}${hands}.`);
+    const sig = ph.key + ph.clef, look = Coach.look(ph);
+    if (id !== 'attack' && Play.view === 'page') this.say(`${MAGIC[id].name}! Get ${MAGIC[id].after ? `${Rules.need(n, Store.d.challenge)} of ${n} notes right to make it work` : `the ${n} notes right`}.`);
+    else if (this.looked !== sig) {   // a new key or a new hand: where to start, then the key
+      this.say(look.start + '.', 4000); this.keyLine = this.looked.slice(0, ph.key.length) !== ph.key && KEYS[ph.key].sig ? look.key + '.' : ''; this.looked = sig;
+    } else if (this.keyLine) { this.say(this.keyLine, 4000); this.keyLine = ''; }
+    else if (Play.view === 'page') this.chat(`Your turn! ${n} notes in ${keyLabel(ph.key)}${hands}.`);
     // the bard plays along on the song's beat while the phrase runs
     this.hero.play('cast', { beat: true });
     if (this.pet && MAGIC[id].after && MAGIC[id].after.heal) this.pet.play('cast', { beat: true });
@@ -295,8 +360,12 @@ const Battle = {
     }
     this.casting = null; this.paint(); this.paintMagic();
     if (this.checkWin()) return;
-    if (magicSaid) this.say(magicSaid);
-    else if (Play.view === 'page' || gem) this.say(full ? `Every note right!${gem ? ' You win a gem.' : ''}` : `${Math.round(s.hits)} of ${s.n} notes.`);
+    // the coach: after a slip or a lovely phrase, never twice in a row and never the same line twice
+    const tip = Coach.after(rec, s), k = ++this.read, worth = s.n > 0 && (!full || k % 3 === 0 || s.n >= 8);
+    if (worth) this.coachLine = tip;
+    if (magicSaid) this.say(magicSaid, 3000);
+    else if (worth && k - this.coachAt >= 2 && !this.told.has(tip) && !(full && gem)) { this.coachAt = k; this.told.add(tip); this.say(tip, 4500); }
+    else if (Play.view === 'page' || gem) this.chat(full ? `Every note right!${gem ? ' You win a gem.' : ''}` : `${Math.round(s.hits)} of ${s.n} notes.`);
     if (Play.view === 'page') this.hero.anim === 'cast' && this.hero.play('idle');
     if (this.n.boss && !this.enraged && this.hp < this.maxHp / 2) { this.enraged = true; if (Rules.intent(this.n, this.i, this.turn) !== 'big') this.turn++; this.say(`${this.e.name} gets LOUDER! Half way there.`); this.mon.flash('#ff4d6d', 400); Stage.shake(4, 500); FX.burst(this.mon); }
     this.level_();
@@ -312,7 +381,7 @@ const Battle = {
     at(big ? bar * meter : hit - 1, () => {
       if (kind === 'dizzy') { this.fx.stun--; this.say(`${this.e.name} is dizzy and misses the turn!`); FX.text('Dizzy', this.mon.x, this.mon.tall * 0.8, { color: 'gold', size: 12 }); this.paint(); return; }
       this.turn++;
-      this.say(big ? `Watch out! ${this.e.name} is filling up with noise...` : `${this.e.name} attacks!`);
+      this[big ? 'say' : 'chat'](big ? `Watch out! ${this.e.name} is filling up with noise...` : `${this.e.name} attacks!`);
       if (big) { const ms = (hit - Play.beat(performance.now())) * msb; FX.charge(this.mon, Math.max(200, ms - 300)); this.mon.flash('#ff4dc4', 160).hop(8, 300); FX.text('!', this.mon.x, Math.min(this.mon.tall, 90) + 6, { color: 'red', size: 20, ms: Math.max(400, ms - 200) }); }
       else this.mon.lunge(5, 320);
     });
@@ -329,7 +398,7 @@ const Battle = {
     Stage.freeze(60); this.sfx('block');
   },
   land(big) {
-    const dmg = Rules.enemyHit({ part: Rules.hitPart(this.n, this.i), level: this.level, acc: this.lastAcc, big, enraged: this.enraged, guard: this.fx.guard > 0, challenge: Store.d.challenge, losses: this.lossesHere });
+    const dmg = Rules.enemyHit({ part: Rules.hitPart(this.n, this.i), level: this.level, acc: this.lastAcc, big, enraged: this.enraged, guard: this.fx.guard > 0, challenge: this.gentle ? 'gentle' : Store.d.challenge, losses: this.lossesHere });
     if (this.fx.guard) this.fx.guard--;
     if (this.fx.ward) {
       this.fx.ward--; this.blocked();
@@ -338,7 +407,7 @@ const Battle = {
     }
     this.php = Math.max(0, this.php - dmg);
     this.hurtHero('-' + dmg, big);
-    this.say(big ? `${this.e.name} lets out a HUGE blast of noise!` : `${this.e.name} hits you!`);
+    this[big ? 'say' : 'chat'](big ? `${this.e.name} lets out a HUGE blast of noise!` : `${this.e.name} hits you!`);
     this.paint();
     if (this.php <= 0) { this.ending = true; this.later(() => this.defeat(), 600); return; }
     this.later(() => this.hint(), 900);
@@ -365,10 +434,11 @@ const Battle = {
     if (this.casting && this.casting !== 'attack') this.gems = Math.min(Rules.GEMS_MAX, this.gems + this.cost(this.casting));   // the phrase was cut off
     this.halt();
     if (this.ending) { if (this.hp <= 0) { this.active = true; this.victory(); } else { this.active = true; this.defeat(); } return; }
-    const o = UI.overlay(`<h2>Paused</h2><p>${esc(msg || 'The battle is paused.')}</p><div class="menu mid"><button class="btn gold" id="paGo">Keep fighting</button><button class="btn" id="paMagic">How magic works</button><button class="btn ghost" id="paMap">${this.arc ? 'End run' : 'Leave the battle'}</button></div>`);
-    $('#paMap', o).onclick = () => { UI.closeOverlay(); if (this.arc) Arcade.over(); else MapScreen.open(this.w.id); };
+    const o = UI.overlay(`<h2>Paused</h2><p>${esc(msg || 'The battle is paused.')}</p><div class="menu mid"><button class="btn gold" id="paGo">Keep fighting</button><button class="btn" id="paMagic">How magic works</button><button class="btn ghost" id="paCalm">Calm effects: ${Store.d.calm ? 'on' : 'off'}</button><button class="btn ghost" id="paMap">${this.arc ? 'End run' : 'Leave the battle'}</button></div>`);
+    $('#paCalm', o).onclick = () => { Store.d.calm = !Store.d.calm; Store.save(); $('#paCalm', o).textContent = 'Calm effects: ' + (Store.d.calm ? 'on' : 'off'); $('.battle').classList.toggle('calm', Stage.calm()); };
+    $('#paMap', o).onclick = () => { this.guiding = false; UI.closeOverlay(); if (this.arc) Arcade.over(); else MapScreen.open(this.w.id); };
     $('#paMagic', o).onclick = () => MagicBook.open(() => { this.active = true; this.casting = null; this.pause(msg); });
-    $('#paGo', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, true, this.arc); };
+    $('#paGo', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, !this.guiding, this.arc); };
   },
   /* the note missed most in this battle, in plain words */
   trickyLine() {
@@ -389,17 +459,35 @@ const Battle = {
     Store.save();
     const tok = this.tok;
     if (lv) setTimeout(() => { if (this.tok === tok) Music.play(SONGS.levelup); }, 1600);
+    if (n.boss) this.after(1100, () => this.hero.play('bow', { once: true }));
     setTimeout(() => {
       if (this.tok !== tok) return;
-      if (n.boss) {
-        const sc = SCENES[w.id] && SCENES[w.id].freed, go = () => Chapter.freed(w, stars, xp, lv);
-        if (sc && first) { UI.closeOverlay(); Scene.mark(w.id, 'freed'); Scene.play(sc, { w, freed: true }, go); } else go();
-        return;
-      }
-      const o = UI.overlay(`<h2>Victory!</h2><p>${this.e.name} ${first ? 'shakes off the noise and joins your choir!' : 'stops making noise and hums along.'}</p><p>${UI.starsHtml(stars)} ${Math.round(st.acc * 100)}% · +${xp} XP</p>${stars < 3 && this.trickyLine() ? `<p class="muted">${this.trickyLine()}</p>` : ''}${lv}<div class="row-end"><button class="btn ghost" id="vAgain">Fight again</button><button class="btn gold" id="vOk">Back to the map</button></div>`, 'victory');
-      $('#vOk', o).onclick = () => { UI.closeOverlay(); MapScreen.open(w.id); };
+      const right = st.g.perfect + st.g.good, inTime = Math.max(0, right - st.early - st.late);
+      const slips = this.hardest(), line = !slips && this.coachLine || ['', 'You got through it. Slow and steady works.', 'Good reading. It gets easier each time.', 'That was clean reading.'][stars];
+      const next = w.nodes[this.i + 1];
+      const o = UI.overlay(`<h2>Victory!</h2><p>${this.e.name} ${first ? 'shakes off the noise and joins your choir!' : 'stops making noise and hums along.'}</p>
+        <p class="rc-top">${UI.starsHtml(stars)} <b>+${xp} XP</b></p>
+        <div class="rc-body"><div><p>You read ${st.n} notes, ${right} right, ${inTime} in time.</p><p class="rc-coach">${esc(line)}</p></div>${slips}</div>${lv}
+        <div class="row-end mid wrapit"><button class="btn ghost" id="vOk">Road</button><button class="btn" id="vAgain">Again</button><button class="btn gold" id="vNext">${n.boss ? 'Continue' : next ? 'Next battle' : 'Onward'}</button></div>`, 'victory result');
+      const road = () => { UI.closeOverlay(); MapScreen.open(w.id); };
       $('#vAgain', o).onclick = () => { UI.closeOverlay(); Battle.start(w.id, this.i); };
-    }, 1700);
+      $('#vOk', o).onclick = () => { if (!n.boss) return road(); this.freedLand(w, stars, xp, lv, first); };
+      $('#vNext', o).onclick = () => {
+        if (n.boss) return this.freedLand(w, stars, xp, lv, first);
+        // new magic and guardians have their own moment on the road
+        if (!next || next.boss || Prog.newMagic().length) return road();
+        UI.closeOverlay(); Store.d.at = { w: w.id, n: this.i + 1 }; Store.save(); this.cameOn = true; Battle.start(w.id, this.i + 1);
+      };
+    }, n.boss ? 2400 : 1700);
+  },
+  freedLand(w, stars, xp, lv, first) {
+    const sc = SCENES[w.id] && SCENES[w.id].freed, go = () => Chapter.freed(w, stars, xp, lv);
+    if (sc && first) { UI.closeOverlay(); Scene.mark(w.id, 'freed'); Scene.play(sc, { w, freed: true }, go); } else { UI.closeOverlay(); go(); }
+  },
+  /* the note that slipped most, written the way it looks in the music */
+  hardest() {
+    const m = Object.keys(this.missed).sort((a, b) => this.missed[b] - this.missed[a])[0];
+    return m ? `<div class="rc-note">${Staff.single(+m)}<span>Look out for <b>${midiName(+m)}</b></span></div>` : '';
   },
   /* the noise bursts off, and a friend lands */
   freed() {
@@ -419,16 +507,16 @@ const Battle = {
     const n = this.n, d = Store.d, c = this.lossesHere + 1; d.losses[n.id] = c; Store.save();
     Music.play(SONGS.lose);
     this.castAura = null; this.held = 0; this.fx.ward = 0; this.paint(); FX.drop();
-    this.hero.play('hurt', { hold: true }); Stage.dim(0.55, 900);
-    this.after(250, () => { this.hero.sq = 0.86; });
-    this.after(450, () => { this.hero.sq = 0.74; FX.spray(this.hero.x, 3, RAMP.grey, 10, 40, 500, { g: 40 }); });
+    this.hero.play('hurt'); Stage.dim(0.55, 900);
+    this.after(350, () => { this.hero.play('kneel', { hold: true }); FX.spray(this.hero.x, 3, RAMP.grey, 10, 40, 500, { g: 40 }); });
     if (this.pet) this.pet.play('hurt', { hold: true });
     const left = Math.max(1, Math.round(100 * this.hp / this.maxHp)), tok = this.tok;
     const tip = Prog.knows('heal') && !this.used.heal ? 'Next time, tap Heal when your HP gets low.' : Prog.knows('shield') && !this.used.shield && Rules.intent(n, this.i, 2) === 'big' ? 'Next time, use Shield when you see "BIG attack next!".' : this.trickyLine() || 'Playing in time hits harder than playing fast.';
     setTimeout(() => {
       if (this.tok !== tok) return;
-    const o = UI.overlay(`<h2>${left <= 30 ? 'So close!' : 'Too much noise!'}</h2><p>${left < 60 ? `${this.e.name} had only ${left}% left. ` : ''}You keep everything you have won.</p><p>${tip}</p>${c <= 3 ? '<p class="ok">Courage grows: this enemy will hit a little softer next time.</p>' : ''}
-      <div class="row-end wrapit"><button class="btn ghost" id="dMap">Map</button><button class="btn" id="dWarm">Warm up first</button><button class="btn gold" id="dAgain">Try again</button></div>`);
+    const o = UI.overlay(`<h2>${left <= 30 ? 'So close!' : 'Rest a moment'}</h2><p>${left < 60 ? `${this.e.name} had only ${left}% left. ` : ''}You keep everything you have won.</p><p>${tip}</p>${c <= 3 ? '<p class="ok">Courage grows: this enemy will hit a little softer next time.</p>' : ''}
+      <div class="row-end mid wrapit"><button class="btn ghost" id="dMap">Road</button><button class="btn" id="dWarm">Warm up</button><button class="btn" id="dGentle">Try gentler</button><button class="btn gold" id="dAgain">Try again</button></div>`, 'result');
+    $('#dGentle', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, false, null, true); };
     $('#dMap', o).onclick = () => { UI.closeOverlay(); MapScreen.open(this.w.id); };
     $('#dWarm', o).onclick = () => { UI.closeOverlay(); Practice.warmUp(this.w, n); };
     $('#dAgain', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i); };

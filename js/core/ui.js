@@ -124,4 +124,5 @@ const Keys = {
     return true;
   }
 };
-function keysWanted() { return Store.d.keys === 'always' || (Store.d.keys === 'auto' && Mic.state !== 'on'); }
+function keysWanted() { if (typeof Midi !== 'undefined' && Midi.state === 'on') return false;   // a real piano is plugged in
+  return Store.d.keys === 'always' || (Store.d.keys === 'auto' && Mic.state !== 'on'); }
