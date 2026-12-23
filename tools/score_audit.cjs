@@ -8,7 +8,7 @@ module.exports = function audit(ids, quiet) {
     Orch.note = (i, m, t, d, v) => LOG.push({ i, m, t, d, v }); Orch.hit = () => {}; Orch.has = () => true; Orch.need = () => Promise.resolve(); Mix.fresh = () => {}; Mix.duck = () => {}; Mix.chan = () => ({});
     Object.keys(SYNTH).forEach(k => { SYNTH[k] = () => {}; });
     function record(id, lv) { const S = BAND_SONGS[id], key = S.key || (S.mode === 'minor' ? 'Am' : 'C'), n = S.form.reduce((a, s) => a + s.chords.length, 0), put = Band.put, out = [], pump = Band.pump; let part = null;
-      Band.pump = () => {}; Band.start({ song: S, key, bpm: 60, level: lv, delay: 0, plan: b => b < n ? Band.loopSpec(b) : null }); Band.pump = pump; Band.startA = 0;
+      Band.pump = () => {}; Band.start({ song: S, key, bpm: 60, level: lv, delay: 0, plan: b => b < n ? Band.loopSpec(b) : null }); Band.pump = pump; if (!Band.playing) throw new Error('Band.start did not start'); clearInterval(Band.timer); Band.startA = 0;
       Band.put = function (X, P, m, st, len, vel, o) { LOG.length = 0; put.call(this, X, P, m, st, len, vel, o); LOG.forEach(x => out.push({ role: P.r || 'x', i: P.i, m: x.m, b: X.b, beat: X.b * this.meter + st / 4, len: len / 4 })); };
       for (let b = 0; b < n; b++) Band.bar(b); Band.put = put; Band.playing = false;
       return { out, meter: Band.meter, chords: Array.from({ length: n }, (_, b) => Band.spec(b).ch.map(c => ({ name: c.name, pcs: c.pcs }))) }; }`);

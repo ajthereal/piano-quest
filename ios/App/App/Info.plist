@@ -64,6 +64,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Piano Quest uses Bluetooth only to find your digital piano and hear which keys you press.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Piano Quest listens to your piano to hear which notes you play. The sound stays on this device and is never recorded.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

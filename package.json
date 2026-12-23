@@ -1,15 +1,20 @@
 {
   "name": "piano-quest",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "A JRPG that teaches children to read music on a real piano",
   "scripts": {
     "start": "python3 -m http.server 8123",
-    "test": "node tests/run.cjs",
+    "test": "for f in tests/*.cjs; do echo \"== $f\"; node \"$f\" || exit 1; done && echo \"== tools/score_audit.cjs\" && node tools/score_audit.cjs > /dev/null && npm run www && node tools/check/www.cjs",
     "sim": "node tools/sim.cjs",
     "www": "node tools/build-www.mjs",
     "ios": "npm run www && cap sync ios"
   },
-  "dependencies": { "@capacitor/core": "^8.0.0", "@capacitor/ios": "^8.0.0" },
-  "devDependencies": { "@capacitor/cli": "^8.0.0" }
+  "dependencies": {
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
 }
