@@ -79,6 +79,10 @@ The seven Great Songs are seven parts of ONE song, "The Song of Melodia". They s
 
 A bar spec: `{ mode: 'band'|'vamp'|'count'|'listen', form: { sec, bar }, chordSyms, lh, avoid, reading, countIn, intro, brk, phrase, meter, attack }`. The phrase is written over the form's own chords at its bars. The intro is 2 bars (guardians 4) and leads into bar 1 of the form. One song = one meter (`song.meter || 4`).
 
+**A battle theme** is 24 bars: A (8), B (8), C (4, the quiet bridge) and D (4, the build back to A). In a section, `dl` makes the band calmer or fuller than the fight is now, `lv` fixes it, `dyn` is the loudness, `nofill` leaves the drum fill out. A kit can be darkened with `tone` (dB above 2.4 kHz: guitars and harpsichord are sharp by nature). A part with `slow` plays only at that tempo or slower, so a beginner's slow fight still moves. `node tools/score_audit.cjs` finds clashes after every change of the score.
+
+**How long a fight lasts**: `Rules.target`, about 105 seconds and three minutes for a guardian. The first three fights are shorter (`secs` in `worlds.js`). `node tools/sim.cjs` shows whether it is still fair.
+
 ## 5. The stage (`js/core/stage.js`)
 Everything in the world is drawn on ONE low-resolution canvas (pixel scale `Stage.px`, always an integer, the same for scenery, characters and effects), scaled up with crisp pixels. HTML is only for the interface on top.
 World units are scene pixels: scenes are 480x270, `ground` is the y of the line the characters stand on. x grows to the right, height above the ground is positive.
