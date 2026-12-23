@@ -42,7 +42,7 @@ const Assets = {
   },
   has(id) { return !!this.sprites[id]; },
   img(id) { return this.images[id] ? this.images[id].src : null; },
-  /* a place for the Stage: painted layers from SCENE_ART, loaded when first needed, or else the old background.
+  /* a place for the Stage: painted layers from SCENE_ART, loaded when first needed.
      Never blocks: layers appear as they arrive. */
   scenes: {},
   scene(id) {
@@ -60,16 +60,8 @@ const Assets = {
       });
       return sc;
     }
-    // no painting yet: the old 256x144 background, doubled
-    const area = world && world.areas[+m[2] - 1];
-    const old = area ? this.images['bg_' + area.bg] || this.images['bg_' + area.fb] : this.images['bg_' + id] || this.images.bg_meadow;
-    sc = { ground: 236, h: 288, par: [0.8, 0.8, 0.8, 0.8, 1], top: '#241b45', bottom: '#17122b', ambient: world ? AMBIENT_OF[world.id][+m[2] - 1] : null, layers: {} };
-    if (!old) { if (this.ready) console.warn('No scene for ' + id); return sc; }   // not cached: the pictures may still be loading
-    const c = document.createElement('canvas'); c.width = 512; c.height = 288;
-    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(old.img, 0, 0, 512, 288);
-    const edge = y => { try { const d = g.getImageData(0, y, 512, 1).data; let r = 0, gr = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gr += d[i + 1]; b += d[i + 2]; } return `rgb(${r / 512 | 0},${gr / 512 | 0},${b / 512 | 0})`; } catch (e) { return '#17122b'; } };
-    sc.top = edge(0); sc.bottom = edge(287); sc.layers.near = c;
-    return this.scenes[id] = sc;
+    if (this.ready) console.warn('No scene for ' + id);   // plain colours rather than nothing. Not kept: the list may still be loading
+    return { id, ground: 208, h: 270, par: [1, 1, 1, 1, 1], top: '#241b45', bottom: '#17122b', ambient: world ? AMBIENT_OF[world.id][+m[2] - 1] : null, layers: {} };
   },
   anim(sp, name) {
     const a = sp.anims || sp.animations || {};
