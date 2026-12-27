@@ -568,7 +568,7 @@ const Battle = {
     this.dial('#dDown', o, -1, 'Good. The music is a little easier now. You can go up again in Settings.');
     $('#dGentle', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, false, null, true); };
     $('#dMap', o).onclick = () => { UI.closeOverlay(); MapScreen.open(this.w.id); };
-    $('#dReport', o).onclick = () => { Snd.fx('tap'); Report.open(n.id, () => MapScreen.open(this.w.id)); };
+    $('#dReport', o).onclick = () => { Snd.fx('tap'); ProblemReport.open(n.id, () => MapScreen.open(this.w.id)); };
     $('#dWarm', o).onclick = () => { UI.closeOverlay(); Practice.warmUp(this.w, n); };
     $('#dAgain', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i); };
     }, 1200);

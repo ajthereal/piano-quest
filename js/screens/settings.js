@@ -72,7 +72,7 @@ const Settings = {
     on('#seName', 'oninput', e => { d.name = e.target.value.trim().slice(0, 14) || (Profiles.get(Store.who) || { name: 'Bard' }).name; Store.save(); });
     on('#seShare', 'onclick', () => { Snd.fx('tap'); Share.invite(); });
     on('#seHome', 'onclick', () => { Snd.fx('tap'); HomeScreen.open(); });
-    on('#seReport', 'onclick', () => { Snd.fx('tap'); Report.open('settings', () => Settings.open('about')); });
+    on('#seReport', 'onclick', () => { Snd.fx('tap'); ProblemReport.open('settings', () => Settings.open('about')); });
     on('#seReset', 'onclick', () => Ask.hold('Start again?', `All of ${esc(d.name)}'s stars, friends and levels will be gone. This cannot be undone.`, 'Reset', () => { Store.resetProgress(); Title.open(); }));
     on('#seDel', 'onclick', () => Ask.hold('Remove this bard?', `${esc(d.name)} and all their progress will be gone. This cannot be undone.`, 'Remove', () => { Profiles.remove(Store.who); Store.load(null); Select.open(); }));
   }

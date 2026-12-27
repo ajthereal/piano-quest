@@ -55,7 +55,7 @@ const Stats = {
 };
 
 /* ==== REPORT A PROBLEM: tap a reason, add a few words if you like ==== */
-const Report = {
+const ProblemReport = {
   open(place, back) {
     const reasons = [['too-hard', 'Too hard'], ['mic', 'The mic does not hear me'], ['broke', 'Something broke'], ['other', 'Something else']];
     let pick = '';
