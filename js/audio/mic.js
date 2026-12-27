@@ -12,7 +12,7 @@ const Mic = {
   label() {
     return { off: 'Mic is off. Tap to turn on', ask: 'Tap Allow when asked', on: 'Listening to your piano', err: this.msg }[this.state];
   },
-  fail(m) { this.stop(true); this.setState('err', m); },
+  fail(m) { this.stop(true); this.setState('err', m); if (typeof Stats !== 'undefined') Stats.add('mic-fail'); },
   /* ---- waking up by itself. An iPad pauses the sound, or takes the mic away, when the player looks at something else.
      want: the player turned the mic on and never turned it off. Then coming back, or the next tap anywhere, brings it back ---- */
   want: false, turn: 0, slept: 0, zero: 0, tries: 0, lastTry: -1e9,

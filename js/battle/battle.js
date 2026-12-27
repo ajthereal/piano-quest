@@ -13,6 +13,7 @@ const Battle = {
     // the node with this bard's reading dials and the song's meter
     const n = Object.assign({}, node, Reading.of(node), { meter: song.meter || 4 });
     this.w = w; this.i = i; this.n = n; this.e = e; this.active = true; this.ending = false; this.arc = arc || null;
+    if (!keep) { Stats.add(this.gentle ? 'gentle' : 'start', n.id); Stats.add('input:' + (Stats.input() || 'none')); }
     const tok = this.tok = (this.tok || 0) + 1;
     this.later = (fn, ms) => setTimeout(() => { if (this.tok === tok && this.active) fn(); }, ms);
     this.song = song; this.bpm = arc ? arc.bpm : Math.round(n.bpm * (Store.d.tempo || 1) * (this.gentle ? 0.85 : 1));
@@ -466,7 +467,7 @@ const Battle = {
     const o = UI.overlay(`<h2>Paused</h2><p>${esc(msg || 'The battle is paused.')}</p><div class="pa-vol"><label>Music</label>${Volume.slider('musicVol')}<label>Sounds</label>${Volume.slider('sfxVol')}</div><div class="menu mid"><button class="btn gold" id="paGo">Keep fighting</button><button class="btn" id="paMagic">How magic works</button><button class="btn ghost" id="paCalm">Calm effects: ${Store.d.calm ? 'on' : 'off'}</button><button class="btn ghost" id="paMap">${this.arc ? 'End run' : 'Leave the battle'}</button></div>`);
     Volume.bind(o);
     $('#paCalm', o).onclick = () => { Store.d.calm = !Store.d.calm; Store.save(); $('#paCalm', o).textContent = 'Calm effects: ' + (Store.d.calm ? 'on' : 'off'); $('.battle').classList.toggle('calm', Stage.calm()); };
-    $('#paMap', o).onclick = () => { this.guiding = false; UI.closeOverlay(); if (Lesson.replaying) { Lesson.replaying = false; Practice.open('title'); } else if (this.arc) Arcade.over(); else MapScreen.open(this.w.id); };
+    $('#paMap', o).onclick = () => { Stats.add('quit', this.n.id); Stats.send(); this.guiding = false; UI.closeOverlay(); if (Lesson.replaying) { Lesson.replaying = false; Practice.open('title'); } else if (this.arc) Arcade.over(); else MapScreen.open(this.w.id); };
     $('#paMagic', o).onclick = () => MagicBook.open(() => { this.active = true; this.casting = null; this.pause(msg); });
     $('#paGo', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, !this.guiding, this.arc); };
   },
@@ -478,6 +479,7 @@ const Battle = {
   victory() {
     if (!this.active) return;
     this.halt();
+    Stats.add('win', this.n.id); Stats.send();
     const w = this.w, n = this.n, d = Store.d, wd = Store.wd(w.id), first = !wd.beaten[n.id];
     this.freed();
     if (this.arc) { Arcade.cleared(); return; }
@@ -520,7 +522,7 @@ const Battle = {
   /* one step up or down in reading level, from the result card */
   dial(id, o, step, said) {
     const b = $(id, o); if (!b) return;
-    b.onclick = () => { Snd.fx('tap'); Store.d.read = Math.max(1, Math.min(6, Reading.level() + step)); Store.d.easy = 0; Store.save(); b.parentNode.innerHTML = `<p class="ok">${said}</p>`; };
+    b.onclick = () => { Snd.fx('tap'); Stats.add(step < 0 ? 'easier' : 'harder', this.n.id); Store.d.read = Math.max(1, Math.min(6, Reading.level() + step)); Store.d.easy = 0; Store.save(); b.parentNode.innerHTML = `<p class="ok">${said}</p>`; };
   },
   freedLand(w, stars, xp, lv, first) {
     const sc = SCENES[w.id] && SCENES[w.id].freed, go = () => Chapter.freed(w, stars, xp, lv);
@@ -550,6 +552,7 @@ const Battle = {
   defeat() {
     if (!this.active) return;
     this.halt();
+    Stats.add('lose', this.n.id); Stats.send();
     const n = this.n, d = Store.d, c = this.lossesHere + 1; d.losses[n.id] = c; Store.save();
     Music.play(SONGS.lose);
     this.castAura = null; this.held = 0; this.fx.ward = 0; this.paint(); FX.drop();
@@ -561,10 +564,11 @@ const Battle = {
     setTimeout(() => {
       if (this.tok !== tok) return;
     const o = UI.overlay(`<h2>${left <= 30 ? 'So close!' : 'Rest a moment'}</h2><p>${left < 60 ? `${this.e.name} had only ${left}% left. ` : ''}You keep everything you have won.</p><p>${tip}</p>${c <= 3 ? '<p class="ok">Courage grows: this enemy will hit a little softer next time.</p>' : ''}${c >= 2 && Reading.level() > 1 ? '<div class="rc-offer"><p>Is the music too hard for now?</p><button class="btn small" id="dDown">Easier music</button></div>' : ''}
-      <div class="row-end mid wrapit"><button class="btn ghost" id="dMap">Road</button><button class="btn" id="dWarm">Warm up</button><button class="btn" id="dGentle">Try gentler</button><button class="btn gold" id="dAgain">Try again</button></div>`, 'result');
+      <div class="row-end mid wrapit"><button class="btn ghost small" id="dReport">Report a problem</button><button class="btn ghost" id="dMap">Road</button><button class="btn" id="dWarm">Warm up</button><button class="btn" id="dGentle">Try gentler</button><button class="btn gold" id="dAgain">Try again</button></div>`, 'result');
     this.dial('#dDown', o, -1, 'Good. The music is a little easier now. You can go up again in Settings.');
     $('#dGentle', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i, false, null, true); };
     $('#dMap', o).onclick = () => { UI.closeOverlay(); MapScreen.open(this.w.id); };
+    $('#dReport', o).onclick = () => { Snd.fx('tap'); Report.open(n.id, () => MapScreen.open(this.w.id)); };
     $('#dWarm', o).onclick = () => { UI.closeOverlay(); Practice.warmUp(this.w, n); };
     $('#dAgain', o).onclick = () => { UI.closeOverlay(); Battle.start(this.w.id, this.i); };
     }, 1200);

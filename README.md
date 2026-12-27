@@ -34,6 +34,9 @@ Paint five 480x270 layers (sky, far, mid, near, fg) with a script in `tools/pixe
 ## Add a sprite
 Make a sheet with one row per animation, put it in `assets/sprites/`, and list it in `assets/manifest.json` (frame size, rows, frame times). Enemies face left.
 
+## Stats and reports
+`js/core/stats.js` sends anonymous daily totals (level started, won, lost, left early, errors) and the player's own "Report a problem" notes to the Supabase Edge Function `piano-quest` (source in `server/piano-quest`). No names or ids, ever. Players switch it off in Settings, About. Local copies, `?dev` and test browsers send nothing. `stats.html` reads it all with a private key in its link (`#k=...`); it is not part of the store copy.
+
 ## Rules
 - Save keys (`pianoQuest.bards`, `pianoQuest.bard.<id>`) hold real players' progress. Never rename them, or the ids of lands and battles. No real person's name belongs in this repo.
 - Battle numbers live in `js/battle/rules.js`; after a change run `node tools/sim.cjs` and `npm test`.

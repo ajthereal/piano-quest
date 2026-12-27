@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PQ Stats">
+<title>Piano Quest stats</title>
+<style>
+:root { --bg: #141a3a; --card: #1f2756; --line: #34407a; --ink: #f3f0ff; --muted: #a9a7cf; --gold: #ffcf4a; --bad: #ff7a85; --good: #7be0a0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 14px 60px; }
+h1 { font-size: 1.35rem; margin: 4px 0 2px; } h2 { font-size: 1.05rem; margin: 26px 0 8px; color: var(--gold); }
+.muted { color: var(--muted); font-size: .88rem; }
+.range { display: flex; gap: 6px; margin: 12px 0; } .range button { flex: 1; padding: 10px; border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; font: inherit; font-weight: 700; }
+.range button.on { border-color: var(--gold); color: var(--gold); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; }
+.tile { background: var(--card); border-radius: 12px; padding: 10px 12px; } .tile b { display: block; font-size: 1.5rem; } .tile span { color: var(--muted); font-size: .82rem; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; } th, td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--line); } th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 600; font-size: .8rem; } td.hot { color: var(--bad); font-weight: 700; } td.fine { color: var(--good); }
+.list > div { background: var(--card); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; } .list .meta { color: var(--muted); font-size: .82rem; }
+.err { background: #4a1d2a; border-radius: 12px; padding: 12px; } .pills span { display: inline-block; background: var(--card); border-radius: 99px; padding: 3px 10px; margin: 0 6px 6px 0; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Piano Quest stats</h1>
+<div class="muted">Anonymous daily totals, Jakarta time. Nothing here can tell who played.</div>
+<div class="range" id="range"><button data-d="1">Today</button><button data-d="7" class="on">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div>
+<div id="out"><p class="muted">Loading...</p></div>
+</main>
+<script>
+'use strict';
+const URL_ = 'https://vixnqsnafiwlhqwtohoc.supabase.co/functions/v1/piano-quest';
+const key = (location.hash.match(/k=([0-9a-f]+)/) || [])[1];
+const out = document.getElementById('out');
+let data = null, days = 7;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const fail = msg => { out.textContent = ''; out.append(el('div', 'err', msg)); };
+const jakartaDay = ms => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
+const levelName = id => id === 'arcade' ? 'Arcade' : id.replace(/^([a-z]+?)_?(boss|\d+)$/, (m, w, n) => w[0].toUpperCase() + w.slice(1) + ' ' + n);
+const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '-';
+
+function render() {
+  const since = jakartaDay(Date.now() - (days - 1) * 864e5), t = {};
+  for (const r of data.counts) if (r.day >= since) t[r.key] = (t[r.key] || 0) + r.n;
+  const get = k => t[k] || 0, group = p => Object.keys(t).filter(k => k.startsWith(p)).map(k => [k.slice(p.length), t[k]]).sort((a, b) => b[1] - a[1]);
+  out.textContent = '';
+
+  const starts = group('start:'), gentle = group('gentle:'), sum = a => a.reduce((s, x) => s + x[1], 0);
+  const tiles = el('div', 'tiles');
+  [['Game opens', get('open')], ['Battles started', sum(starts) + sum(gentle)], ['Won', sum(group('win:'))], ['Lost', sum(group('lose:'))], ['Left early', sum(group('quit:'))], ['Mic failed', get('mic-fail')]]
+    .forEach(([l, n]) => { const d = el('div', 'tile'); d.append(el('b', '', n), el('span', '', l)); tiles.append(d); });
+  out.append(tiles);
+
+  const pills = (title, prefix, names) => {
+    const g = group(prefix); if (!g.length) return;
+    out.append(el('h2', '', title)); const p = el('div', 'pills');
+    g.forEach(([k, n]) => p.append(el('span', '', (names[k] || k) + ': ' + n))); out.append(p);
+  };
+  pills('How they play', 'input:', { mic: 'Real piano (mic)', midi: 'Digital piano', keys: 'Screen keys', none: 'Not chosen' });
+  pills('Where', 'app:', { web: 'Website', ios: 'iPhone/iPad app' });
+  pills('Versions', 'v:', {});
+
+  // levels: the hardest first (lost or left early, out of all tries)
+  const ids = new Set(); ['start:', 'gentle:', 'win:', 'lose:', 'quit:'].forEach(p => group(p).forEach(([k]) => ids.add(k)));
+  const rows = [...ids].map(id => {
+    const tries = get('start:' + id) + get('gentle:' + id), win = get('win:' + id), lose = get('lose:' + id), quit = get('quit:' + id);
+    return { id, tries, win, lose, quit, gentle: get('gentle:' + id), easier: get('easier:' + id), hard: tries ? (lose + quit) / tries : 0 };
+  }).sort((a, b) => b.hard - a.hard || b.tries - a.tries);
+  out.append(el('h2', '', 'Levels, hardest first'));
+  if (!rows.length) out.append(el('p', 'muted', 'No battles in this time yet.'));
+  else {
+    const tb = el('table'), hr = el('tr');
+    ['Level', 'Tries', 'Won', 'Lost', 'Left', 'Struggle', 'Gentler', 'Easier'].forEach(h => hr.append(el('th', '', h))); tb.append(hr);
+    rows.forEach(r => {
+      const tr = el('tr'); tr.append(el('td', '', levelName(r.id)), el('td', '', r.tries), el('td', '', r.win), el('td', '', r.lose), el('td', '', r.quit));
+      tr.append(el('td', r.tries >= 3 && r.hard >= 0.5 ? 'hot' : r.tries >= 3 && r.hard < 0.2 ? 'fine' : '', pct(r.lose + r.quit, r.tries)), el('td', '', r.gentle), el('td', '', r.easier));
+      tb.append(tr);
+    });
+    out.append(tb, el('p', 'muted', 'Struggle = lost or left early, out of all tries. Gentler = "Try gentler" restarts. Easier = "Easier music" taps.'));
+  }
+
+  const errs = group('err:');
+  out.append(el('h2', '', 'Errors'));
+  if (!errs.length) out.append(el('p', 'muted', 'No errors in this time.'));
+  else { const l = el('div', 'list'); errs.forEach(([m, n]) => { const d = el('div'); d.append(el('div', '', m), el('div', 'meta', n + ' time' + (n > 1 ? 's' : ''))); l.append(d); }); out.append(l); }
+
+  const why = { 'too-hard': 'Too hard', mic: 'Mic does not hear me', broke: 'Something broke', other: 'Something else' };
+  const reps = data.reports.filter(r => jakartaDay(Date.parse(r.at)) >= since);
+  out.append(el('h2', '', 'Problem reports (' + reps.length + ')'));
+  if (!reps.length) out.append(el('p', 'muted', 'No reports in this time.'));
+  else {
+    const l = el('div', 'list');
+    reps.forEach(r => {
+      const d = el('div'); d.append(el('div', '', why[r.reason] || r.reason));
+      if (r.note) d.append(el('div', '', '"' + r.note + '"'));
+      d.append(el('div', 'meta', [new Date(r.at).toLocaleString('en-GB', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }), r.place && levelName(r.place), r.version && 'v' + r.version, r.app, r.input].filter(Boolean).join(' · ')));
+      l.append(d);
+    });
+    out.append(l);
+  }
+  out.append(el('p', 'muted', 'Updated ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', timeStyle: 'short' }) + '. Pull down or reopen to refresh.'));
+}
+
+document.getElementById('range').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  days = +b.dataset.d; document.querySelectorAll('#range button').forEach(x => x.classList.toggle('on', x === b));
+  if (data) render();
+};
+
+if (!key) fail('This page needs its private link. Open the stats link you were given (it ends with #k=...).');
+else fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: 'stats', key }) })
+  .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok) throw new Error(r.status === 403 ? 'the private key in this link is not right' : (j.error || 'the server answered ' + r.status)); return j; }))
+  .then(j => { data = j; render(); })
+  .catch(e => fail('Could not load the stats: ' + (e.message === 'Failed to fetch' || e.message === 'Load failed' ? 'no internet connection, or the stats server is not answering' : e.message) + '. Try again in a minute.'));
+</script>
+</body>
+</html>
