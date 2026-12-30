@@ -18,13 +18,32 @@ const HomeScreen = {
   installed: () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches,
   offer() { return !CONFIG.native && this.ios() && !this.installed(); },
   open() {
-    const share = '<svg class="hs-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-    const o = UI.overlay(this.inApp() ? `<h2>Open this in Safari</h2><p>You are inside another app, where the microphone may not work.</p>
+    const inApp = this.inApp(), o = UI.overlay(inApp ? `<h2>Open this in Safari</h2><p>You are inside another app, where the microphone may not work.</p>
       <ol class="hs"><li>Tap the three dots at the top.</li><li>Choose <b>Open in external browser</b> or <b>Open in Safari</b>.</li></ol><div class="row-end"><button class="btn ghost" id="hsNo">Play here anyway</button></div>`
-      : `<h2>Put Piano Quest on your Home Screen</h2><p><b>This keeps your progress safe.</b> Your level, stars and songs are saved in the app on your Home Screen. In Safari they can be erased if you do not play for a week.</p>
-      <ol class="hs"><li>Tap Share ${share} in Safari. On some iPhones it is behind the three dots.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open the game from the new icon and make your bard there.</li></ol>
-      <p class="muted small">Do this first: a bard made here in Safari does not move to the new icon.</p><div class="row-end"><button class="btn gold" id="hsNo">Not now</button></div>`);
+      : this.guide(), inApp ? '' : 'hs-over');
     $('#hsNo', o).onclick = () => { Snd.fx('tap'); UI.closeOverlay(); };
+  },
+  /* the picture guide: drawings of what Safari shows, not buttons */
+  guide() {
+    const svg = (size, d, sw, label) => `<svg ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}">${d}</svg>`;
+    const path = d => `<path d="${d}"/>`, SHARE = path('M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2'), icon = 'assets/icons/apple-touch-icon.png';
+    const step = (n, text, cls, card) => `<section class="hs-step"><div class="hs-say"><span class="hs-n">${n}</span><p>${text}</p></div><div class="hs-card ${cls}">${card}</div></section>`;
+    const act = (size, d, label, sw, cls) => `<div${cls || ''}><span>${svg(size, d, sw)}</span>${label}</div>`;
+    return `<div class="hs-guide">
+      <div class="hs-head"><img src="${icon}" alt="Piano Quest icon"><h2>Put Piano Quest on your Home Screen</h2></div>
+      <p class="hs-first"><b>Do this before you make your bard.</b> A bard made in Safari does not move to the new icon.</p>
+      <div class="hs-steps">${step(1, "Tap <b>Share</b>. Can't see it? Tap the <b>three dots</b> first.", 'hs-bar', `
+          <div class="hs-tools">${svg(26, path('M15 5l-7 7 7 7'))}${svg(26, path('M9 5l7 7-7 7'))}<span class="hs-hot">${svg(30, SHARE, 2.2, 'Share')}</span>${svg(26, path('M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14'))}${svg(26, path('M8 8h13v13H8zM16 8V3H3v13h5'))}</div>
+          <hr><div class="hs-or"><span>Or this way</span><span class="hs-hot hs-dots"><svg role="img" aria-label="Three dots" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></span>${svg(22, path('M3 12h17M14 6l6 6-6 6'), 2.4, 'then')}<span class="hs-hot hs-word">${svg(22, SHARE, 2.2)}Share</span></div>`)}
+        ${step(2, 'If you see <b>View More</b>, tap it.', 'hs-acts', act(24, path('M9 8h11v13H9zM15 8V3H4v13h5'), 'Copy')
+          + act(24, path('M6 3h12v18l-6-5-6 5z'), 'Add to Bookmarks') + act(28, '<circle cx="6" cy="13" r="4"/><circle cx="18" cy="13" r="4"/>' + path('M10 12c1-1 3-1 4 0'), 'Add to Reading List')
+          + act(26, path('M5 9l7 7 7-7'), 'View More', 2.6, ' class="hs-more"'))}
+        ${step(3, 'Scroll down and tap <b>Add to Home Screen</b>.', 'hs-list', `<div>${svg(22, '<circle cx="10" cy="10" r="6"/>' + path('M15 15l6 6'))}Find on Page</div>
+          <div class="hs-hot">${svg(24, path('M4 4h16v16H4zM12 8v8M8 12h8'), 2.2)}Add to Home Screen</div>`)}
+        ${step(4, 'Keep <b>Open as Web App</b> on, then tap <b>Add</b>.', 'hs-sheet', `<div><img src="${icon}" alt=""><span>Piano Quest</span><span class="hs-hot">Add</span></div>
+          <hr><div><span>Open as Web App</span><svg role="img" aria-label="Switched on" width="56" height="32" viewBox="0 0 56 32"><rect width="56" height="32" rx="16" fill="var(--good)"/><circle cx="40" cy="16" r="13" fill="#fff"/></svg></div>`)}</div>
+      <div class="hs-after"><h2>Now play from the new icon</h2><p>Your level, stars and songs stay safe there. Safari can erase them if you do not play for a week.</p></div>
+      <div class="row-end"><button class="btn ghost" id="hsNo">Not now</button></div></div>`;
   }
 };
 
